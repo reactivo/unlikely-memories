@@ -15,12 +15,20 @@ export const DEFAULT = "m5x7";
 
 export const FONTS = [
   { id: "m5x7",                name: "m5x7",                css: null },
-  { id: "player-sans-mono",     name: "Player Sans Mono",     css: "css/fonts/player-sans-mono.css", rev: 1 },
-  { id: "pixel-code",           name: "Pixel Code",           css: "css/fonts/pixel-code.css", rev: 1 },
-  { id: "pixelify-sans",        name: "Pixelify Sans",        css: "css/fonts/pixelify-sans.css", rev: 1 },
-  { id: "silver",               name: "Silver",               css: "css/fonts/silver.css", rev: 1 },
-  { id: "dosage",               name: "Dosage Humanist",               css: "css/fonts/dosage.css", rev: 1 },
-  { id: "dosage-story",         name: "Dosage Humanist, story only",   family: "Dosage Humanist", css: "css/fonts/dosage-story.css", rev: 1 }
+  { id: "m6x11",               name: "m6x11",               css: "css/fonts/m6x11.css", rev: 1 },
+  { id: "pixeloid",            name: "Pixeloid Sans",       css: "css/fonts/pixeloid.css", rev: 1 },
+  { id: "abaddon",             name: "Abaddon Light",       css: "css/fonts/abaddon.css", rev: 1 },
+  { id: "plain-pixel",         name: "Plain Pixel",         css: "css/fonts/plain-pixel.css", rev: 1 },
+  { id: "pixel-poliglota",     name: "Pixel Poliglota",     css: "css/fonts/pixel-poliglota.css", rev: 1 },
+  { id: "glossapix",           name: "Glossapix",           css: "css/fonts/glossapix.css", rev: 1 },
+  { id: "kroshka",             name: "Kroshka",             css: "css/fonts/kroshka.css", rev: 1 },
+  { id: "unifont",             name: "Unifont",             css: "css/fonts/unifont.css", rev: 1 },
+  { id: "fusion-8",            name: "Fusion Pixel 8px",    css: "css/fonts/fusion-8.css", rev: 1 },
+  { id: "fusion-10",           name: "Fusion Pixel 10px",   css: "css/fonts/fusion-10.css", rev: 1 },
+  { id: "fusion-12",           name: "Fusion Pixel 12px",   css: "css/fonts/fusion-12.css", rev: 1 },
+  { id: "pixel-code",          name: "Pixel Code",          css: "css/fonts/pixel-code.css", rev: 1 },
+  { id: "silver",              name: "Silver",              css: "css/fonts/silver.css", rev: 2 },
+  { id: "dosage",              name: "Dosage Humanist",     css: "css/fonts/dosage.css", rev: 2 }
 ];
 
 export const fontById = (id) => FONTS.find(f => f.id === id) ?? null;
@@ -45,12 +53,14 @@ function sheet(href, rev, root) {
 // Show the page in a font: its CSS loaded (once), then data-font on <html> (none for the default). An unknown id is the default.
 // Resolves when the font's tokens apply (its letters may still be loading: document.fonts.ready says when they have).
 // The last call wins: a font chosen while another's file was still loading is not overwritten when that file arrives.
-let latest = 0;
-export async function useFont(id, root = document) {
-  const font = fontById(id) ?? fontById(DEFAULT), html = root.documentElement, mine = ++latest;
+// `part`: "font" (the interface: data-font) or "fontLog" (the story alone: data-font-log). One CSS file serves both: its
+// :root[data-font] block and its :root:root[data-font-log] block (css/fonts/).
+const latestOf = {};
+export async function useFont(id, root = document, part = "font") {
+  const font = fontById(id) ?? fontById(DEFAULT), html = root.documentElement, mine = latestOf[part] = (latestOf[part] ?? 0) + 1;
   if (font.css) await sheet(font.css, font.rev, root);
-  if (mine !== latest) return font.id;
-  if (font.id === DEFAULT) html.removeAttribute("data-font");
-  else html.dataset.font = font.id;
+  if (mine !== latestOf[part]) return font.id;
+  if (font.id === DEFAULT) delete html.dataset[part];
+  else html.dataset[part] = font.id;
   return font.id;
 }

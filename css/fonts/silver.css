@@ -9,16 +9,12 @@
    pixels, accented capitals 12, descenders 2. Sharp at multiples of 19px. At 28.5px a font pixel is 1.5 CSS pixels
    (3 device pixels on a 2× screen) and the capitals are 13.5px, about m5x7's in the strip layout (14px at 32px). */
 
-@font-face { font-family: "Silver"; src: url("../../fonts/Silver-Latin.woff?v=0.78.0") format("woff"); }
+@font-face { font-family: "Silver"; src: url("../../fonts/Silver-Latin.woff?v=0.79.0") format("woff"); }
 
 :root[data-font="silver"] {
   --font-game: "Silver", ui-monospace, monospace;
   --font-smoothing: none;
   --letter-spacing: 0;           /* its own spacing already leaves a pixel between letters */
-
-  /* The story: 28.5px, 16 font pixels a line, 16/19 (24px): accented capitals (12) and descenders (2) with 2 to spare. */
-  --log-text: 1.78125rem;        /* 28.5px */
-  --log-line: 0.8421;
 
   /* The interface at the story's size; small text at 19px (one CSS pixel a font pixel). */
   --text-xs: 1.1875rem;          /* 19px */
@@ -26,6 +22,15 @@
   --text-m:  1.78125rem;         /* 28.5px */
   --text-l:  2.375rem;           /* 38px */
   --line-xxs: 0.8421;
+}
+
+/* The story (.text-log, .text-echo) and the marks in it: chosen apart (data-font-log); :root:root wins over the interface. */
+:root:root[data-font-log="silver"] {
+  --font-log: "Silver", ui-monospace, monospace;
+
+  /* The story: 28.5px, 16 font pixels a line, 16/19 (24px): accented capitals (12) and descenders (2) with 2 to spare. */
+  --log-text: 1.78125rem;        /* 28.5px */
+  --log-line: 0.8421;
 
   --object-sign-top:  -.1em;
   --object-sign-left: .05em;

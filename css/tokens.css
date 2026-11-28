@@ -117,6 +117,7 @@
     --text-xs: 1rem;   /* 16px (debug only: never scaled) */
     --text-s:  calc(1.25rem * var(--scale));   /* 20px */
     --text-m:  calc(1.75rem * var(--scale));   /* 28px */
+    --log-text: calc(1.75rem * var(--scale));  /* the story in m5x7: as M, but its own, so an interface font (css/fonts/) leaves it alone */
     --text-l:  calc(2rem * var(--scale));   /* 32px */
     --text-button: var(--text-m);   /* the buttons' words (.text-button, typography.css; the keys of the list and of a world's page): M on phones, S in the strip layout (below) */
 
@@ -184,6 +185,7 @@
     :root {
       --text-s:  calc(1.5rem * var(--scale));     /* 24px at scale 1 */
       --text-m:  calc(1.875rem * var(--scale));   /* 30px */
+      --log-text: calc(1.875rem * var(--scale));  /* the story in m5x7 (as M) */
       --text-l:  calc(2.5rem * var(--scale));     /* 40px */
       --text-button: var(--text-s);               /* the buttons at S (24px at scale 1) */
     }

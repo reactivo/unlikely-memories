@@ -22,20 +22,20 @@
 // sections are open, the CRT look's values (crt: null until one is changed). Closing it with × forgets all of that, the CRT look's
 // values too (art.js's come back); /debug opens it fresh.
 
-import * as debug from "../js/debug.js?v=0.78.0";
-import { parts, partAt, hhmm } from "../js/time.js?v=0.78.0";
-import { text } from "../js/narrator.js?v=0.78.0";
-import { FONTS, DEFAULT as DEFAULT_FONT, useFont } from "../js/fonts.js?v=0.78.0";
-import { touch } from "./media.js?v=0.78.0";
-import { titleFonts } from "../js/title.js?v=0.78.0";
-import art from "../content/art.js?v=0.78.0";
+import * as debug from "../js/debug.js?v=0.79.0";
+import { parts, partAt, hhmm } from "../js/time.js?v=0.79.0";
+import { text } from "../js/narrator.js?v=0.79.0";
+import { FONTS, DEFAULT as DEFAULT_FONT, useFont } from "../js/fonts.js?v=0.79.0";
+import { touch } from "./media.js?v=0.79.0";
+import { titleFonts } from "../js/title.js?v=0.79.0";
+import art from "../content/art.js?v=0.79.0";
 
 const KEY = "parser-debug";   // what this device remembers (js/main.js reads it too, to open the panel again on a reload)
 // font, logRem, logLine, letter, buttonRem, sRem, mRem, lRem: the Typography section's (null: the font's own value; the sizes in rem at
 // scale 1, times --scale on the page); titleFont: the cover title's font, also there (null: art.js's). (logRem: the story's size in rem; until
 // 5 Nov 2026 it was a size in px, under another name, which is now ignored.) crt: the CRT section's settings, all of them (null: art.js's).
 const DEFAULTS = { collapsed: false, x: null, y: null, sections: {}, instant: false, nudge: true, motion: "system", rules: false, wholeMap: false,
-                   font: DEFAULT_FONT, logRem: null, logLine: null, letter: null, buttonRem: null, sRem: null, mRem: null, lRem: null, titleFont: null, crt: null };
+                   font: DEFAULT_FONT, logFont: DEFAULT_FONT, logRem: null, logLine: null, letter: null, buttonRem: null, sRem: null, mRem: null, lRem: null, titleFont: null, crt: null };
 const SECTIONS = ["picture", "crt", "music", "events", "travel", "inventory", "time", "inspect", "page", "typography", "settings"];
 
 // What this device remembers, or null (nothing, or storage blocked).
@@ -109,7 +109,7 @@ function sync(a, b) {
 
 // Build the panel (hidden) and add it to the page. Returns open(), update(), showsRules() and wholeMap().
 export function mount(dev) {
-  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.78.0", import.meta.url).href });
+  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.0", import.meta.url).href });
   document.head.append(css);
   const html = document.documentElement;
   let v = null;                                    // what it remembers while open (null: closed)
@@ -168,11 +168,12 @@ export function mount(dev) {
     for (const d of body.querySelectorAll("details")) d.open = !!v?.sections[d.dataset.section];
     type();
   }
-  // The Typography section, on the page: the font (js/fonts.js: data-font on <html>, its CSS loaded once) and the story's size and
+  // The Typography section, on the page: two fonts chosen apart, the story's (data-font-log) and the interface's, everything else
+  // (data-font) (js/fonts.js: its CSS loaded once), and the story's size and
   // line height, inline on <html> (--log-text, --log-line: css/typography.css) when changed from the font's own. Closed (v null):
   // m5x7 and its own values. Never part of the game or its saves.
   function type() {
-    const font = v?.font ?? DEFAULT_FONT;
+    const font = v?.font ?? DEFAULT_FONT, logFont = v?.logFont ?? DEFAULT_FONT;
     const rem = (n) => n != null ? "calc(" + n + "rem * var(--scale))" : null;   // a size at scale 1, growing on a big window (css/layout.css)
     setInline("--log-text", rem(v?.logRem));
     setInline("--text-button", rem(v?.buttonRem));
@@ -181,7 +182,7 @@ export function mount(dev) {
     setInline("--text-l", rem(v?.lRem));
     setInline("--log-line", v?.logLine != null ? String(v.logLine) : null);
     setInline("--letter-spacing", v?.letter != null ? v.letter + "em" : null);
-    useFont(font).then(() => { if ((v?.font ?? DEFAULT_FONT) === font) fields(); });
+    Promise.all([useFont(font), useFont(logFont, document, "fontLog")]).then(() => { if ((v?.font ?? DEFAULT_FONT) === font) fields(); });
     dev.titleFont(v?.titleFont ?? null);                       // (a world's own page: the cover's title, drawn again at once; elsewhere nothing)
   }
   // The CRT section's values, on the page: through dev.crt() (closed, v null: art.js's). Only when they changed.
@@ -397,10 +398,13 @@ export function mount(dev) {
   }
   // The Typography section is made once too (its fields keep what you type); fields() brings it up to date.
   const probe = el("span", "text-log", undefined, { hidden: "", "aria-hidden": "true" });   // the story's style, to read its values
-  const fontList = el("select", "", undefined, { "aria-label": "Font", "data-key": "font" });
-  for (const f of FONTS) fontList.append(el("option", "", f.name, { value: f.id }));
-  const unset = () => { v.logRem = v.logLine = v.letter = v.buttonRem = v.sRem = v.mRem = v.lRem = null; };
+  const fontList = el("select", "", undefined, { "aria-label": "Interface font", "data-key": "font" });
+  const logFontList = el("select", "", undefined, { "aria-label": "Story font", "data-key": "font-log" });
+  for (const f of FONTS) { fontList.append(el("option", "", f.name, { value: f.id })); logFontList.append(el("option", "", f.name, { value: f.id })); }
+  // A new font starts at its own values: the story's choice clears the story's fields, the interface's the rest.
+  const unset = () => { v.letter = v.buttonRem = v.sRem = v.mRem = v.lRem = null; };
   fontList.addEventListener("change", () => { if (!v) return; v.font = fontList.value; unset(); keep(v); type(); });
+  logFontList.addEventListener("change", () => { if (!v) return; v.logFont = logFontList.value; v.logRem = v.logLine = null; keep(v); type(); });
   // The cover title's font (a world's own page: js/title.js draws its title in it, live): the fonts of content/titlefonts/.
   const titleList = el("select", "", undefined, { "aria-label": "Cover title font", "data-key": "title-font" });
   for (const id of titleFonts()) titleList.append(el("option", "", id + (id === art.cover.titleFont ? " (default)" : ""), { value: id }));
@@ -450,17 +454,18 @@ export function mount(dev) {
   const sSize = stepper("Size S (rem)", 0.005, 3, () => now().s, (n) => { v.sRem = n; });
   const mSize = stepper("Size M (rem)", 0.005, 3, () => now().m, (n) => { v.mRem = n; });
   const lSize = stepper("Size L (rem)", 0.005, 3, () => now().l, (n) => { v.lRem = n; });
-  const reset = button("Reset to the font's defaults", () => { if (!v) return; unset(); keep(v); type(); }, undefined, "type-reset");
+  const reset = button("Reset to the fonts' defaults", () => { if (!v) return; unset(); v.logRem = v.logLine = null; keep(v); type(); }, undefined, "type-reset");
   // Copy: the values now, as the lines of a font's CSS file (css/fonts/), to paste back as its defaults.
   const typeCopied = el("p", "note", "");
   const typeCopy = button("Copy", () => {
     const n = now(), r = (x) => "calc(" + +x.toFixed(3) + "rem * var(--scale));";
-    const css = ["/* " + (v?.font ?? DEFAULT_FONT) + " */", "--log-text: " + r(n.rem), "--log-line: " + +n.line.toFixed(2) + ";", "--letter-spacing: " + +n.letter.toFixed(2) + "em;",
+    const css = ["/* story: " + (v?.logFont ?? DEFAULT_FONT) + " */", "--log-text: " + r(n.rem), "--log-line: " + +n.line.toFixed(2) + ";",
+                 "/* interface: " + (v?.font ?? DEFAULT_FONT) + " */", "--letter-spacing: " + +n.letter.toFixed(2) + "em;",
                  "--text-button: " + r(n.button), "--text-s: " + r(n.s), "--text-m: " + r(n.m), "--text-l: " + r(n.l)].join("\n");
     (navigator.clipboard?.writeText(css) ?? Promise.reject()).then(() => { typeCopied.textContent = "Copied."; }, () => { typeCopied.textContent = "Couldn't copy: " + css; });
   }, undefined, "type-copy");
-  parts$.typography.append(probe, ...Object.values(probes), row("Font", fontList), row("Cover title font", titleList), size.row, line.row, letter.row,
-    buttonSize.row, sSize.row, mSize.row, lSize.row, row("", reset, typeCopy), typeCopied,
+  parts$.typography.append(probe, ...Object.values(probes), row("Story font", logFontList), size.row, line.row,
+    row("Interface font", fontList), letter.row, buttonSize.row, sSize.row, mSize.row, lSize.row, row("Cover title font", titleList), row("", reset, typeCopy), typeCopied,
     el("p", "note", "Sizes at scale 1 (a big window grows them). Not saved with the game. × puts m5x7 back."));
   // The CRT section (the look of ui/crt.js, art.js's effects.crt): made once like Typography; fields() keeps it in line. Every change
   // keeps all the values with the panel (v.crt) and draws at once. Reset: art.js's. Copy: the values now, as JSON.
@@ -480,6 +485,7 @@ export function mount(dev) {
     crtOn.querySelector("input").checked = crt().settings().on;
     for (const [, s] of sliders) s.show();
     if (document.activeElement !== fontList) fontList.value = v?.font ?? DEFAULT_FONT;
+    if (document.activeElement !== logFontList) logFontList.value = v?.logFont ?? DEFAULT_FONT;
     if (document.activeElement !== titleList) titleList.value = v?.titleFont ?? art.cover.titleFont;
     size.show(); line.show(); letter.show(); buttonSize.show(); sSize.show(); mSize.show(); lSize.show();
   }

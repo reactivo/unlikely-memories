@@ -1,0 +1,43 @@
+GLOSSAPIX FONT LICENCE (paid edition) - version 1.0
+
+Copyright (c) 2026 Filipponi Luc (the licensor). All rights reserved except as granted below.
+
+"The Font" means the files Glossapix-Regular.ttf and Glossapix-Regular.otf, any other format
+made from them, and the glyph drawings they contain. "Demo files" means the Godot project in
+godot-demo/ (scripts, scenes, theme and settings resources) and the specimen images.
+
+By buying the Font you (the licensee: one person, or one studio of up to 5 people working on the
+same projects) receive a worldwide, perpetual, non-exclusive, non-transferable licence to:
+
+1. USE. Install and use the Font on your own computers to make games, applications, videos,
+   images, trailers, store pages and printed material, free or commercial, without royalties.
+
+2. EMBED. Include the Font in the games and applications you distribute, in any number of
+   titles, including inside the compiled binary, the exported package (for example a Godot .pck),
+   a web build or a console build, and in the data folder of the game when the engine requires a
+   separate font file. End users may not be offered the Font as a font to install or reuse.
+
+3. MODIFY. Change the Font for your own projects (add or edit glyphs, spacing, metrics). Modified
+   versions remain under this licence and the restrictions below.
+
+4. OUTPUT. Text rendered with the Font (screenshots, logos, images, videos) is yours to use,
+   no credit required (credit is welcome).
+
+5. DEMO FILES. You may copy the demo scripts, theme and settings resources into your projects
+   without restriction.
+
+RESTRICTIONS. You may not:
+   a. sell, rent, sublicense, share, give away or publish the Font, modified or not, on its own
+      or as part of a font collection, asset pack, template, engine plugin, library or any
+      product whose purpose is to provide fonts or assets to others;
+   b. upload the Font to a public place (public repository, file sharing site, forum) where it
+      can be downloaded separately. If your game's source code is public, you may keep the Font
+      in that repository only if the repository states clearly that the Font is not covered by
+      the project's licence and links to the official Glossapix page;
+   c. use the Font, its drawings or its outlines to train or fine-tune a machine-learning model,
+      or to make another font that is then distributed.
+
+NO WARRANTY. The Font and the Demo files are provided "as is", without warranty of any kind.
+The licensor is not liable for any damage arising from their use.
+
+This licence is governed by French law.

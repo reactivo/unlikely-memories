@@ -9,7 +9,7 @@
    and line heights under :root[data-font="<id>"]. The old computers' fonts in fonts/ are not declared. The buttons' symbols are icons, not text (img/icons/, .icon in utilities.css). */
 @font-face {
   font-family: "m5x7";
-  src: url("../fonts/m5x7-patched.ttf?v=0.78.0") format("truetype");   /* m5x7 with its capital and x heights written in (docs/fonts/FONTS.md) */
+  src: url("../fonts/m5x7-patched.ttf?v=0.79.0") format("truetype");   /* m5x7 with its capital and x heights written in (docs/fonts/FONTS.md) */
 }
 
 @layer typography {
@@ -17,7 +17,7 @@
   /* ---- The font, and what goes with it ---- */
   :root {
     --font-game: "m5x7", ui-monospace, monospace;   /* the family list; the fallbacks show until the fonts have loaded */
-    --font-log: var(--font-game);      /* the story's words (.text-log, .text-echo below): the game's font unless a font in css/fonts/ gives the story its own */
+    --font-log: "m5x7", ui-monospace, monospace;   /* the story's words (.text-log, .text-echo below): m5x7 unless a story font is chosen (data-font-log, css/fonts/); apart from the interface's */
     --font-button: var(--font-game);   /* the buttons' words (.text-button below, a world's page's key): the game's font unless a font in css/fonts/ gives the buttons their own */
     --font-page: var(--font-game);                         /* what the page's body uses (read by base.css, which no layer can override) */
 
@@ -34,11 +34,10 @@
        beside it: the space m5x7 leaves above its capitals on a story line. */
     --figure-nudge: 0.2em;
 
-    /* The story's own size and line height (.text-log and .text-echo, below; the fade above the prompt, css/layout.css): the
-       interface's by default, their own tokens so that a font (css/fonts/) or the debug panel's Typography section can tune the
-       story without touching the rest of the text. The panel sets them inline on <html>. */
-    --log-text: var(--text-m);
-    --log-line: var(--line-xxs);
+    /* The story's own size and line height (.text-log and .text-echo, below; the fade above the prompt, css/layout.css): m5x7's
+       (--log-text: tokens.css, as M; the line as --line-xxs), their own tokens so that the story's font and the interface's are
+       chosen apart (css/fonts/: data-font-log and data-font) and the debug panel can tune each. The panel sets them inline on <html>. */
+    --log-line: 0.85;
   }
 
   body {

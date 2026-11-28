@@ -1,0 +1,34 @@
+/* FUSION PIXEL 10PX by TakWolf, SIL Open Font License 1.1, via Fontsource (fonts/FusionPixel-LICENSE.txt). A pixel font to try in the debug panel (Typography: the story's font and the interface's font, chosen
+   apart; js/fonts.js loads this file only when one of them is this font). The game's copy holds only the game's characters
+   (Latin-1 and punctuation), as WOFF, 5 KB.
+
+   The grid: 1000 units per em, 100 a font pixel: 10 font pixels to the em; capitals 7, accented capitals 10, descenders
+   2. Sharp at multiples of 10px. Starting values from the grid, 2 CSS pixels a font pixel for the story (20px, capitals
+   14px); the line is 13 font pixels (accented capitals and descenders with one to spare). Tuned live in the panel.
+   Two blocks, not in a layer (they win over every layer); the story's (:root:root, higher) wins over the interface's when both
+   are set. Sizes in rem, times --scale (css/layout.css). */
+
+@font-face { font-family: "Fusion Pixel 10px"; src: url("../../fonts/FusionPixel10.woff?v=0.79.0") format("woff"); }
+
+/* The interface: everything but the story. */
+:root[data-font="fusion-10"] {
+  --font-game: "Fusion Pixel 10px", ui-monospace, monospace;
+  --font-smoothing: none;
+  --letter-spacing: 0;
+  --text-xs: calc(0.9375rem * var(--scale));   /* 15px */
+  --text-s:  calc(0.9375rem * var(--scale));   /* 15px */
+  --text-m:  calc(1.25rem * var(--scale));   /* 20px */
+  --text-l:  calc(1.875rem * var(--scale));   /* 30px */
+  --text-button: calc(0.9375rem * var(--scale));   /* 15px */
+  --line-xxs: 1.3;
+}
+
+/* The story (.text-log, .text-echo) and the marks in it. */
+:root:root[data-font-log="fusion-10"] {
+  --font-log: "Fusion Pixel 10px", ui-monospace, monospace;
+  --log-text: calc(1.25rem * var(--scale));   /* 20px */
+  --log-line: 1.3;
+  --object-sign-top:  -.1em;
+  --object-sign-left: .05em;
+  --figure-nudge: 0.35em;   /* the capitals' top on a story line */
+}
