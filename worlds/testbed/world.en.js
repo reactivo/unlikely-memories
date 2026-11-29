@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.80.2";
-import music, { rooms as roomMusic } from "./music.js?v=0.80.2";
-import sprites from "./sprites.js?v=0.80.2";
-import plan from "./plan.js?v=0.80.2";
+import pictures, { endings, visions } from "./pictures.js?v=0.80.3";
+import music, { rooms as roomMusic } from "./music.js?v=0.80.3";
+import sprites from "./sprites.js?v=0.80.3";
+import plan from "./plan.js?v=0.80.3";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -837,6 +837,8 @@ const rules = [
     do: [{ say: "\"[player.rank],\" you say, and the lab agrees." }] },
   { id: "summon_dot", match: { verb: "summon", obj: "dot" }, if: [{ "dot.place": { "!=": "$here" } }, { "$here": { "!=": "tb-bar" } }],
     do: [{ say: "Dot is in the bar, east of the hub. She cannot hear you from here." }] },
+  { id: "load_boat", match: { verb: "load", obj2: "boat" }, if: [{ "$obj.at": "player" }],
+    do: [{ move: "$obj", to: "boat" }, { say: "You load it into the boat, which settles a little on its blocks." }] },
   { id: "shake_tin", match: { verb: "shake", obj: "tin" }, once: true, again: "The tin rattles again, in the same way.",
     do: [{ say: "The tin rattles: a very small coin, or a very large bean." }, { set: "tin.shaken", to: true }] },
   { id: "dial_0", match: { verb: "turn", obj: "dial" }, if: [{ "dial.setting": 0 }],
@@ -1036,6 +1038,8 @@ export default {
     { add: "word", verb: "summon", words: ["summon", "page"], absent: true, reply: "Nobody comes." },
     { add: "word", verb: "shake", words: ["shake", "rattle"], object: "required", reply: "It does not shake." },
     { add: "word", verb: "relieve", words: ["relieve"], object: "required", reply: "Nobody here needs relieving." },
+    // A verb whose word is a session command's (LOAD): with a thing after it, it is this world's (js/parser.js worldsVerb); alone, LOAD.
+    { add: "word", verb: "load", words: ["load"], object: "required", reply: "There is nothing to load that into." },
     ...Object.entries(puzzles).map(([id, p]) => ({ add: "puzzle", id, ...p })),
     ...Object.entries(changes).map(([id, effects]) => ({ add: "change", id, effects })),
     ...Object.entries(endingPictures).map(([id, p]) => ({ add: "picture", id, ...p })),

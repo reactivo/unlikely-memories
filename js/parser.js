@@ -14,13 +14,13 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.80.2";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.80.2";
-import { inScope, person } from "./place.js?v=0.80.2";
-import { receives } from "./use.js?v=0.80.2";
-import { ACTIONS, isAction } from "./actions.js?v=0.80.2";
-import { distance } from "./fields.js?v=0.80.2";
-import { PRACTICE, VERB } from "./practice.js?v=0.80.2";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.80.3";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.80.3";
+import { inScope, person } from "./place.js?v=0.80.3";
+import { receives } from "./use.js?v=0.80.3";
+import { ACTIONS, isAction } from "./actions.js?v=0.80.3";
+import { distance } from "./fields.js?v=0.80.3";
+import { PRACTICE, VERB } from "./practice.js?v=0.80.3";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -211,9 +211,11 @@ function readOnce(text, state, words, seen = "", which = null, picks = []) {
   if (tokens.every(t => W.yes.has(t) || W.no.has(t) || W.punct.has(t)) && !matchPhrase(tokens, 0, W.dirs) &&
       !matchPhrase(tokens, 0, W.verbs)) return { error: { say: "@unsure" } };    // "yes" when nothing was asked
 
-  // Session commands (only at the start of the input).
+  // Session commands (only at the start of the input). A world's own verb of the same word wins when something follows it
+  // (worldsVerb): "load silver into truck" is the story's in a world that declares "load"; "load" alone loads the saved game.
   const meta = matchPhrase(tokens, 0, W.meta);
-  if (meta && !(meta.id === "quit" && !quits(meta, tokens, W))) return { meta: meta.id, arg: tokens.slice(meta.len).join(" ") };
+  if (meta && !(meta.id === "quit" && !quits(meta, tokens, W)) && !worldsVerb(meta, tokens, state, words, W))
+    return { meta: meta.id, arg: tokens.slice(meta.len).join(" ") };
 
   // Layer 1: split into commands, then read each.
   const actions = [];
@@ -237,6 +239,16 @@ function quits(meta, tokens, W) {
   if (tokens.filter(t => !W.punct.has(t)).length !== meta.len) return false;
   const verb = matchPhrase(tokens, 0, W.verbs), dir = matchPhrase(tokens, 0, W.dirs);
   return !((verb?.id === "exit" && verb.len === meta.len) || (dir?.id === "out" && dir.len === meta.len));
+}
+
+// Is this session command's word, here, the world's own verb? Words follow it (not a separator: "load. look" is still LOAD), and the
+// same word or phrase is one of the words a verb of the world declares (its `word` effects: state.vocab, the world's own words, not the
+// pack's). Only in the ordinary reading: a question for words and the end read the session commands before this (above).
+function worldsVerb(meta, tokens, state, words, W) {
+  const next = tokens[meta.len];
+  if (next === undefined || W.punct.has(next)) return false;
+  const g = words.words.grammar, phrase = tokens.slice(0, meta.len).join(" ");
+  return Object.values(state.vocab || {}).some(v => (v.words || []).some(w => normalise(String(w), g) === phrase));
 }
 
 // The words of what was just shown, markup out ({label|id} → label, `Command` → Command).

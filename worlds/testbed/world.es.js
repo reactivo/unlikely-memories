@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.80.2";
-import music, { rooms as roomMusic } from "./music.js?v=0.80.2";
-import sprites from "./sprites.js?v=0.80.2";
-import plan from "./plan.js?v=0.80.2";
+import pictures, { endings, visions } from "./pictures.js?v=0.80.3";
+import music, { rooms as roomMusic } from "./music.js?v=0.80.3";
+import sprites from "./sprites.js?v=0.80.3";
+import plan from "./plan.js?v=0.80.3";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -832,6 +832,8 @@ const rules = [
     do: [{ say: "«[player.rank]», dices, y el laboratorio parece darte la razón." }] },
   { id: "summon_dot", match: { verb: "summon", obj: "dot" }, if: [{ "dot.place": { "!=": "$here" } }, { "$here": { "!=": "tb-bar" } }],
     do: [{ say: "Dot está en el bar, al este del centro. Desde aquí no puede oírte." }] },
+  { id: "load_boat", match: { verb: "load", obj2: "boat" }, if: [{ "$obj.at": "player" }],
+    do: [{ move: "$obj", to: "boat" }, { say: "Lo cargas en el bote, que se asienta un poco sobre los calzos." }] },
   { id: "shake_tin", match: { verb: "shake", obj: "tin" }, once: true, again: "La lata suena otra vez, de la misma manera.",
     do: [{ say: "La lata suena: una moneda muy pequeña, o una alubia muy grande." }, { set: "tin.shaken", to: true }] },
   { id: "dial_0", match: { verb: "turn", obj: "dial" }, if: [{ "dial.setting": 0 }],
@@ -1031,6 +1033,8 @@ export default {
     { add: "word", verb: "summon", words: ["convocar", "convoca", "convoque", "convoco", "avisar", "avisa", "avise", "aviso"], absent: true, reply: "No viene nadie." },
     { add: "word", verb: "shake", words: ["agitar", "agita", "agite", "agito", "sacudir", "sacude", "sacuda", "sacudo"], object: "required", reply: "Eso no se agita." },
     { add: "word", verb: "relieve", words: ["relevar", "releva", "releve", "relevo"], object: "required", reply: "Aquí nadie necesita relevo." },
+    // Un verbo cuya palabra es la de una orden de la sesión (CARGAR): con algo detrás es de este mundo (js/parser.js worldsVerb); sola, CARGAR.
+    { add: "word", verb: "load", words: ["cargar"], object: "required", reply: "No hay dónde cargar eso." },
     ...Object.entries(puzzles).map(([id, p]) => ({ add: "puzzle", id, ...p })),
     ...Object.entries(changes).map(([id, effects]) => ({ add: "change", id, effects })),
     ...Object.entries(endingPictures).map(([id, p]) => ({ add: "picture", id, ...p })),
