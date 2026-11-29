@@ -488,6 +488,7 @@ export default {
       speechTo: ["to", "at"],                      // who words are said to: "say hello TO the waiter"
       polite: ["please"],                          // "a beer, please": asking for it (ORDER), when the thing comes from someone
       askFor: ["for"],                             // "ask Dot FOR tea", "ask for tea": asking for a thing (it comes), not about it
+      about: ["about"],                            // "talk to Dot ABOUT tea", "talk about tea": asking about it (js/parser.js, talkedAbout)
       whom: [],                                    // the word before the person asked (Spanish "pregunta A Inés"); English names them bare: "ask Dot"
       oneWords: ["one", "ones"],                   // "the iron ONE": answers "Which do you mean?" without naming anything
       contractions: {},                            // words written out in full right after the verb (Spanish al, del): none

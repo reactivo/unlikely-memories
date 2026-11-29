@@ -14,13 +14,13 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.83.6";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.83.6";
-import { inScope, person } from "./place.js?v=0.83.6";
-import { receives } from "./use.js?v=0.83.6";
-import { ACTIONS, isAction } from "./actions.js?v=0.83.6";
-import { distance } from "./fields.js?v=0.83.6";
-import { PRACTICE, VERB } from "./practice.js?v=0.83.6";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.83.7";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.83.7";
+import { inScope, person } from "./place.js?v=0.83.7";
+import { receives } from "./use.js?v=0.83.7";
+import { ACTIONS, isAction } from "./actions.js?v=0.83.7";
+import { distance } from "./fields.js?v=0.83.7";
+import { PRACTICE, VERB } from "./practice.js?v=0.83.7";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -317,7 +317,7 @@ function vocabulary(words) {
   const w = { ...w0, verbs: nm(w0.verbs), meta: nm(w0.meta), dirs: nm(w0.dirs), articles: nl(w0.articles), preps: nl(w0.preps),
     and: nl(w0.and), then: nl(w0.then), it: nl(w0.it), yes: nl(w0.yes), no: nl(w0.no), pronouns: keys(w0.pronouns),
     restart: nl(w0.restart), filler: w0.filler && { start: nl(w0.filler.start), end: nl(w0.filler.end) },
-    grammar: { ...g, secondObject: nl(g.secondObject), fromWords: nl(g.fromWords), speechTo: nl(g.speechTo), oneWords: nl(g.oneWords),
+    grammar: { ...g, secondObject: nl(g.secondObject), fromWords: nl(g.fromWords), about: nl(g.about), speechTo: nl(g.speechTo), oneWords: nl(g.oneWords),
                nameParts: nl(g.nameParts), contractions: keys(g.contractions, nl),
                attached: a && { ...a, forms: nl(a.forms), verbEndings: nl(a.verbEndings),
                                 pairs: keys(a.pairs, (p) => ({ person: normalise(p.person, g), thing: normalise(p.thing, g) })),
@@ -334,6 +334,7 @@ function vocabulary(words) {
     speechTo: new Set(w.grammar?.speechTo || []),
     askFor: new Set(w.grammar?.askFor || []),         // "ask Dot FOR tea": asking for a thing, not about it (decision 51)
     whom: new Set(w.grammar?.whom || []),             // Spanish "pregunta A Inés", "pide A Inés un café": the person asked
+    about: phrases({ a: w.grammar?.about || [] }),    // "talk to Dot ABOUT tea": TALK that is asking (talkedAbout)
     fromWords: phrases({ f: w.grammar?.fromWords || [] }),   // "take letter FROM bottle": where a thing is taken out of
     restart: phrases({ r: w.restart || [] }),         // "begin again", "new game": a command only after the end
     one: new Set(w.grammar?.oneWords || []),          // "the iron ONE": stands for the thing, names nothing
@@ -635,6 +636,11 @@ function readCommand(tokens, state, W, recent) {
     }
   }
 
+  // TALK TO someone ABOUT something, or TALK ABOUT something, is ASK, read from here on as the ask is (talkedAbout).
+  if (verb === "talk") {
+    const asked = talkedAbout(rest, pronoun, state, W);
+    if (asked) { verb = "ask"; verbText = W.verbWord.ask; rest = asked; }
+  }
   if (W.whom.size && (verb === "ask" || verb === "order")) rest = whomPlaced(verb, rest, state, W);
   // The object(s): noun phrases joined by "and"; a preposition can introduce a second object ("with key").
   const objs = [], phrases = splitPhrases(rest, W, !!pronoun, (ws) => namesOne(ws, state, W));
@@ -755,6 +761,29 @@ function whomPlaced(verb, rest, state, W) {
   const at = rest.findLastIndex(t => W.whom.has(t));
   if (verb === "ask" && at > 0 && W.preps.has(rest[0]) && person(rest.slice(at + 1))) return [...rest.slice(at + 1), ...rest.slice(0, at)];
   return rest;
+}
+
+// TALK that asks about something (decided 29 Nov 2026): "talk to the waiter about the lighthouse", "speak to Dot about tea", *habla con
+// Inés del café*, *charla con Inés sobre el faro* are "ask the waiter about the lighthouse", "pregunta Inés sobre el café"; "talk about
+// the lighthouse", *habla del faro*, naming nobody, is "ask about the lighthouse"; *háblale del faro* is *pregúntale sobre el faro*. The
+// words that ask ABOUT are the pack's `grammar.about` (not "for": "talk to Dot for tea" stays TALK with a second thing). Someone is named
+// before them: a thing that answers talking (`talk` or `topics`), here or not (ASK tells one who isn't here so), and only when the words
+// don't name one thing whole (*el portero de la estación*). Returns the words for ASK to read: the person, a word that brings in a second
+// object (the one typed, else the pack's first that does: Spanish "de" joins names, so *sobre*), the rest; null when it isn't asking.
+function talkedAbout(rest, pronoun, state, W) {
+  const lead = rest.findIndex((t, i) => !W.preps.has(t) || matchPhrase(rest, i, W.about));   // (past "con", "with": who is talked to)
+  const start = lead < 0 ? -1 : rest.findIndex((t, i) => i >= lead && matchPhrase(rest, i, W.about));
+  if (start < 0) return null;
+  const m = matchPhrase(rest, start, W.about), typed = rest.slice(start, start + m.len).join(" ");
+  const prep = W.secondObject.has(typed) ? typed : [...W.secondObject].find(p => W.about.some(a => a.parts.join(" ") === p));
+  const said = rest.slice(start + m.len);
+  if (!said.length) return null;
+  if (start === lead) return [prep, ...said];                                       // nobody named: ASK ABOUT
+  if (pronoun) return null;
+  const who = rest.slice(lead, start);
+  if (resolve(rest.slice(lead), state, W, false).id) return null;                   // one thing, named whole
+  const r = resolve(who, state, W, false, true);
+  return r.id && !r.scenery && person(state.world.objects[r.id]) ? [...who, prep, ...said] : null;
 }
 
 // Verbs that put a key to a lock.

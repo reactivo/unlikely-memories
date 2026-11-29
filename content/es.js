@@ -600,6 +600,7 @@ export default {
                            selos: { person: "le", thing: "los" }, selas: { person: "le", thing: "las" } } },
       speechTo: ["a", "al"],                       // a quién se dice: "di hola AL portero"
       polite: ["por favor"],                       // «un café, por favor»: pedirlo (ORDER), si la cosa viene de alguien
+      about: ["sobre", "de", "del", "acerca de", "acerca del"],   // «habla con Dot SOBRE el té», «habla del té»: preguntar por ello (js/parser.js, talkedAbout)
       askFor: [],                                  // pedir algo es «pide té», «pídele té a Dot» (ORDER); «pregunta a Dot por el té» es preguntar sobre ello
       whom: ["a", "al"],                           // a quién se pregunta o se pide: «pregunta A Inés por el café», «pide A Inés un café»
       oneWords: ["uno", "una", "unos", "unas"],    // "la de hierro, UNA": responde a «¿Cuál quieres decir?» sin nombrar nada
