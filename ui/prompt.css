@@ -21,10 +21,9 @@
       --cursor:  var(--color-text-faint);
       --send:    var(--color-text-faint);
     }
-    /* Focused (you can type): the keys' white hover line round the box (.ring, css/key.css), and the ">" and the block yellow,
-       even while empty (Diego, 29 Nov 2026). On a computer the line is nearly always focused; on a phone, once tapped. */
+    /* Focused (you can type): the ">" and the block yellow, even while empty (Diego, 29 Nov 2026; an outline was tried and
+       dropped: on a computer the line is nearly always focused, so it never meant anything). */
     &:focus-within {
-      --key-ring: var(--color-key-hover);
       --chevron:  var(--color-highlight);
       --cursor:   var(--color-highlight);
     }
@@ -33,7 +32,6 @@
     }
     /* Asleep (ui/page.js: data-asleep on <html>, and the line inert): faint like the empty line, and the block stops blinking. */
     :root[data-asleep] & {
-      --key-ring: transparent;
       --chevron: var(--color-text-faint);
       --typed:   var(--color-text-faint);
       --cursor:  var(--color-text-faint);

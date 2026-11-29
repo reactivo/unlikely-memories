@@ -167,10 +167,9 @@
     }
   }
 
-  /* The hover line's paint, shared by a key's hover (above) and anything else ringed the same way (.ring, below): straight
-     lines --run in from each corner and the corners' round pixel step, in --key-ring (transparent unless set). Worked out on the
-     element that sets --key-ring, so the colour can change by state. */
-  .key, .ring {
+  /* The hover line's paint (a key's hover, above): straight lines --run in from each corner and the corners' round pixel step,
+     in --key-ring (transparent unless set). Worked out on the element that sets --key-ring, so the colour can change by state. */
+  .key {
     --out: calc(var(--key-hover-gap) + var(--key-hover-line));
     --run: calc(var(--key-corner) + var(--out));
     --ring-paint:
@@ -190,19 +189,6 @@
       linear-gradient(var(--key-ring) 0 0) right 3px bottom 1px / 2px 1px no-repeat,
       linear-gradient(var(--key-ring) 0 0) right 2px bottom 2px / 1px 1px no-repeat,
       linear-gradient(var(--key-ring) 0 0) right 1px bottom 3px / 1px 2px no-repeat;
-  }
-
-  /* The keys' hover line round something that is not a key (the command line's box when focused, ui/prompt.css): the same
-     colour, gap, corners and size; shown while --key-ring is set (transparent otherwise). Drawn by ::after. */
-  .ring {
-    position: relative;
-    &::after {
-      content: "";
-      position: absolute;
-      inset: calc(-1 * var(--out));
-      pointer-events: none;
-      background: var(--ring-paint);
-    }
   }
 
   /* The outline of a key, for a place where a key can be (an empty inventory slot): a line --key-socket-line wide in the
