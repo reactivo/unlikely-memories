@@ -1,14 +1,14 @@
 // Conditions: the ones in `if` and `waitFor` are well formed, a list is asked with `has`, an exit or a wait whose condition can never hold, and
 // the conditions the player is in (declared, started, stopped, ended, cured in time) with the picture filters a rule turns on. Pure.
 
-import { holds } from "../engine.js?v=0.83.5";
-import { exitConditions } from "../exits.js?v=0.83.5";
-import { moveTo } from "../time.js?v=0.83.5";
-import { FIELDS, suggest, conditionProblems, ownFields } from "../fields.js?v=0.83.5";
-import { filterProblem } from "../filters.js?v=0.83.5";
-import { atHour, route } from "../walkthrough.js?v=0.83.5";
-import { limited } from "./puzzles.js?v=0.83.5";
-import { effectsOf } from "./shared.js?v=0.83.5";
+import { holds } from "../engine.js?v=0.83.6";
+import { exitConditions } from "../exits.js?v=0.83.6";
+import { moveTo } from "../time.js?v=0.83.6";
+import { FIELDS, suggest, conditionProblems, ownFields } from "../fields.js?v=0.83.6";
+import { filterProblem } from "../filters.js?v=0.83.6";
+import { atHour, route } from "../walkthrough.js?v=0.83.6";
+import { limited } from "./puzzles.js?v=0.83.6";
+import { effectsOf } from "./shared.js?v=0.83.6";
 
 // Conditions are well formed: every rule's `if` and every `waitFor`.
 export function conditionShapeProblems(state, out) {
