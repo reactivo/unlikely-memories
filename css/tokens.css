@@ -120,7 +120,7 @@
     --text-xs: 1.125rem;   /* 18px (debug only: never scaled) */
     --text-s:  calc(1.125rem * var(--scale));  /* 18px */
     --text-m:  calc(1.5rem * var(--scale));    /* 24px */
-    --log-text: calc(1.75rem * var(--scale));  /* 28px: the story, its own token, so an interface font (css/fonts/) leaves it alone */
+    --log-text: calc(1.5rem * var(--scale));   /* 24px on phones (28px was too big there: Diego, 29 Nov 2026): the story, its own token, so an interface font (css/fonts/) leaves it alone */
     --text-l:  calc(2.25rem * var(--scale));   /* 36px */
     --text-button: calc(1.25rem * var(--scale));   /* 20px: the buttons' words (.text-button, typography.css; the keys of the list and of a world's page) */
 
@@ -186,7 +186,7 @@
      css/layout.css, ui/map.js and ui/tabs.js (CSS variables can't be used inside media queries). */
   @media (min-width: 760px) and (min-height: 560px) {
     :root {
-      /* (Glossapix keeps the phones' sizes here; m5x7 had bigger ones: css/fonts/m5x7.css) */
+      --log-text: calc(1.75rem * var(--scale));  /* 28px: the story in the strip layout (the rest keeps the phones' sizes; m5x7 had bigger ones: css/fonts/m5x7.css) */
     }
   }
 }
