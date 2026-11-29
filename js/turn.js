@@ -3,15 +3,15 @@
 // builds no text: the engine and the narrator do; the screen is ui/'s, told here what to show. What it shares lives in js/current.js;
 // a session command (undo, save…) goes to js/session.js.
 
-import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.84.0";
-import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.84.0";
-import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.84.0";
-import { parse, retype } from "./parser.js?v=0.84.0";
-import { inScope } from "./place.js?v=0.84.0";
-import { describe, text, listName, joined } from "./narrator.js?v=0.84.0";
-import { suggestion, topicsLine, story, offers } from "./view.js?v=0.84.0";
-import { walk, tripWords } from "./map.js?v=0.84.0";
-import * as soundpanel from "../ui/soundpanel.js?v=0.84.0";
+import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.84.1";
+import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.84.1";
+import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.84.1";
+import { parse, retype } from "./parser.js?v=0.84.1";
+import { inScope } from "./place.js?v=0.84.1";
+import { describe, text, listName, joined } from "./narrator.js?v=0.84.1";
+import { suggestion, topicsLine, story, offers } from "./view.js?v=0.84.1";
+import { walk, tripWords } from "./map.js?v=0.84.1";
+import * as soundpanel from "../ui/soundpanel.js?v=0.84.1";
 
 const QUIET_RETRY = 500;      // ms to wait before trying again when the world can't act yet (you're typing…)
 
@@ -22,6 +22,7 @@ let turnStart = null;                                    // this turn's first pa
 export let lastInput = null;                             // the last command typed (for OOPS)
 export let lastUnknown = null;                           // the unknown word in it, if any (for OOPS)
 export let pendingWhich = null;                          // "Which do you mean…?" is waiting: what the next input may answer (parse)
+let struck = false;                                      // this command ended the story or solved a puzzle (the engine's marks: moment)
 
 // What each piece is given to draw: a state, its language pack, the sound (`mix`, the sliders and the mute, and `music`, whether
 // anything can be heard) and the screen settings. Also for the start room's theme on a world's own page (js/screens.js).
@@ -48,10 +49,11 @@ export function runCommand(raw, kept = raw) {
   const blank = !raw.trim();
   if (blank && !takesBlank(state)) return;               // a blank Enter does nothing (unless a question for words waits: it is the answer)
   const from = state.player.at;
-  turnStart = null;
+  turnStart = null; struck = false;
   if (!blank) echo("> " + raw);                          // (a blank answer has no echo: never a lone ">" in the story)
   play(raw);
-  enteredRoom(from);
+  enteredRoom(from);                                     // (another room: the keyboard closes there, ui/log.js newVisit)
+  if (struck) ui.log.letGo();                            // an ending or a puzzle solved: the keyboard closes too, so you see what happened
   ui.log.toEnd();
 }
 
@@ -151,6 +153,7 @@ export function play(raw) {
 // `state` is already the state after the step; `was` the one before.
 function moment(applied, refused, was) {
   if (refused.length) console.warn("Effects refused by the engine:", refused);   // a rule asked for something impossible
+  if (applied.some(e => "end" in e || "solved" in e)) struck = true;   // (only runCommand reads it: a typed or tapped command)
   const slept = applied.find(e => "sleep" in e);
   if (slept) { sleepThrough(applied, slept, was); return true; }
   show(story(applied, state, packOf(state)));

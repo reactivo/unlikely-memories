@@ -6,9 +6,9 @@
 // the bars): moved out of ui/log.js as it was, no rewrites; tests/follow.py plays it. The story's own DOM (paragraphs, phrases, visits)
 // stays in ui/log.js, which asks this. Also here: `page()`, the measurements the debug panel's Page section shows (ui/debug.js).
 
-import { reducedMotion, topMode } from "./media.js?v=0.84.0";
+import { reducedMotion, topMode } from "./media.js?v=0.84.1";
 
-// Set up the following on the story's element. Returns toEnd(), atEnd(), toTop(), glideTo(), typing(), forget(), added(), suggesting() and page().
+// Set up the following on the story's element. Returns toEnd(), atEnd(), toTop(), glideTo(), typing(), letGo(), forget(), added(), suggesting() and page().
 export function mount(root) {
   let gliding = false;           // the page is gliding to a new visit: don't follow new text meanwhile
   let glides = 0;                // (which glide is the latest: only its own end ends it)
@@ -233,11 +233,24 @@ export function mount(root) {
     (tall ? first : prompt).scrollIntoView({ block: tall ? "start" : "end", behavior });
   }
   // Typing ends (ui/page.js): the prompt sticks again. Held (a new story, a room, a loaded game, and you haven't done anything
-  // since): back to the anchor. Otherwise the newest text, if it was in view, stays above the prompt and the tabs.
+  // since): back to the anchor. Otherwise the newest text, if it was in view, stays above the prompt and the tabs. Not after
+  // letGo (below): the follow that comes with it is already worked out for the page with the keyboard down, and keepEnd would
+  // take an answer taller than the screen to its end instead of its start.
+  let released = false;
   new MutationObserver(() => requestAnimationFrame(() => {
     if (typing()) return;
-    if (holding()) settle(); else if (wasAtEnd) keepEnd();
+    const mine = released; released = false;
+    if (holding()) settle(); else if (wasAtEnd && !mine) keepEnd();
   })).observe(document.documentElement, { attributes: true, attributeFilter: ["data-typing"] });
+  // A command typed on a phone ended the story or solved a puzzle (js/turn.js, runCommand; a room entered: ui/log.js newVisit):
+  // the command line lets go of the focus, so the keyboard closes and the follow that comes next (toEnd) shows the picture and
+  // what happened as after a tapped command. Only while you type: on a computer the line keeps the focus, and with the keyboard
+  // down nothing changes.
+  function letGo() {
+    if (!typing()) return;
+    released = true;
+    document.activeElement?.blur();                                 // (ui/page.js drops data-typing at once: toEnd measures the page as it will be)
+  }
   // The font has loaded: the letters change size a little. Held: back to the anchor. Following: redone if the page hasn't moved.
   document.fonts?.ready.then(() => {
     if (holding()) return settle();
@@ -264,7 +277,7 @@ export function mount(root) {
   }
 
   return {
-    toEnd, atEnd, toTop, typing, glideTo,
+    toEnd, atEnd, toTop, typing, glideTo, letGo,
     // What is in the story now counts as seen (a new story, shown from the top: the next follow shows only what comes after it).
     forget() { unseen = null; },
     // A paragraph was added (not a restored game's: not new, see toEnd): the first one since the last follow is where the next follow starts.

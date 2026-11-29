@@ -24,9 +24,9 @@
 //   `Look`              a command → shown as <LOOK>; clicking runs it
 //   {tin of mints|tin}  an object (label|id; just {door} when they're the same) → plain text; clicking examines it
 
-import { spriteSVG, examineSVG } from "./sprite.js?v=0.84.0";
-import { mount as mountFollow } from "./follow.js?v=0.84.0";
-import { figures } from "./crt.js?v=0.84.0";
+import { spriteSVG, examineSVG } from "./sprite.js?v=0.84.1";
+import { mount as mountFollow } from "./follow.js?v=0.84.1";
+import { figures } from "./crt.js?v=0.84.1";
 
 // Phrase fade-in timing: each phrase starts a little after the one before (a short gap + a bit per character).
 // The fade itself lasts --duration-phrase (tokens.css).
@@ -46,7 +46,7 @@ const GLUED = /^[,;:.!?…)\]"»”']+/;
 export const slotArt = (slot) => (slot && typeof slot === "object" ? spriteSVG(slot.sprite) : null);
 
 // Set up the log on its element, with the picture's crop (ui/crop.js) it tells when a room starts. Returns
-// update(), say(), line(), clear(), suggest(), newVisit(), markup(), busy(), hurry(), busyFor(), page(), seen(), toEnd() and atEnd().
+// update(), say(), line(), clear(), suggest(), newVisit(), markup(), busy(), hurry(), busyFor(), page(), seen(), toEnd(), letGo() and atEnd().
 export function mount(root, on, crop) {
   let revealAt = 0;              // when the next phrase may start (performance.now() time)
   const follow = mountFollow(root);   // where the page is put and kept (ui/follow.js)
@@ -296,6 +296,8 @@ export function mount(root, on, crop) {
     seen: follow.forget,
     // Bring the newest command and its answer into view (smoothly; instant = true: at once).
     toEnd: follow.toEnd,
+    // An ending or a puzzle solved by a command typed on a phone: the keyboard closes (ui/follow.js letGo), before toEnd.
+    letGo: follow.letGo,
     // Is the newest text in view? (Then text the world adds on its own is followed; otherwise the story stays put.)
     atEnd: follow.atEnd,
     // Add a dim suggestion line, unless it's the same as the line just above.
