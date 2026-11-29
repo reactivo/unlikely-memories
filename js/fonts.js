@@ -16,7 +16,6 @@ export const DEFAULT = "m5x7";
 export const FONTS = [
   { id: "m5x7",                name: "m5x7",                css: null },
   { id: "pixeloid",            name: "Pixeloid Sans",       css: "css/fonts/pixeloid.css", rev: 1 },
-  { id: "plain-pixel",         name: "Plain Pixel",         css: "css/fonts/plain-pixel.css", rev: 1 },
   { id: "pixel-poliglota",     name: "Pixel Poliglota",     css: "css/fonts/pixel-poliglota.css", rev: 1 },
   { id: "glossapix",           name: "Glossapix",           css: "css/fonts/glossapix.css", rev: 1 },
   { id: "kroshka",             name: "Kroshka",             css: "css/fonts/kroshka.css", rev: 1 },

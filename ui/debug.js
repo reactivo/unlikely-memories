@@ -22,20 +22,20 @@
 // sections are open, the CRT look's values (crt: null until one is changed). Closing it with × forgets all of that, the CRT look's
 // values too (art.js's come back); /debug opens it fresh.
 
-import * as debug from "../js/debug.js?v=0.79.1";
-import { parts, partAt, hhmm } from "../js/time.js?v=0.79.1";
-import { text } from "../js/narrator.js?v=0.79.1";
-import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts } from "../js/fonts.js?v=0.79.1";
-import { touch } from "./media.js?v=0.79.1";
-import { titleFonts } from "../js/title.js?v=0.79.1";
-import art from "../content/art.js?v=0.79.1";
+import * as debug from "../js/debug.js?v=0.79.2";
+import { parts, partAt, hhmm } from "../js/time.js?v=0.79.2";
+import { text } from "../js/narrator.js?v=0.79.2";
+import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts } from "../js/fonts.js?v=0.79.2";
+import { touch } from "./media.js?v=0.79.2";
+import { titleFonts } from "../js/title.js?v=0.79.2";
+import art from "../content/art.js?v=0.79.2";
 
 const KEY = "parser-debug";   // what this device remembers (js/main.js reads it too, to open the panel again on a reload)
 // font, logRem, logLine, letter, buttonRem, sRem, mRem, lRem: the Typography section's (null: the font's own value; the sizes in rem at
 // scale 1, times --scale on the page); titleFont: the cover title's font, also there (null: art.js's). (logRem: the story's size in rem; until
 // 5 Nov 2026 it was a size in px, under another name, which is now ignored.) crt: the CRT section's settings, all of them (null: art.js's).
 const DEFAULTS = { collapsed: false, x: null, y: null, sections: {}, instant: false, nudge: true, motion: "system", rules: false, wholeMap: false,
-                   font: DEFAULT_FONT, logFont: DEFAULT_FONT, logRem: null, logLine: null, letter: null, buttonRem: null, sRem: null, mRem: null, lRem: null, titleFont: null, crt: null };
+                   font: DEFAULT_FONT, logFont: DEFAULT_FONT, tweaks: { story: {}, ui: {} }, logRem: null, logLine: null, letter: null, buttonRem: null, sRem: null, mRem: null, lRem: null, titleFont: null, crt: null };
 const SECTIONS = ["picture", "crt", "music", "events", "travel", "inventory", "time", "inspect", "page", "typography", "settings"];
 
 // What this device remembers, or null (nothing, or storage blocked).
@@ -109,7 +109,7 @@ function sync(a, b) {
 
 // Build the panel (hidden) and add it to the page. Returns open(), update(), showsRules() and wholeMap().
 export function mount(dev) {
-  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.1", import.meta.url).href });
+  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.2", import.meta.url).href });
   document.head.append(css);
   const html = document.documentElement;
   let v = null;                                    // what it remembers while open (null: closed)
@@ -402,10 +402,17 @@ export function mount(dev) {
   const logFontList = el("select", "", undefined, { "aria-label": "Story font", "data-key": "font-log" });
   preloadFonts();   // every font fetched now, while the panel opens: a switch below is then instant (js/fonts.js)
   for (const f of FONTS) { fontList.append(el("option", "", f.name, { value: f.id })); logFontList.append(el("option", "", f.name, { value: f.id })); }
-  // A new font starts at its own values: the story's choice clears the story's fields, the interface's the rest.
-  const unset = () => { v.letter = v.buttonRem = v.sRem = v.mRem = v.lRem = null; };
-  fontList.addEventListener("change", () => { if (!v) return; v.font = fontList.value; unset(); keep(v); type(); });
-  logFontList.addEventListener("change", () => { if (!v) return; v.logFont = logFontList.value; v.logRem = v.logLine = null; keep(v); type(); });
+  // Each font keeps its own tweaks (Diego, 29 Nov 2026): switching away files the fields under the font left, switching to a font
+  // brings back what was set for it (its own values if nothing was). The story's fields per story font, the rest per interface font.
+  const STORY = ["logRem", "logLine"], UI = ["letter", "buttonRem", "sRem", "mRem", "lRem"];
+  const swap = (part, keys, from, to) => {
+    v.tweaks ??= { story: {}, ui: {} };
+    v.tweaks[part][from] = Object.fromEntries(keys.map(k => [k, v[k] ?? null]));
+    for (const k of keys) v[k] = v.tweaks[part][to]?.[k] ?? null;
+  };
+  const unset = () => { for (const k of UI) v[k] = null; };
+  fontList.addEventListener("change", () => { if (!v) return; swap("ui", UI, v.font ?? DEFAULT_FONT, fontList.value); v.font = fontList.value; keep(v); type(); });
+  logFontList.addEventListener("change", () => { if (!v) return; swap("story", STORY, v.logFont ?? DEFAULT_FONT, logFontList.value); v.logFont = logFontList.value; keep(v); type(); });
   // The cover title's font (a world's own page: js/title.js draws its title in it, live): the fonts of content/titlefonts/.
   const titleList = el("select", "", undefined, { "aria-label": "Cover title font", "data-key": "title-font" });
   for (const id of titleFonts()) titleList.append(el("option", "", id + (id === art.cover.titleFont ? " (default)" : ""), { value: id }));
@@ -455,7 +462,12 @@ export function mount(dev) {
   const sSize = stepper("Size S (rem)", 0.005, 3, () => now().s, (n) => { v.sRem = n; });
   const mSize = stepper("Size M (rem)", 0.005, 3, () => now().m, (n) => { v.mRem = n; });
   const lSize = stepper("Size L (rem)", 0.005, 3, () => now().l, (n) => { v.lRem = n; });
-  const reset = button("Reset to the fonts' defaults", () => { if (!v) return; unset(); v.logRem = v.logLine = null; keep(v); type(); }, undefined, "type-reset");
+  // Reset: the fonts chosen now back to their own values (their kept tweaks forgotten); other fonts keep theirs.
+  const reset = button("Reset to the fonts' defaults", () => {
+    if (!v) return; unset(); v.logRem = v.logLine = null;
+    if (v.tweaks) { delete v.tweaks.ui[v.font ?? DEFAULT_FONT]; delete v.tweaks.story[v.logFont ?? DEFAULT_FONT]; }
+    keep(v); type();
+  }, undefined, "type-reset");
   // Copy: the values now, as the lines of a font's CSS file (css/fonts/), to paste back as its defaults.
   const typeCopied = el("p", "note", "");
   const typeCopy = button("Copy", () => {
