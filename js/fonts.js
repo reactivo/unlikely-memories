@@ -15,15 +15,11 @@ export const DEFAULT = "m5x7";
 
 export const FONTS = [
   { id: "m5x7",                name: "m5x7",                css: null },
-  { id: "m6x11",               name: "m6x11",               css: "css/fonts/m6x11.css", rev: 1 },
   { id: "pixeloid",            name: "Pixeloid Sans",       css: "css/fonts/pixeloid.css", rev: 1 },
-  { id: "abaddon",             name: "Abaddon Light",       css: "css/fonts/abaddon.css", rev: 1 },
   { id: "plain-pixel",         name: "Plain Pixel",         css: "css/fonts/plain-pixel.css", rev: 1 },
   { id: "pixel-poliglota",     name: "Pixel Poliglota",     css: "css/fonts/pixel-poliglota.css", rev: 1 },
   { id: "glossapix",           name: "Glossapix",           css: "css/fonts/glossapix.css", rev: 1 },
   { id: "kroshka",             name: "Kroshka",             css: "css/fonts/kroshka.css", rev: 1 },
-  { id: "unifont",             name: "Unifont",             css: "css/fonts/unifont.css", rev: 1 },
-  { id: "fusion-8",            name: "Fusion Pixel 8px",    css: "css/fonts/fusion-8.css", rev: 1 },
   { id: "fusion-10",           name: "Fusion Pixel 10px",   css: "css/fonts/fusion-10.css", rev: 1 },
   { id: "fusion-12",           name: "Fusion Pixel 12px",   css: "css/fonts/fusion-12.css", rev: 1 },
   { id: "pixel-code",          name: "Pixel Code",          css: "css/fonts/pixel-code.css", rev: 1 },
@@ -55,10 +51,27 @@ function sheet(href, rev, root) {
 // The last call wins: a font chosen while another's file was still loading is not overwritten when that file arrives.
 // `part`: "font" (the interface: data-font) or "fontLog" (the story alone: data-font-log). One CSS file serves both: its
 // :root[data-font] block and its :root:root[data-font-log] block (css/fonts/).
+// A font's CSS loaded, then its font files too (a browser only fetches a font when some text first uses it: until then the page
+// would show a fallback, then swap, seconds later on a slow connection). Resolves once the font can be drawn.
+async function ready(font, root) {
+  if (!font.css) return;
+  await sheet(font.css, font.rev, root);
+  const href = new URL("../" + font.css, import.meta.url).href;
+  const link = [...root.querySelectorAll("link[data-font]")].find(l => l.href.split("?")[0] === href);
+  const families = [...(link?.sheet?.cssRules ?? [])].filter(r => r instanceof CSSFontFaceRule)
+    .map(r => r.style.getPropertyValue("font-family").replace(/["']/g, "").trim());
+  await Promise.all(families.map(f => root.fonts.load('1em "' + f + '"').catch(() => [])));
+}
+
+// Every font of the list, fetched at once (the debug panel's Typography section, when it opens): a switch is then instant.
+export function preloadFonts(root = document) {
+  return Promise.all(FONTS.map(f => ready(f, root)));
+}
+
 const latestOf = {};
 export async function useFont(id, root = document, part = "font") {
   const font = fontById(id) ?? fontById(DEFAULT), html = root.documentElement, mine = latestOf[part] = (latestOf[part] ?? 0) + 1;
-  if (font.css) await sheet(font.css, font.rev, root);
+  await ready(font, root);
   if (mine !== latestOf[part]) return font.id;
   if (font.id === DEFAULT) delete html.dataset[part];
   else html.dataset[part] = font.id;

@@ -22,13 +22,13 @@
 // sections are open, the CRT look's values (crt: null until one is changed). Closing it with × forgets all of that, the CRT look's
 // values too (art.js's come back); /debug opens it fresh.
 
-import * as debug from "../js/debug.js?v=0.79.0";
-import { parts, partAt, hhmm } from "../js/time.js?v=0.79.0";
-import { text } from "../js/narrator.js?v=0.79.0";
-import { FONTS, DEFAULT as DEFAULT_FONT, useFont } from "../js/fonts.js?v=0.79.0";
-import { touch } from "./media.js?v=0.79.0";
-import { titleFonts } from "../js/title.js?v=0.79.0";
-import art from "../content/art.js?v=0.79.0";
+import * as debug from "../js/debug.js?v=0.79.1";
+import { parts, partAt, hhmm } from "../js/time.js?v=0.79.1";
+import { text } from "../js/narrator.js?v=0.79.1";
+import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts } from "../js/fonts.js?v=0.79.1";
+import { touch } from "./media.js?v=0.79.1";
+import { titleFonts } from "../js/title.js?v=0.79.1";
+import art from "../content/art.js?v=0.79.1";
 
 const KEY = "parser-debug";   // what this device remembers (js/main.js reads it too, to open the panel again on a reload)
 // font, logRem, logLine, letter, buttonRem, sRem, mRem, lRem: the Typography section's (null: the font's own value; the sizes in rem at
@@ -109,7 +109,7 @@ function sync(a, b) {
 
 // Build the panel (hidden) and add it to the page. Returns open(), update(), showsRules() and wholeMap().
 export function mount(dev) {
-  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.0", import.meta.url).href });
+  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.1", import.meta.url).href });
   document.head.append(css);
   const html = document.documentElement;
   let v = null;                                    // what it remembers while open (null: closed)
@@ -400,6 +400,7 @@ export function mount(dev) {
   const probe = el("span", "text-log", undefined, { hidden: "", "aria-hidden": "true" });   // the story's style, to read its values
   const fontList = el("select", "", undefined, { "aria-label": "Interface font", "data-key": "font" });
   const logFontList = el("select", "", undefined, { "aria-label": "Story font", "data-key": "font-log" });
+  preloadFonts();   // every font fetched now, while the panel opens: a switch below is then instant (js/fonts.js)
   for (const f of FONTS) { fontList.append(el("option", "", f.name, { value: f.id })); logFontList.append(el("option", "", f.name, { value: f.id })); }
   // A new font starts at its own values: the story's choice clears the story's fields, the interface's the rest.
   const unset = () => { v.letter = v.buttonRem = v.sRem = v.mRem = v.lRem = null; };
