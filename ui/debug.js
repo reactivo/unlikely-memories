@@ -22,13 +22,13 @@
 // sections are open, the CRT look's values (crt: null until one is changed). Closing it with × forgets all of that, the CRT look's
 // values too (art.js's come back); /debug opens it fresh.
 
-import * as debug from "../js/debug.js?v=0.79.2";
-import { parts, partAt, hhmm } from "../js/time.js?v=0.79.2";
-import { text } from "../js/narrator.js?v=0.79.2";
-import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts } from "../js/fonts.js?v=0.79.2";
-import { touch } from "./media.js?v=0.79.2";
-import { titleFonts } from "../js/title.js?v=0.79.2";
-import art from "../content/art.js?v=0.79.2";
+import * as debug from "../js/debug.js?v=0.79.4";
+import { parts, partAt, hhmm } from "../js/time.js?v=0.79.4";
+import { text } from "../js/narrator.js?v=0.79.4";
+import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts, fontById } from "../js/fonts.js?v=0.79.4";
+import { touch } from "./media.js?v=0.79.4";
+import { titleFonts } from "../js/title.js?v=0.79.4";
+import art from "../content/art.js?v=0.79.4";
 
 const KEY = "parser-debug";   // what this device remembers (js/main.js reads it too, to open the panel again on a reload)
 // font, logRem, logLine, letter, buttonRem, sRem, mRem, lRem: the Typography section's (null: the font's own value; the sizes in rem at
@@ -109,7 +109,7 @@ function sync(a, b) {
 
 // Build the panel (hidden) and add it to the page. Returns open(), update(), showsRules() and wholeMap().
 export function mount(dev) {
-  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.2", import.meta.url).href });
+  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.4", import.meta.url).href });
   document.head.append(css);
   const html = document.documentElement;
   let v = null;                                    // what it remembers while open (null: closed)
@@ -419,13 +419,20 @@ export function mount(dev) {
   titleList.addEventListener("change", () => { if (!v) return; v.titleFont = titleList.value === art.cover.titleFont ? null : titleList.value; keep(v); type(); });
   // A number field with − and + buttons: `get()` the value shown, `set(n)` a new one (null: the font's own), `step` and `places`;
   // `any`: zero and negative values too (letter spacing), otherwise only above zero.
-  function stepper(label, step, places, get, set, any = false) {
+  // `snap()`, if given: the step (rem) between the sizes where the font is sharp on every screen; − and + go to the next one
+  // (a number typed stays as typed).
+  function stepper(label, step, places, get, set, any = false, snap = null) {
     const input = el("input", "", undefined, { type: "number", step: String(step), ...(any ? {} : { min: String(step) }), inputmode: "decimal", "aria-label": label });
     const round = (n) => Math.round(n / step) * step;
     const put = (n) => { if (!v || !Number.isFinite(n) || (!any && !(n > 0))) return; set(+n.toFixed(places) || 0); keep(v); type(); };
     input.addEventListener("change", () => put(parseFloat(input.value)));
-    const minus = button("−", () => put(round(get() - step)), undefined, "minus:" + label);
-    const plus = button("+", () => put(round(get() + step)), undefined, "plus:" + label);
+    const next = (dir) => {
+      if (!snap) return round(get() + dir * step);
+      const s = snap(), q = get() / s;
+      return Math.max(1, dir > 0 ? Math.floor(q + 1e-6) + 1 : Math.ceil(q - 1e-6) - 1) * s;
+    };
+    const minus = button("−", () => put(next(-1)), undefined, "minus:" + label);
+    const plus = button("+", () => put(next(+1)), undefined, "plus:" + label);
     minus.setAttribute("aria-label", label + " smaller"); plus.setAttribute("aria-label", label + " larger");
     return { input, row: row(label, minus, input, plus), show: () => { if (document.activeElement !== input) input.value = get().toFixed(places); } };
   }
@@ -452,16 +459,19 @@ export function mount(dev) {
              button: at1(probes.button), s: at1(probes.s), m: at1(probes.m), l: at1(probes.l) };
   };
   // In rem, like the font sizes (tokens.css): a step of 0.005rem is 0.08px at the usual 16px. Sizes at scale 1 (a big window multiplies them).
-  const size = stepper("Story text size (rem)", 0.005, 3, () => now().rem, (n) => { v.logRem = n; });
+  // A font's sizes sharp on every screen (1×, 2× and 3× alike): whole multiples of its grid, every em px (rem). Not this screen's
+  // own finer steps: the values are meant for everyone (Diego, 29 Nov 2026).
+  const sharp = (id) => () => (fontById(id)?.em ?? 16) / 16;
+  const size = stepper("Story text size (rem)", 0.005, 3, () => now().rem, (n) => { v.logRem = n; }, false, () => sharp(v?.logFont ?? DEFAULT_FONT)());
   const line = stepper("Story line height", 0.01, 2, () => now().line, (n) => { v.logLine = n; });
   // The page's letter spacing (--letter-spacing, css/typography.css: every text, the story and the interface alike), in em.
   const letter = stepper("Letter spacing (em)", 0.01, 2, () => now().letter, (n) => { v.letter = n; }, true);
   // The buttons' size (--text-button: the tools, the compass, the tabs, the keys of the list and of a world's page) and the three
   // interface sizes (tokens.css: S labels and the map, M the title bar, the prompt and the options, L the list's subtitle).
-  const buttonSize = stepper("Buttons size (rem)", 0.005, 3, () => now().button, (n) => { v.buttonRem = n; });
-  const sSize = stepper("Size S (rem)", 0.005, 3, () => now().s, (n) => { v.sRem = n; });
-  const mSize = stepper("Size M (rem)", 0.005, 3, () => now().m, (n) => { v.mRem = n; });
-  const lSize = stepper("Size L (rem)", 0.005, 3, () => now().l, (n) => { v.lRem = n; });
+  const buttonSize = stepper("Buttons size (rem)", 0.005, 3, () => now().button, (n) => { v.buttonRem = n; }, false, () => sharp(v?.font ?? DEFAULT_FONT)());
+  const sSize = stepper("Size S (rem)", 0.005, 3, () => now().s, (n) => { v.sRem = n; }, false, () => sharp(v?.font ?? DEFAULT_FONT)());
+  const mSize = stepper("Size M (rem)", 0.005, 3, () => now().m, (n) => { v.mRem = n; }, false, () => sharp(v?.font ?? DEFAULT_FONT)());
+  const lSize = stepper("Size L (rem)", 0.005, 3, () => now().l, (n) => { v.lRem = n; }, false, () => sharp(v?.font ?? DEFAULT_FONT)());
   // Reset: the fonts chosen now back to their own values (their kept tweaks forgotten); other fonts keep theirs.
   const reset = button("Reset to the fonts' defaults", () => {
     if (!v) return; unset(); v.logRem = v.logLine = null;

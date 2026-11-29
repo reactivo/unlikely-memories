@@ -5,6 +5,7 @@
 // <html>, so every piece of the page follows. A font's file is loaded only when it is first chosen (a <link> added once), so the
 // game never downloads a font it doesn't show.
 //
+// `em`: the font's grid, font pixels to the em (sharp at multiples of em px; the debug panel's − and + step through them).
 // To add a font: its files in fonts/, its CSS file in css/fonts/ (copy pixel-code.css), and one line below. `family`: the font's family
 // when it differs from the name shown; a font may set only the story's (--font-log) and leave the rest in m5x7 (dosage-story.css).
 // `rev`: bump it whenever the font's CSS file changes, so browsers fetch the new file instead of the one they keep (the
@@ -14,16 +15,16 @@
 export const DEFAULT = "m5x7";
 
 export const FONTS = [
-  { id: "m5x7",                name: "m5x7",                css: null },
-  { id: "pixeloid",            name: "Pixeloid Sans",       css: "css/fonts/pixeloid.css", rev: 1 },
-  { id: "pixel-poliglota",     name: "Pixel Poliglota",     css: "css/fonts/pixel-poliglota.css", rev: 1 },
-  { id: "glossapix",           name: "Glossapix",           css: "css/fonts/glossapix.css", rev: 1 },
-  { id: "kroshka",             name: "Kroshka",             css: "css/fonts/kroshka.css", rev: 1 },
-  { id: "fusion-10",           name: "Fusion Pixel 10px",   css: "css/fonts/fusion-10.css", rev: 1 },
-  { id: "fusion-12",           name: "Fusion Pixel 12px",   css: "css/fonts/fusion-12.css", rev: 1 },
-  { id: "pixel-code",          name: "Pixel Code",          css: "css/fonts/pixel-code.css", rev: 1 },
-  { id: "silver",              name: "Silver",              css: "css/fonts/silver.css", rev: 2 },
-  { id: "dosage",              name: "Dosage Humanist",     css: "css/fonts/dosage.css", rev: 2 }
+  { id: "m5x7",                name: "m5x7",                css: null, em: 16 },
+  { id: "pixeloid",            name: "Pixeloid Sans",       css: "css/fonts/pixeloid.css", rev: 1, em: 9 },
+  { id: "pixel-poliglota",     name: "Pixel Poliglota",     css: "css/fonts/pixel-poliglota.css", rev: 1, em: 15 },
+  { id: "glossapix",           name: "Glossapix",           css: "css/fonts/glossapix.css", rev: 1, em: 12 },
+  { id: "kroshka",             name: "Kroshka",             css: "css/fonts/kroshka.css", rev: 1, em: 12 },
+  { id: "fusion-10",           name: "Fusion Pixel 10px",   css: "css/fonts/fusion-10.css", rev: 1, em: 10 },
+  { id: "fusion-12",           name: "Fusion Pixel 12px",   css: "css/fonts/fusion-12.css", rev: 1, em: 12 },
+  { id: "pixel-code",          name: "Pixel Code",          css: "css/fonts/pixel-code.css", rev: 1, em: 9 },
+  { id: "silver",              name: "Silver",              css: "css/fonts/silver.css", rev: 2, em: 19 },
+  { id: "dosage",              name: "Dosage Humanist",     css: "css/fonts/dosage.css", rev: 2, em: 12 }
 ];
 
 export const fontById = (id) => FONTS.find(f => f.id === id) ?? null;
