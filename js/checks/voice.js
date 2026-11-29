@@ -1,11 +1,46 @@
 // Text and voice: the lengths of the texts, the narrator never hedges, no words of the other region, the words from the state written in a
 // text and the questions for words (BRIEF.md §6, §8, §11). Pure: reads the state and the pack, never changes either.
 
-import { normalise } from "../parser.js?v=0.84.1";
-import { isAction } from "../actions.js?v=0.84.1";
-import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.84.1";
-import { suggest, ownerOf } from "../fields.js?v=0.84.1";
-import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts } from "./shared.js?v=0.84.1";
+import { normalise } from "../parser.js?v=0.84.2";
+import { isAction } from "../actions.js?v=0.84.2";
+import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.84.2";
+import { suggest, ownerOf } from "../fields.js?v=0.84.2";
+import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts } from "./shared.js?v=0.84.2";
+
+// Speech (BRIEF.md §6, "Markup and typography"): what a person says is between quote marks, in English "..." or “...” (straight or
+// curly), in Spanish «...». A text cut into its parts, in order, each { text, speech }: the marks go with the speech, and a mark left
+// open runs to the end of the text. A person's whole line (a `talk`, a topic's `says`, a `default`) is quoted like any other speech:
+// a line without marks is the narrator's ("Barnaby snorts.").
+export function speechParts(text, lang) {
+  const parts = [], push = (t, speech) => { if (t) parts.push({ text: t, speech }); };
+  let buf = "", depth = 0;
+  for (const c of String(text)) {
+    const opens = lang === "es" ? c === "«" : c === "“" || (c === '"' && depth === 0), closes = lang === "es" ? c === "»" : c === "”" || (c === '"' && depth > 0);
+    if (opens) { if (depth === 0) { push(buf, false); buf = ""; } depth++; buf += c; }
+    else if (closes && depth > 0) { buf += c; if (--depth === 0) { push(buf, true); buf = ""; } }
+    else buf += c;
+  }
+  push(buf, depth > 0);
+  return parts;
+}
+// People may shout, the narrator stays level (Diego, 29 November 2026): an exclamation mark (in Spanish "!" or "¡") only inside speech.
+export const EXCLAIM = { en: /!/, es: /[!¡]/ };
+export const exclaimsOutsideSpeech = (text, lang) => speechParts(text, lang).some(p => !p.speech && (EXCLAIM[lang] ?? EXCLAIM.en).test(p.text));
+
+// Every string the player can read in a built game, each [where, text]: rooms, things, rules, changes, the opening's lines (what tests/worlds.test.js
+// holds to its language's conventions, and the generator's full check to the rule above).
+const NOT_TEXT = new Set(["id", "picture", "draw", "sprite", "floorSprite", "portrait", "img", "words", "match", "if", "at", "do", "verb", "dir", "to", "set", "add", "move",
+  "travel", "connect", "disconnect", "change", "restyle", "remove", "style", "type", "weekday", "time", "area", "leads", "because", "label", "name", "alt", "overlayAlt", "shape", "kind", "key", "then", "opens", "stops", "starts", "about", "obj", "obj2", "topic", "question", "ask", "know"]);
+export function storyStrings(s) {
+  const out = [];
+  const walk = (v, path) => {
+    if (typeof v === "string") out.push([path, v]);
+    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!NOT_TEXT.has(k)) walk(x, `${path}.${k}`);
+  };
+  walk(s.world.rooms, "rooms"); walk(s.world.objects, "objects"); walk(s.rules.map(r => r.do), "rules"); walk(s.changes, "changes"); walk(s.opening?.lines, "opening");
+  return out;
+}
 
 // Room texts within BRIEF.md §6, "How long".
 export function roomLengthWarnings(state, out) {

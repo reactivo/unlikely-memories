@@ -7,15 +7,16 @@
 //   checks/start.js       the start room's guarantees, the intro     checks/puzzles.js   puzzles, harm and healing
 //   checks/things.js      ids, sprites, portraits, consumables, sources, things that move     checks/mentions.js   what texts mention and mark, offers, topics
 //   checks/conditions.js  conditions in `if` and `waitFor`, conditions the player is in, what can never hold
-//   checks/voice.js       lengths, hedges, regional words, words from the state, questions     checks/commands.js   commands in texts, verbs on scenery, ways in and out
+//   checks/voice.js       lengths, hedges, regional words, words from the state, questions, speech     checks/commands.js   commands in texts, verbs on scenery, ways in and out
 //   checks/clock.js       clock times in texts     checks/drawings.js   one picture's shapes, cycles, loops, motion     checks/pictures.js   endings' pictures, overlays, palettes
 //   checks/cover.js       the bible's card, the cover, the box art
 
-export { REGISTRY, Report, entryOf } from "./checks/registry.js?v=0.84.1";
-export { NO_MUSIC, effectsOf } from "./checks/shared.js?v=0.84.1";
-export { lintWorld } from "./checks/lint.js?v=0.84.1";
-export { openingCatches } from "./checks/start.js?v=0.84.1";
-export { clockMentions } from "./checks/clock.js?v=0.84.1";
-export { motionWarnings, shapeWarnings } from "./checks/drawings.js?v=0.84.1";
-export { altNames, lacksOverlay, drawnAsShapes, mainPalette, shotPalette, biblePalettes } from "./checks/pictures.js?v=0.84.1";
-export { bibleProblems, coverWarnings, boxartWarnings, coverCatches, boxartCatches, backgroundCatches, posterCatches } from "./checks/cover.js?v=0.84.1";
+export { REGISTRY, Report, entryOf } from "./checks/registry.js?v=0.84.2";
+export { NO_MUSIC, effectsOf } from "./checks/shared.js?v=0.84.2";
+export { lintWorld } from "./checks/lint.js?v=0.84.2";
+export { openingCatches } from "./checks/start.js?v=0.84.2";
+export { clockMentions } from "./checks/clock.js?v=0.84.2";
+export { speechParts, exclaimsOutsideSpeech, storyStrings } from "./checks/voice.js?v=0.84.2";
+export { motionWarnings, shapeWarnings } from "./checks/drawings.js?v=0.84.2";
+export { altNames, lacksOverlay, drawnAsShapes, mainPalette, shotPalette, biblePalettes } from "./checks/pictures.js?v=0.84.2";
+export { bibleProblems, coverWarnings, boxartWarnings, coverCatches, boxartCatches, backgroundCatches, posterCatches } from "./checks/cover.js?v=0.84.2";
