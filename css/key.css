@@ -93,29 +93,11 @@
          corners are a round pixel step a gap away from the key's own. That step is drawn pixel by pixel for the corner, gap and
          line in tokens.css (--key-corner 2px, --key-hover-gap 2px, --key-hover-line 1px): if one of them changes, redraw it. */
       &:hover::before {
-        --out: calc(var(--key-hover-gap) + var(--key-hover-line));
-        --run: calc(var(--key-corner) + var(--out));   /* where the straight lines start, from each corner of the box */
         content: "";
         position: absolute;
         inset: calc(var(--key-top) - var(--out)) calc(-1 * var(--out)) calc(-1 * var(--out));
         pointer-events: none;
-        background:
-          linear-gradient(var(--key-ring) 0 0) left var(--run) top 0 / calc(100% - 2 * var(--run)) var(--key-hover-line) no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left var(--run) bottom 0 / calc(100% - 2 * var(--run)) var(--key-hover-line) no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left 0 top var(--run) / var(--key-hover-line) calc(100% - 2 * var(--run)) no-repeat,
-          linear-gradient(var(--key-ring) 0 0) right 0 top var(--run) / var(--key-hover-line) calc(100% - 2 * var(--run)) no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left 3px top 1px / 2px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left 2px top 2px / 1px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left 1px top 3px / 1px 2px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) right 3px top 1px / 2px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) right 2px top 2px / 1px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) right 1px top 3px / 1px 2px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left 3px bottom 1px / 2px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left 2px bottom 2px / 1px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) left 1px bottom 3px / 1px 2px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) right 3px bottom 1px / 2px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) right 2px bottom 2px / 1px 1px no-repeat,
-          linear-gradient(var(--key-ring) 0 0) right 1px bottom 3px / 1px 2px no-repeat;
+        background: var(--ring-paint);
       }
 
       &:hover {
@@ -182,6 +164,44 @@
   @media (prefers-reduced-motion: reduce) {
     .key {
       --key-move: 0;
+    }
+  }
+
+  /* The hover line's paint, shared by a key's hover (above) and anything else ringed the same way (.ring, below): straight
+     lines --run in from each corner and the corners' round pixel step, in --key-ring (transparent unless set). Worked out on the
+     element that sets --key-ring, so the colour can change by state. */
+  .key, .ring {
+    --out: calc(var(--key-hover-gap) + var(--key-hover-line));
+    --run: calc(var(--key-corner) + var(--out));
+    --ring-paint:
+      linear-gradient(var(--key-ring) 0 0) left var(--run) top 0 / calc(100% - 2 * var(--run)) var(--key-hover-line) no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left var(--run) bottom 0 / calc(100% - 2 * var(--run)) var(--key-hover-line) no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left 0 top var(--run) / var(--key-hover-line) calc(100% - 2 * var(--run)) no-repeat,
+      linear-gradient(var(--key-ring) 0 0) right 0 top var(--run) / var(--key-hover-line) calc(100% - 2 * var(--run)) no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left 3px top 1px / 2px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left 2px top 2px / 1px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left 1px top 3px / 1px 2px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) right 3px top 1px / 2px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) right 2px top 2px / 1px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) right 1px top 3px / 1px 2px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left 3px bottom 1px / 2px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left 2px bottom 2px / 1px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) left 1px bottom 3px / 1px 2px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) right 3px bottom 1px / 2px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) right 2px bottom 2px / 1px 1px no-repeat,
+      linear-gradient(var(--key-ring) 0 0) right 1px bottom 3px / 1px 2px no-repeat;
+  }
+
+  /* The keys' hover line round something that is not a key (the command line's box when focused, ui/prompt.css): the same
+     colour, gap, corners and size; shown while --key-ring is set (transparent otherwise). Drawn by ::after. */
+  .ring {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--out));
+      pointer-events: none;
+      background: var(--ring-paint);
     }
   }
 
