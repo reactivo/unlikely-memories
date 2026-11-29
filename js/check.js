@@ -57,13 +57,13 @@
 // The lints of a world as written (everything above but the playthrough: js/checks/lint.js, `lintWorld`; js/checklint.js is their index) run first; the playthrough here only
 // when they found no problem. The checker's cache key (tools/checked.mjs) hashes every file of js/, so both files are in it.
 
-import { parse } from "./parser.js?v=0.84.2";
-import { step, applyChangeSet } from "./engine.js?v=0.84.2";
-import { commandFor } from "./view.js?v=0.84.2";
-import { musicOf } from "./melody.js?v=0.84.2";
-import { withoutPractice } from "./practice.js?v=0.84.2";
-import { Run } from "./walkthrough.js?v=0.84.2";
-import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.84.2";
+import { parse } from "./parser.js?v=0.85.0";
+import { step, applyChangeSet } from "./engine.js?v=0.85.0";
+import { commandFor } from "./view.js?v=0.85.0";
+import { musicOf } from "./melody.js?v=0.85.0";
+import { withoutPractice } from "./practice.js?v=0.85.0";
+import { Run } from "./walkthrough.js?v=0.85.0";
+import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.85.0";
 
 export function check(state, pack, bible, { before = null } = {}) {
   state = withoutPractice(state);                       // (HELP's practice thing is the pack's: a world never declares it: js/practice.js)
