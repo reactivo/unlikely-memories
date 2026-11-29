@@ -127,7 +127,7 @@ export const REGISTRY = [
   warning("length.room-words", "§6", "a room's text aims at about 45 words"),
   warning("length.room-paragraphs", "§6", "a room's text is 2 paragraphs, 3 at most"),
   warning("sleep.refused-most", "§8", "most rooms do not refuse sleep"),
-  problem("voice.hedge", "§6", "the narrator states and never hedges"),
+  warning("voice.hedge", "§6", "the narrator states and never hedges (a warning: it never stops a world)"),
   warning("voice.regional", "§6", "no words of another region of the language"),
   problem("command.unreadable", "§6", "a command in backticks in a text is one the game reads, naming what the world has"),
   warning("text.scenery-verb", "§4", "a verb a text offers on a scenery noun is answered"),

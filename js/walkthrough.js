@@ -20,14 +20,14 @@
 //                                                   the takes of what it gives; never the walk
 // Also the walks it needs, which the checks read too (js/checks/space.js): route, lockOn, opensByWaiting, atHour, ruleMoves.
 
-import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.80.0";
-import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.80.0";
-import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.80.0";
-import { moveTo, worldTime, parts } from "./time.js?v=0.80.0";
-import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.80.0";
-import { DIRECTIONS } from "./space.js?v=0.80.0";
-import { ACTIONS } from "./actions.js?v=0.80.0";
-import { FIELDS } from "./fields.js?v=0.80.0";
+import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.80.1";
+import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.80.1";
+import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.80.1";
+import { moveTo, worldTime, parts } from "./time.js?v=0.80.1";
+import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.80.1";
+import { DIRECTIONS } from "./space.js?v=0.80.1";
+import { ACTIONS } from "./actions.js?v=0.80.1";
+import { FIELDS } from "./fields.js?v=0.80.1";
 
 // ---- A step of a solve ---------------------------------------------------------------------------------------------------------------
 // The fields an action of a solve may have (the engine's own: js/parser.js gives them, js/engine.js step reads them; the list is js/fields.js's
@@ -108,21 +108,27 @@ export function opensByWaiting(state, room, dir) {
   return null;
 }
 
-// A move by a rule (BRIEF.md §2: travel that is not a step, a stair that is not under the room above it): a rule on `go <dir>` that asks only where you
+// A move by a rule (BRIEF.md §2: travel that is not a step, a stair that is not under the room above it): a rule on `go <dir>` that asks where you
 // are and `travel`s. The way is `true` on the room's compass (a rule answers it); the walk may use it. Map "room dir" → the room it travels to.
+// A ride is shut in one of two forms: by its way's own `if` (`{ "to": true, "if": …, "closed": … }`: route asks the engine, exitNow), or by
+// what else the rule asks (the ticket held, the train at the platform): such a rule moves you only while that holds now.
 export function ruleMoves(state) {
   const moves = new Map();
   for (const r of state.rules || []) {
-    const m = r.match || {}, at = Array.isArray(r.if) && r.if.length === 1 ? r.if[0]?.["player.at"] : null;
+    const m = r.match || {}, conds = Array.isArray(r.if) ? r.if : [];
+    const ats = conds.filter(c => c && typeof c === "object" && Object.keys(c).length === 1 && typeof c["player.at"] === "string");
     const to = (r.do || []).find(e => e && typeof e.travel === "string")?.travel;
-    if (m.verb === "go" && typeof m.dir === "string" && !m.obj && typeof at === "string" && to) moves.set(at + " " + m.dir, to);
+    if (m.verb !== "go" || typeof m.dir !== "string" || m.obj || ats.length !== 1 || !to) continue;
+    const key = ats[0]["player.at"] + " " + m.dir, rest = conds.filter(c => c !== ats[0]);
+    if (!moves.has(key) && (!rest.length || holds(state, rest, { verb: "go", dir: m.dir }))) moves.set(key, to);
   }
   return moves;
 }
 
 // The shortest walk between two rooms by exits that lead to rooms (a shut one counts when waiting for its hour opens
 // it; with `locks`, a way shut by a locked thing counts too, the player unlocking it on the way: see lockOn): a list of directions, or null.
-// A way a rule answers counts when a rule moves you along it (ruleMoves).
+// A way a rule answers counts when a rule moves you along it (ruleMoves) and the way itself is open (a ride shut by its `if` is shut like
+// any way: the walk then looks for what opens it, Run.go).
 export function route(state, from, to, { locks = false } = {}) {
   const seen = new Set([from]), queue = [[from, []]], moves = ruleMoves(state);
   while (queue.length) {
@@ -132,7 +138,7 @@ export function route(state, from, to, { locks = false } = {}) {
       const moved = exitTo(raw) === true ? moves.get(room + " " + dir) : null;
       const next = moved ?? exitTo(raw);
       if (typeof next !== "string" || seen.has(next) || !state.world.rooms[next]) continue;
-      if (!moved && !exitNow(state, room, dir).go && !opensByWaiting(state, room, dir) && !(locks && lockOn(state, room, dir))) continue;   // shut, and waiting won't open it
+      if (!exitNow(state, room, dir).go && !opensByWaiting(state, room, dir) && !(locks && lockOn(state, room, dir))) continue;   // shut, and waiting won't open it
       seen.add(next); queue.push([next, [...path, dir]]);
     }
   }
@@ -189,8 +195,12 @@ export class Run {
     this.solved.add(id);
     const outer = this.current;                           // (the puzzle each step belongs to, for a problem that names it)
     this.current = id;
+    // A thing the puzzle's own act is taking (a step `take` of it: the treasure claimed, the ledger picked up) is not taken for it beforehand: the
+    // step is typed where the puzzle is. A puzzle that gives it is still solved first. Every other thing it needs is taken by the walk (get).
+    const takes = (n) => (p.solve || []).some(s => s && typeof s === "object" && s.verb === "take" && s.obj === n);
     for (const n of p.needs || []) {
       if (this.puzzles[n]) this.solve(n);
+      else if (takes(n)) { const giver = this.giverOf(n); if (giver) this.solve(giver); }
       else this.get(n, id);
       this.current = id;
     }
@@ -278,12 +288,14 @@ export class Run {
   // Get a thing: if a puzzle gives it, solve that; then pick it up wherever it lies. One that can't be carried, had (js/engine.js), needs no take.
   get(thing, forPuzzle) {
     if (this.problem || this.state.player.carrying.includes(thing)) return;
-    const giver = this.prefer[thing] ?? Object.entries(this.puzzles).find(([, p]) => (p.gives || []).includes(thing))?.[0];
+    const giver = this.giverOf(thing);
     if (giver) this.solve(giver);
     if (this.problem || this.state.player.carrying.includes(thing)) return;
     if (this.state.world.objects[thing] && this.state.world.objects[thing].portable !== true && had(this.state, thing)) return;
     this.pick(thing, forPuzzle);
   }
+  // The puzzle that gives a thing (the one preferred, else the first written), or undefined.
+  giverOf(thing) { return this.prefer[thing] ?? Object.entries(this.puzzles).find(([, p]) => (p.gives || []).includes(thing))?.[0]; }
   // Pick a thing up wherever it lies: go there, open what holds it, take it.
   pick(thing, forPuzzle) {
     const o = this.state.world.objects[thing];
@@ -345,8 +357,20 @@ export class Run {
     return [];
   }
 
+  // A puzzle not yet solved, that can be reached, whose state (`sets`) opens the way from here to a room: with it true, a walk leads there
+  // (any way or ride whose `if`, or whose rule, asks that state: the general case of a puzzle that opens a way without stepping through it). Else null.
+  setter(room) {
+    const s = this.state, here = s.player.at;
+    for (const [id, p] of Object.entries(this.puzzles)) {
+      if (this.solved.has(id) || typeof p.sets !== "string" || (p.where && p.where !== here && !route(s, here, p.where))) continue;
+      const r = applyChangeSet(s, { effects: [{ set: p.sets, to: true }] });
+      if (!r.refused.length && route(r.next, here, room, { locks: true })) return id;
+    }
+    return null;
+  }
+
   // Walk to a room by its open exits (waiting for the hour of a timed one). If there's no way, solve a puzzle that opens one (it `reaches` somewhere and
-  // can be reached itself: the green door, the boat), and try again.
+  // can be reached itself: the green door, the boat; or, when no lock opens one either, its state opens a way or a ride: setter), and try again.
   go(room) {
     if (this.problem || this.state.player.at === room) return;
     for (const key of this.keysAhead(room)) if (!this.problem && !this.unlocking.has(key)) {   // (the keys of its locks first)
@@ -359,8 +383,13 @@ export class Run {
         (!p.where || p.where === this.state.player.at || route(this.state, this.state.player.at, p.where)));
       if (!opener) {                                                 // no puzzle opens a way: a lock does, with its key
         path = route(this.state, this.state.player.at, room, { locks: true });
-        if (!path) return this.fail("play.no-route", `can't get from ${this.state.player.at} to ${room}`);
-        break;
+        if (path) break;
+        const setter = this.setter(room);                            // or a puzzle whose state opens a way or a ride (the boat rigged)
+        if (!setter) return this.fail("play.no-route", `can't get from ${this.state.player.at} to ${room}`);
+        this.solve(setter);
+        if (this.problem) return;
+        path = route(this.state, this.state.player.at, room);
+        continue;
       }
       this.solve(opener[0]);
       if (this.problem) return;

@@ -1,11 +1,11 @@
 // Text and voice: the lengths of the texts, the narrator never hedges, no words of the other region, the words from the state written in a
 // text and the questions for words (BRIEF.md §6, §8, §11). Pure: reads the state and the pack, never changes either.
 
-import { normalise } from "../parser.js?v=0.80.0";
-import { isAction } from "../actions.js?v=0.80.0";
-import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.80.0";
-import { suggest, ownerOf } from "../fields.js?v=0.80.0";
-import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts } from "./shared.js?v=0.80.0";
+import { normalise } from "../parser.js?v=0.80.1";
+import { isAction } from "../actions.js?v=0.80.1";
+import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.80.1";
+import { suggest, ownerOf } from "../fields.js?v=0.80.1";
+import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts } from "./shared.js?v=0.80.1";
 
 // Room texts within BRIEF.md §6, "How long".
 export function roomLengthWarnings(state, out) {
@@ -26,7 +26,8 @@ export function sleepWarnings(state, out) {
 }
 
 // The narrator states and never hedges (BRIEF.md §6, "The voice": the rule is by meaning; these are the wordings the checker can tell by sight):
-// English text with one of these is a problem, naming the text and the words. What stands inside quotes ("…", «…», “…”) is a character's
+// English text with one of these is a warning, naming the text and the words (a word search can't judge the meaning, so it never stops a world:
+// Diego, 29 November 2026). What stands inside quotes ("…", «…», “…”) is a character's
 // speech, and a character may be unsure aloud (BRIEF.md §6), so it is not read. Left out on purpose, because each hits an honest use in the
 // worlds: "has the look of", "as though it" (similes), "maybe" and "might be".
 const HEDGES = ["seems to", "apparently", "perhaps", "looks as though", "looks as if", "looked as though", "looked as if", "appears to", "it would seem"];
