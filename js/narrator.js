@@ -3,15 +3,15 @@
 // without words of their own (a move, a set) say nothing: the rule that caused them says what happened.
 // Pure: never touches the page or the state.
 
-import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.79.4";
-import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.79.4";
-import { activeIds, conditionTone } from "./conditions.js?v=0.79.4";
-import { placeOf, noticed } from "./place.js?v=0.79.4";
-import { isMover } from "./movers.js?v=0.79.4";
-import { clean } from "./shapes.js?v=0.79.4";
-import { commandFor } from "./view.js?v=0.79.4";
-import { normalise } from "./parser.js?v=0.79.4";
-import { thingsOf } from "./picture.js?v=0.79.4";
+import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.79.5";
+import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.79.5";
+import { activeIds, conditionTone } from "./conditions.js?v=0.79.5";
+import { placeOf, noticed } from "./place.js?v=0.79.5";
+import { isMover } from "./movers.js?v=0.79.5";
+import { clean } from "./shapes.js?v=0.79.5";
+import { commandFor } from "./view.js?v=0.79.5";
+import { normalise } from "./parser.js?v=0.79.5";
+import { thingsOf } from "./picture.js?v=0.79.5";
 
 // Story paragraphs for these applied effects: [{ text, style?, img? }]. state = the state after them.
 export function tell(applied, state, pack) {
