@@ -54,6 +54,7 @@ export const REGISTRY = [
   problem("start.no-way-back", "§3", "once out, there is a way back into the start room"),
   problem("start.hints-here", "§3", "the hints thing has a `here` line"),
   problem("start.nouns-clash", "§3", "each thing in the start room has nouns of its own"),
+  warning("start.hints-word-elsewhere", "§3", "a word the hints thing shares with a thing elsewhere: there the game asks which is meant (a warning: it never stops a world)"),
   warning("intro.long", "§6", "the intro is about 90 words, warned past 150"),
   problem("intro.language", "§3", "the intro is written in the world's language"),
   // ---- space and exits

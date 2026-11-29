@@ -1,13 +1,13 @@
 // The start room's guarantees (BRIEF.md §3; docs/start-room/PLAN.md) and the intro, the text shown once at the start. Pure: reads the state
 // and the pack; the first puzzle is played with the checker's own run, which js/check.js hands in.
 
-import { normalise } from "../parser.js?v=0.80.1";
-import { step, exitNow } from "../engine.js?v=0.80.1";
-import { placeOf, person } from "../place.js?v=0.80.1";
-import { exitTo, waysOf } from "../exits.js?v=0.80.1";
-import * as opening from "../opening.js?v=0.80.1";
-import { Report } from "./registry.js?v=0.80.1";
-import { unmarked, effectsOf } from "./shared.js?v=0.80.1";
+import { normalise } from "../parser.js?v=0.80.2";
+import { step, exitNow } from "../engine.js?v=0.80.2";
+import { placeOf, person } from "../place.js?v=0.80.2";
+import { exitTo, waysOf } from "../exits.js?v=0.80.2";
+import * as opening from "../opening.js?v=0.80.2";
+import { Report } from "./registry.js?v=0.80.2";
+import { unmarked, effectsOf } from "./shared.js?v=0.80.2";
 
 // The intro (BRIEF.md §3, §6 "How long"): the text shown once at the start, above the start room's, its `opening.intro`. It is there
 // (js/opening.js refuses a world without one, or one that names a thing), in the world's language, and near its length: about 90 words,
@@ -97,29 +97,37 @@ export function openingCatches(state, pack, play) {
   // 6. The hints thing is found where it lies.
   if (typeof objects[H].here !== "string" || !objects[H].here.trim()) res.add("start.hints-here", `the hints thing "${H}" needs a \`here\` line: where it is in the start room, marked`);
 
-  // Every thing in the start room has its own nouns (BRIEF.md §3): a word that names two things there is a clash, and so is a word of
-  // the hints thing that names anything else in the world (the way's: anything else in its own room). Things are the objects in
-  // the room or carried, their parts, and the room's scenery; each is told apart in the message by id and kind, so one can be renamed.
+  // Every thing in the start room has its own nouns (BRIEF.md §3): a word that names two things there is a clash, the hints thing among
+  // them, and so is a word of the way out that names anything else in its own room. A word the hints thing shares with a thing elsewhere
+  // in the world is a warning only: it is carried, so in the room that holds the other the game asks which is meant (PARSER.md,
+  // "Disambiguation"; Diego, 29 November 2026). Things are the objects in the room or carried, their parts, and the room's scenery; each
+  // is told apart in the message by id and kind, so one can be renamed.
   const fold = (list) => (list || []).map(x => normalise(String(x), pack.words.grammar));
   const kindOf = (id) => objects[id].at === "player" ? "carried" : "an object";
+  const near = (o) => o.at === roomId || o.at === "player";
   const things = (only) => [
-    ...Object.entries(objects).filter(([, o]) => !only || o.at === roomId || o.at === "player")
-      .map(([oid, o]) => ({ id: oid, owner: oid, label: `"${oid}" (${kindOf(oid)})`, words: fold(o.words?.nouns) })),
-    ...Object.entries(objects).filter(([, o]) => !only || o.at === roomId || o.at === "player")
-      .flatMap(([oid, o]) => (o.parts || []).map(x => ({ id: null, owner: oid, label: `the part "${x.name ?? x.words?.[0]}" of "${oid}" (part)`, words: fold(x.words) }))),
-    ...Object.entries(rooms).filter(([rid]) => !only || rid === roomId)
-      .flatMap(([rid, r]) => (r.scenery || []).map(x => ({ id: null, owner: rid, label: `the scenery "${x.name ?? x.words?.[0]}" of room "${rid}" (scenery)`, words: fold(x.words) })))];
+    ...Object.entries(objects)
+      .map(([oid, o]) => ({ id: oid, owner: oid, near: near(o), label: `"${oid}" (${kindOf(oid)})`, words: fold(o.words?.nouns) })),
+    ...Object.entries(objects)
+      .flatMap(([oid, o]) => (o.parts || []).map(x => ({ id: null, owner: oid, near: near(o), label: `the part "${x.name ?? x.words?.[0]}" of "${oid}" (part)`, words: fold(x.words) }))),
+    ...Object.entries(rooms)
+      .flatMap(([rid, r]) => (r.scenery || []).map(x => ({ id: null, owner: rid, near: rid === roomId, label: `the scenery "${x.name ?? x.words?.[0]}" of room "${rid}" (scenery)`, words: fold(x.words) })))]
+    .filter(x => !only || x.near);
   const MAIN = [["hints", H], ["way", W]], clash = new Set();
   const name = (id) => `the ${MAIN.find(([, x]) => x === id)[0]} thing "${id}" (${kindOf(id)})`;
   const report = (w, x, y, text, why = "") => {
     const key = [w, x, y].sort().join("|");
     if (!clash.has(key)) { clash.add(key); res.add("start.nouns-clash", `"${w}" names two things${text}: ${x} and ${y}; rename one of them, so each thing has its own word${why}`); }
   };
-  const CLAIMS = { hints: "the hints thing's words are claimed against every other thing and scenery in the world, not only those in the start room",
-    way: "the way out's words are claimed against everything else in its own room" };
-  for (const [k, id] of MAIN)                                          // a word of one of the two: nothing else answers to it
-    for (const w of fold(objects[id].words.nouns)) for (const x of things(k === "way"))
-      if (!(x.id === id) && x.words.includes(w)) report(w, name(id), x.label, "", ` (${CLAIMS[k]})`);
+  const CLAIMS = { way: "the way out's words are claimed against everything else in its own room" };
+  for (const [k, id] of MAIN)                                          // a word of one of the two: nothing else there answers to it
+    for (const w of fold(objects[id].words.nouns)) for (const x of things(true))
+      if (!(x.id === id) && x.words.includes(w)) report(w, name(id), x.label, k === "hints" ? " in the start room" : "", CLAIMS[k] ? ` (${CLAIMS[k]})` : "");
+  for (const w of fold(objects[H].words.nouns)) for (const x of things(false))    // the hints thing's word elsewhere: the game will ask
+    if (!x.near && x.words.includes(w) && !clash.has(`elsewhere|${w}|${x.label}`)) {
+      clash.add(`elsewhere|${w}|${x.label}`);
+      res.add("start.hints-word-elsewhere", `"${w}" names ${name(H)} and ${x.label}, outside the start room: the hints thing is carried, so where both are in reach the game asks which is meant ("Which do you mean …?"); rename one of them if one word for each reads better`);
+    }
   const inside = things(true).filter(x => !MAIN.some(([, id]) => x.id === id));   // the others: their parts, the room's scenery, the rest
   for (let a = 0; a < inside.length; a++) for (let b = a + 1; b < inside.length; b++)
     for (const w of inside[a].words) if (inside[b].words.includes(w)) report(w, inside[a].label, inside[b].label, " in the start room");
