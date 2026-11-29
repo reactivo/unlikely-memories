@@ -35,7 +35,7 @@ const a = (name, w) => {
 const listOf = (items, last) => (items.length > 1 ? items.slice(0, -1).join(", ") + last + items.at(-1) : items[0] ?? "");
 
 export default {
-  hint: "`Help` for ideas",   // beside the prompt at the start (no full stop: it isn't a sentence in the story)
+  placeholder: "What do you want to do?",   // in the empty command line (ui/prompt.js)
   or: " or ",
   and: " and ",
   // The end of the story (any ending): nothing is asked. First a short grey note, once (d = { ms: play time, rooms: rooms
@@ -298,7 +298,7 @@ export default {
   // Interface
   options: "Settings",
   sound: { title: "SOUND", onoff: "Sound on/off", music: "Music", tone: "Room", sounds: "Sounds" },   // the SOUND block of the options (ui/soundpanel.js)
-  a11y: { story: "Story", command: "Type a command" },
+  a11y: { story: "Story", command: "Type a command", send: "Send" },
   graphics: { title: "GRAPHICS", crt: "CRT effect", reflections: "Reflections" },   // the GRAPHICS block of the options (ui/graphicspanel.js)
   panel: { game: "GAME", restart: "Restart game", quit: "Quit" },
   // The landing page (ui/home.js). The game's name is not translated. The buttons show in capitals (home.css): CONTINUE on a world with a saved game, NEW GAME always.

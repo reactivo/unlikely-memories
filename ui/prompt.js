@@ -1,34 +1,19 @@
 // Command line: shows what you type, sends it on Enter, keeps itself focused (on a computer; see focus()). (It's always on screen: layout.css.)
 // The real <input> is invisible on top; the visible line (pixel font + block cursor) mirrors it.
-// At the start of a story, a hint sits at the right end of the line ("Type <HELP> for ideas."), fading in once the
-// room's description has appeared; it steps aside while you type, and goes with your command. After two minutes with
-// no command and nothing typed (IDLE_HINT), it fades in again.
+// The line is a box (Diego, 29 Nov 2026, from his Figma design): empty, it shows a faint placeholder ("What do you want to do?")
+// after the cursor, and the whole line is faint; typing, it is yellow and the ↵ at its right end (a send button) is bright.
+// The form's data-empty says which (ui/prompt.css).
 
-import { makeHistory } from "./history.js?v=0.82.0";
-import { touch } from "./media.js?v=0.82.0";
-
-const IDLE_HINT = 120000;   // ms with no command and nothing typed before the hint comes back
+import { makeHistory } from "./history.js?v=0.83.0";
+import { touch } from "./media.js?v=0.83.0";
 
 // Earlier commands (↑ / ↓): the commands run, typed or clicked (js/turn.js runCommand calls remember()), kept for this visit to the page (ui/history.js). This module
 // is created once, so they carry across a new game and a loaded one; they are never saved.
 
-// Set up the command line on its <form>. Returns update(), focus(), remember(), typing(), hint(), clearHint() and clear().
+// Set up the command line on its <form>. Returns update(), focus(), remember(), typing() and clear().
 export function mount(root, on) {
-  const cmd = root.querySelector("#cmd"), typed = root.querySelector("#typed"), hint = root.querySelector("#prompt-hint");
-  let hinting = false;                                             // a hint is showing, until your next command
-  let idle = 0;                                                    // the timer that brings the hint back
-  const showHint = () => { hint.hidden = !hinting || cmd.value !== ""; };
-  // Fade the hint in (again), after `delay` ms.
-  function fadeIn(delay) {
-    hint.style.animationDelay = delay + "ms";
-    hint.classList.remove("in"); void hint.offsetWidth; hint.classList.add("in");
-    hinting = true; showHint();
-  }
-  // Start counting again: two minutes from now with nothing typed or sent, the hint comes back (if there is one).
-  function rest() {
-    clearTimeout(idle);
-    idle = setTimeout(() => { if (!hinting && cmd.value === "" && hint.childNodes.length) fadeIn(0); }, IDLE_HINT);
-  }
+  const cmd = root.querySelector("#cmd"), typed = root.querySelector("#typed"), placeholder = root.querySelector("#prompt-placeholder");
+  const showEmpty = () => root.toggleAttribute("data-empty", cmd.value === "");   // the placeholder and the faint line (prompt.css)
 
   // Touch screens (a phone or tablet: no hover, a coarse pointer; asked of the device, not of the window's width):
   // focusing the input opens the on-screen keyboard, which covers half the screen. So on touch the game never focuses
@@ -52,14 +37,13 @@ export function mount(root, on) {
     if (String(window.getSelection && window.getSelection()).length) return;
     focus();
   });
-  // On touch, a tap on the visible line (the ">", the text, the empty space, the hint's words) opens the keyboard.
-  // The invisible input lies over the line and takes most taps itself; this covers what lies above it (the hint).
-  // A tap on the hint's <HELP> button runs the command and leaves the keyboard shut.
+  // On touch, a tap on the visible line (the ">", the text, the empty space) opens the keyboard. The invisible input lies over
+  // the line and takes most taps itself; this covers the rest of the box. A tap on ↵ sends (the form's submit) instead.
   root.addEventListener("click", (e) => {
     if (!touch.matches || e.target.closest("button, [role=button], a")) return;
     cmd.focus();   // (letting the browser scroll it into view, above the keyboard)
   });
-  // While you type on a touch screen, a tap on a button in the story or on the line (<HELP>) keeps the keyboard open: the tap
+  // While you type on a touch screen, a tap on a button in the story or on the line (↵) keeps the keyboard open: the tap
   // would take focus from the line, the keyboard closing changed the page under the finger, and the click was lost (Diego's
   // iPhone, 28 Oct 2026).
   document.addEventListener("mousedown", (e) => {
@@ -72,7 +56,7 @@ export function mount(root, on) {
     if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") focus();
   });
   // Mirror the typed text into the visible line.
-  cmd.addEventListener("input", () => { earlier.edited(); typed.textContent = cmd.value; showHint(); rest(); });
+  cmd.addEventListener("input", () => { earlier.edited(); typed.textContent = cmd.value; showEmpty(); });
   // ↑ / ↓ step through earlier commands. These are handled here and not in ui/keys.js on purpose: that table acts
   // once on key release and ignores held keys, but stepping back quickly by holding ↑ is normal, so each press and
   // each repeat acts at once. Still the command line's own keys: never with Cmd/Ctrl/Alt/Shift, nor while a panel or
@@ -86,37 +70,32 @@ export function mount(root, on) {
     if (line === null) return;
     cmd.value = line; typed.textContent = line;
     cmd.setSelectionRange(line.length, line.length);               // the cursor at the end of the recalled line
-    showHint(); rest();
+    showEmpty();
   });
   // Enter (or "send" on a phone) sends the command. While the game isn't taking input, the text stays.
   root.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!on.canSend()) return;
     const raw = cmd.value; cmd.value = ""; typed.textContent = "";
-    showHint();
+    showEmpty();
+    focus();                                                       // (a click on ↵ took the focus: back to the line, on a computer)
     on.submit(raw);
   });
 
   return {
-    // On a language change: the input's label for screen readers.
+    // On a language change: the input's label for screen readers, the placeholder and the ↵'s label.
     update(prev, next) {
-      if (!prev || prev.state.lang !== next.state.lang) cmd.setAttribute("aria-label", next.pack.a11y.command);
+      if (prev && prev.state.lang === next.state.lang) return;
+      cmd.setAttribute("aria-label", next.pack.a11y.command);
+      placeholder.textContent = next.pack.placeholder;
+      root.querySelector(".send").setAttribute("aria-label", next.pack.a11y.send);
     },
     focus,
     // A command is being run, typed or clicked (js/turn.js runCommand): remember it for ↑ / ↓.
     remember(line) { earlier.add(line); },
     // Is something typed on the line? (The world waits while you type.)
     typing() { return cmd.value !== ""; },
-    // The hint at the right end of the line (story text with its markers, ready built), fading in after `delay` ms;
-    // show = false: only kept, for when you've been idle (a loaded game).
-    hint(content, delay = 0, show = true) {
-      hint.replaceChildren(content);
-      if (show) fadeIn(delay); else { hinting = false; showHint(); }
-      rest();
-    },
-    // The hint steps aside (a command, a loaded game), and the idle count starts again.
-    clearHint() { hinting = false; showHint(); rest(); },
     // A game starts or is loaded: nothing typed is left on the line.
-    clear() { cmd.value = ""; typed.textContent = ""; showHint(); }
+    clear() { cmd.value = ""; typed.textContent = ""; showEmpty(); }
   };
 }

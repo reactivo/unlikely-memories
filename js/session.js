@@ -3,16 +3,16 @@
 // restoring a saved game, and restarting: the one way a new game begins. Holds no game logic and builds no text. What it shares lives
 // in js/current.js; the story's paragraphs are js/turn.js's.
 
-import { state, setState, packOf, LANG_PACKS, lang, setLang, view, clock, ui, history, takeBack, transcript, keep, clearTranscript, dropEcho, forget } from "./current.js?v=0.82.0";
-import { show, say, echo, play, redraw, schedule, unschedule, showTime, forgetTurn, lastInput, lastUnknown } from "./turn.js?v=0.82.0";
-import { quit } from "./screens.js?v=0.82.0";
-import { newState, FORMAT, withPlan } from "./state.js?v=0.82.0";
-import { withPractice } from "./practice.js?v=0.82.0";
-import { step, ask } from "./engine.js?v=0.82.0";
-import { retype } from "./parser.js?v=0.82.0";
-import { tell, describe, introOf, text, placeName } from "./narrator.js?v=0.82.0";
-import { parts, hhmm } from "./time.js?v=0.82.0";
-import * as saves from "./saves.js?v=0.82.0";
+import { state, setState, packOf, LANG_PACKS, lang, setLang, view, clock, ui, history, takeBack, transcript, keep, clearTranscript, dropEcho, forget } from "./current.js?v=0.83.0";
+import { show, say, echo, play, redraw, schedule, unschedule, showTime, forgetTurn, lastInput, lastUnknown } from "./turn.js?v=0.83.0";
+import { quit } from "./screens.js?v=0.83.0";
+import { newState, FORMAT, withPlan } from "./state.js?v=0.83.0";
+import { withPractice } from "./practice.js?v=0.83.0";
+import { step, ask } from "./engine.js?v=0.83.0";
+import { retype } from "./parser.js?v=0.83.0";
+import { tell, describe, introOf, text, placeName } from "./narrator.js?v=0.83.0";
+import { parts, hhmm } from "./time.js?v=0.83.0";
+import * as saves from "./saves.js?v=0.83.0";
 
 const RESTART_DELAY = 1800;   // ms between choosing to begin again and the new game starting
 
@@ -144,7 +144,6 @@ export function restore(r) {
   setState(withPlan(withPractice(r.state))); setLang(state.lang);   // (a game saved before the practice thing has none: js/practice.js; before the plan, no squares: js/state.js)
   clock.reset(r.played ?? state.clock); showTime();   // play time as it was when saved
   ui.log.clear(); ui.prompt.clear();
-  ui.prompt.hint(ui.log.markup(packOf(state).hint), 0, false);   // not shown; it comes back if you're idle
   for (const p of r.transcript || []) {
     const el = ui.log.line(p, state, true);
     keep(p);
@@ -187,7 +186,6 @@ export function begin(id) {
   show([...introOf(state, packOf(state)), ...describe(state, state.player.at, packOf(state))]);   // the world's intro first, once, then the start room
   ui.log.seen();                                         // (the start room is shown from the top: what's followed next is only what comes after it)
   ui.log.hint();                                         // its objects outlined as they come into view, until one is touched
-  ui.prompt.hint(ui.log.markup(packOf(state).hint), ui.log.busyFor());   // beside the prompt, once the room is told
   redraw("restore");
   schedule(); autosave(true);
   ui.prompt.focus();

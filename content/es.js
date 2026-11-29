@@ -72,7 +72,7 @@ const playedFor = (ms) => {
 export default {
   titled,
   lowerNumbers: true,           // un nombre con número se escribe en minúscula en una orden («Entrar en caseta 7»), como en una frase («la caseta 7»)
-  hint: "`Ayuda` si la necesitas",
+  placeholder: "¿Qué quieres hacer?",   // en la línea de órdenes vacía (ui/prompt.js)
   or: " o ",
   and: " y ",
   // El final de la historia (cualquier final): no se pregunta nada. Primero una nota breve en gris, una sola vez (d = { ms:
@@ -332,7 +332,7 @@ export default {
   // Interface
   options: "Ajustes",
   sound: { title: "SONIDO", onoff: "Sonido sí/no", music: "Música", tone: "Ambiente", sounds: "Sonidos" },   // el bloque SONIDO de las opciones (ui/soundpanel.js)
-  a11y: { story: "Historia", command: "Escribe una orden" },
+  a11y: { story: "Historia", command: "Escribe una orden", send: "Enviar" },
   graphics: { title: "GRÁFICOS", crt: "Efecto CRT", reflections: "Reflejos" },   // el bloque GRÁFICOS de las opciones (ui/graphicspanel.js)
   panel: { game: "JUEGO", restart: "Reiniciar partida", quit: "Salir" },
   // La página de inicio (ui/home.js). El nombre del juego no se traduce. Los botones salen en mayúsculas (home.css).

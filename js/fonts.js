@@ -12,13 +12,13 @@
 // file's address gets ?v=<rev>; Diego's browser kept showing an earlier font file, 4 Nov 2026).
 // Used by the debug panel (ui/debug.js, Typography) today; the Options menu could offer the same list later.
 
-export const DEFAULT = "m5x7";
+export const DEFAULT = "glossapix";   // the game's font (Diego, 29 Nov 2026; m5x7 before): built in, no CSS file
 
 export const FONTS = [
-  { id: "m5x7",                name: "m5x7",                css: null, em: 16 },
+  { id: "glossapix",           name: "Glossapix",           css: null, em: 12 },
   { id: "pixeloid",            name: "Pixeloid Sans",       css: "css/fonts/pixeloid.css", rev: 1, em: 9 },
   { id: "pixel-poliglota",     name: "Pixel Poliglota",     css: "css/fonts/pixel-poliglota.css", rev: 1, em: 15 },
-  { id: "glossapix",           name: "Glossapix",           css: "css/fonts/glossapix.css", rev: 1, em: 12 },
+  { id: "m5x7",                name: "m5x7",                css: "css/fonts/m5x7.css", rev: 1, em: 16 },
   { id: "kroshka",             name: "Kroshka",             css: "css/fonts/kroshka.css", rev: 1, em: 12 },
   { id: "fusion-10",           name: "Fusion Pixel 10px",   css: "css/fonts/fusion-10.css", rev: 1, em: 10 },
   { id: "fusion-12",           name: "Fusion Pixel 12px",   css: "css/fonts/fusion-12.css", rev: 1, em: 12 },

@@ -1,0 +1,42 @@
+/* M5X7 by Daniel Linssen (managore.itch.io/m5x7), free to use with credit: the game's font until 29 Nov 2026, when Glossapix
+   took its place (Diego). Kept to compare in the debug panel (Typography: the story's font and the interface's, chosen apart;
+   js/fonts.js loads this file only when one of them is m5x7). The file is m5x7 with its capital and x heights written in
+   (docs/fonts/FONTS.md). The grid: 16 font pixels to the em, capitals 7. Its old values, as they were: smaller on phones,
+   bigger in the strip layout. Two blocks, not in a layer; the story's (:root:root) wins over the interface's. */
+
+@font-face { font-family: "m5x7"; src: url("../../fonts/m5x7-patched.ttf?v=0.83.0") format("truetype"); }
+
+/* The interface: everything but the story. */
+:root[data-font="m5x7"] {
+  --font-game: "m5x7", ui-monospace, monospace;
+  --letter-spacing: .01em;
+  --text-xs: 1rem;                             /* 16px */
+  --text-s:  calc(1.25rem * var(--scale));     /* 20px */
+  --text-m:  calc(1.75rem * var(--scale));     /* 28px */
+  --text-l:  calc(2rem * var(--scale));        /* 32px */
+  --text-button: var(--text-m);
+  --line-xxs: 0.85;
+}
+
+/* The story (.text-log, .text-echo) and the marks in it. */
+:root:root[data-font-log="m5x7"] {
+  --font-log: "m5x7", ui-monospace, monospace;
+  --log-text: calc(1.75rem * var(--scale));    /* 28px */
+  --log-line: 0.85;
+  --object-sign-top:  -.1em;
+  --object-sign-left: .1em;
+  --figure-nudge: 0.2em;
+}
+
+/* The strip layout (the same query as css/tokens.css): m5x7's bigger sizes. */
+@media (min-width: 760px) and (min-height: 560px) {
+  :root[data-font="m5x7"] {
+    --text-s:  calc(1.5rem * var(--scale));    /* 24px */
+    --text-m:  calc(1.875rem * var(--scale));  /* 30px */
+    --text-l:  calc(2.5rem * var(--scale));    /* 40px */
+    --text-button: var(--text-s);
+  }
+  :root:root[data-font-log="m5x7"] {
+    --log-text: calc(1.875rem * var(--scale)); /* 30px */
+  }
+}

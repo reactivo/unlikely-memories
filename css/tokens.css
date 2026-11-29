@@ -106,7 +106,9 @@
     --key-fade-4:     15%;
     --key-hover-line: 1px;    /* the line round a key under the pointer… */
     --key-hover-gap:  2px;    /* …this far from it (its corners are drawn for these two and --key-corner: css/key.css) */
-    --key-socket-line: 2px;   /* the outline of a key's place (an empty inventory slot) */
+    --key-socket-line: 2px;   /* the outline of a key's place (an empty inventory slot; the command line's box) */
+    --prompt-pad-y: var(--space-s);   /* inside the command line's box, above and below the line (ui/prompt.css; layout.css counts it) */
+    --prompt-pad-x: var(--space-m);   /* …and at its sides */
 
 
     /* ---- Text sizes ----
@@ -114,18 +116,19 @@
        they follow the browser's default text size; at its usual 16px they are the pixel sizes beside them. Browser zoom
        scales them too. (Spacing and fixed sizes stay in pixels: they are layout, not text.)
        Which text uses which size: the .text-* classes in typography.css. */
-    --text-xs: 1rem;   /* 16px (debug only: never scaled) */
-    --text-s:  calc(1.25rem * var(--scale));   /* 20px */
-    --text-m:  calc(1.75rem * var(--scale));   /* 28px */
-    --log-text: calc(1.75rem * var(--scale));  /* the story in m5x7: as M, but its own, so an interface font (css/fonts/) leaves it alone */
-    --text-l:  calc(2rem * var(--scale));   /* 32px */
-    --text-button: var(--text-m);   /* the buttons' words (.text-button, typography.css; the keys of the list and of a world's page): M on phones, S in the strip layout (below) */
+    /* Glossapix (Diego, 29 Nov 2026): a 12-pixel grid, sharp on an iPhone every 4px; the same sizes on phones and in the strip. */
+    --text-xs: 1.125rem;   /* 18px (debug only: never scaled) */
+    --text-s:  calc(1.125rem * var(--scale));  /* 18px */
+    --text-m:  calc(1.5rem * var(--scale));    /* 24px */
+    --log-text: calc(1.75rem * var(--scale));  /* 28px: the story, its own token, so an interface font (css/fonts/) leaves it alone */
+    --text-l:  calc(2.25rem * var(--scale));   /* 36px */
+    --text-button: calc(1.25rem * var(--scale));   /* 20px: the buttons' words (.text-button, typography.css; the keys of the list and of a world's page) */
 
 
     /* ---- Line heights ----
        Plain numbers, from tight to open (not tied to the text sizes of the same name).
        Which text uses which: the .text-* classes in typography.css. */
-    --line-xxs: 0.85;    /* the story log: tight lines, chosen by eye for m5x7 (accented capitals must still clear the line above) */
+    --line-xxs: 1.0833;  /* tight lines (the title bar, one-line rows): 13 of Glossapix's 12 pixels to the em, accented capitals clear the line above */
     --line-xs:  1;
     --line-s:   1.25;
 
@@ -183,11 +186,7 @@
      css/layout.css, ui/map.js and ui/tabs.js (CSS variables can't be used inside media queries). */
   @media (min-width: 760px) and (min-height: 560px) {
     :root {
-      --text-s:  calc(1.5rem * var(--scale));     /* 24px at scale 1 */
-      --text-m:  calc(1.875rem * var(--scale));   /* 30px */
-      --log-text: calc(1.875rem * var(--scale));  /* the story in m5x7 (as M) */
-      --text-l:  calc(2.5rem * var(--scale));     /* 40px */
-      --text-button: var(--text-s);               /* the buttons at S (24px at scale 1) */
+      /* (Glossapix keeps the phones' sizes here; m5x7 had bigger ones: css/fonts/m5x7.css) */
     }
   }
 }

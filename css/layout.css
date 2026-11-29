@@ -107,7 +107,8 @@
         var(--page-top)                          /* the padding above the title bar */
         + var(--text-m) * var(--line-xxs)        /* the title bar: one line of .text-title (typography.css) */
         + 3 * var(--row-gap)                     /* title bar → picture, picture → story, story → prompt */
-        + var(--text-m) * var(--line-s)          /* the prompt: one line of interface text */
+        + var(--text-m) * var(--line-s)          /* the prompt: one line of interface text… */
+        + 2 * var(--prompt-pad-y)                /* …in its box */
         + var(--page-bottom)                     /* the padding below the prompt */
       );
       --picture-height: calc(var(--screen-h) - var(--strip-height) - var(--fixed-rows));   /* what is left for the picture */
@@ -165,7 +166,7 @@
          │ story ……………………  compass │ │ the page scrolls under the top;
          │ story ……………………  items   │ │ the strip sticks with it
          │ ░ the two faded lines ░  │ ┘
-         │ > _             hint →   │   the bottom: sticks
+         │ [> █ What do you want… ↵] │   the bottom: sticks
          └──────────────────────────┘
      Phones: directions and inventory become panels opened from two tabs under the prompt, inside the bottom (ui/tabs.css),
      with ≡ a tile at the tabs' right end (ui/tools.css).

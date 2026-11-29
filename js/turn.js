@@ -3,15 +3,15 @@
 // builds no text: the engine and the narrator do; the screen is ui/'s, told here what to show. What it shares lives in js/current.js;
 // a session command (undo, save…) goes to js/session.js.
 
-import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.82.0";
-import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.82.0";
-import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.82.0";
-import { parse, retype } from "./parser.js?v=0.82.0";
-import { inScope } from "./place.js?v=0.82.0";
-import { describe, text, listName, joined } from "./narrator.js?v=0.82.0";
-import { suggestion, topicsLine, story, offers } from "./view.js?v=0.82.0";
-import { walk, tripWords } from "./map.js?v=0.82.0";
-import * as soundpanel from "../ui/soundpanel.js?v=0.82.0";
+import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.83.0";
+import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.83.0";
+import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.83.0";
+import { parse, retype } from "./parser.js?v=0.83.0";
+import { inScope } from "./place.js?v=0.83.0";
+import { describe, text, listName, joined } from "./narrator.js?v=0.83.0";
+import { suggestion, topicsLine, story, offers } from "./view.js?v=0.83.0";
+import { walk, tripWords } from "./map.js?v=0.83.0";
+import * as soundpanel from "../ui/soundpanel.js?v=0.83.0";
 
 const QUIET_RETRY = 500;      // ms to wait before trying again when the world can't act yet (you're typing…)
 
@@ -49,7 +49,6 @@ export function runCommand(raw, kept = raw) {
   if (blank && !takesBlank(state)) return;               // a blank Enter does nothing (unless a question for words waits: it is the answer)
   const from = state.player.at;
   turnStart = null;
-  ui.prompt.clearHint();                                 // a command: the hint steps aside (it comes back after two idle minutes)
   if (!blank) echo("> " + raw);                          // (a blank answer has no echo: never a lone ">" in the story)
   play(raw);
   enteredRoom(from);
@@ -65,7 +64,6 @@ export function travel(room) {
   if (!trip) return;                                     // here already, or not on the map
   ui.log.hurry();                                        // text still appearing shows at once, then the walk (ui/log.js)
   newTurn();
-  ui.prompt.clearHint();
   echo("> " + tripWords(trip.path, pack));
   keepForUndo(before);
   setState(trip.next);
