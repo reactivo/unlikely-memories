@@ -1,7 +1,7 @@
 // Puzzles and fairness: what a puzzle names exists, a main step has two clues, some puzzle ends the story, each thing has its gender, harm and
 // healing are fair (BRIEF.md §4, §5). Pure: reads the state and the pack, never changes either.
 
-import { withChanges } from "./shared.js?v=0.85.0";
+import { withChanges } from "./shared.js?v=0.85.1";
 
 // The main steps (BRIEF.md §4): the puzzles an ending needs, directly or through what their needs need (a thing in `needs` by the puzzle that
 // gives it, the first written: the one the endings take), and the way out of the start room (the first puzzle). An ending is no step, nor a second
@@ -21,7 +21,7 @@ export function mainSteps(puzzles) {
 }
 
 // The puzzles: everything they name exists; their clues; a puzzle ends the story; each thing has the gender the language needs.
-export function puzzleProblems(state, pack, puzzles, out) {
+export function puzzleProblems(state, pack, puzzles, out, { generated = false } = {}) {
   // The description itself: everything it names exists.
   const known = (id) => !!(state.world.objects[id] || puzzles[id] || state.rules.some(r => r.id === id));
   const main = mainSteps(puzzles);
@@ -36,7 +36,7 @@ export function puzzleProblems(state, pack, puzzles, out) {
       out.add("puzzle.unknown-property", `${id}: sets ${JSON.stringify(p.sets)}, which isn't a property declared on a thing ("<thing>.<property>", in \`properties\`)`);
     // A clue that is a `once` rule is a line that passes once (and the game can't show it twice): it is news, not a clue
     // that lasts, so it doesn't count towards the two. The step needs lasting ones: a description, an examine, a character's line.
-    if (!main.has(id)) continue;                          // (two clues are for the main steps)
+    if (generated || !main.has(id)) continue;             // (two clues are for the main steps of a hand-built world: the game lists a generated world's clues itself)
     const passing = (p.clues || []).filter(c => !state.world.objects[c] && !puzzles[c] && state.rules.some(r => r.id === c && r.once));
     const lasting = (p.clues || []).length - passing.length;
     if (lasting < 2) out.add("puzzle.clues-few", passing.length

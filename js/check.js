@@ -47,25 +47,27 @@
 // none, and its one plain note is not listed (the 14 worlds made before the new music: no warning); a world with no `add music` is
 // warned of once (NO_MUSIC: every world has music); nothing else about music is looked at.
 //
-// Also, given the bible (the third argument): it has a blurb (a warning under 60 or over 240 characters: BRIEF says about 20 to 30 words) and its thumbnail names one of the world's room pictures
+// Also, given the bible (the third argument): it has a blurb (a warning under 40 or over 240 characters: the ask's first sentence of the synopsis, 12 to 30 words) and its thumbnail names one of the world's room pictures
 // (never an ending's or `died`) with a whole-number x from 0 to 95 (bibleProblems in js/checks/cover.js; BRIEF.md §1). Without a bible these aren't looked at.
 //
-//   check(state, pack, bible?, { before? }) → { ok, problems: [...], warnings: [...], catches: [{ id, level, brief, text }: each problem, then each warning: which check made it, js/checks/registry.js], endings: { id (or "id/way"): [commands played, each worded as a player types it (js/view.js, commandFor; the walk by the pack's first word for each direction); "@time <when>" is a puzzle's `time`: replay with replayCommand] } }
+//   check(state, pack, bible?, { before?, generated? }) → { ok, problems: [...], warnings: [...], catches: [{ id, level, brief, text }: each problem, then each warning: which check made it, js/checks/registry.js], endings: { id (or "id/way"): [commands played, each worded as a player types it (js/view.js, commandFor; the walk by the pack's first word for each direction); "@time <when>" is a puzzle's `time`: replay with replayCommand] } }
 //   before(state, action, puzzle): called before each step of a puzzle's `solve`, with the state it is played in and the engine's action for it
 //   (for the tests that try other commands there: tests/use.test.js, "use A with B" both ways). Never changes the run.
+//   generated: the world is one the generator made (its entry's `generated: true`, worlds/index.js): the hedge and a main step's two clues are not
+//   warned of (js/checks/lint.js).
 //
 // The lints of a world as written (everything above but the playthrough: js/checks/lint.js, `lintWorld`; js/checklint.js is their index) run first; the playthrough here only
 // when they found no problem. The checker's cache key (tools/checked.mjs) hashes every file of js/, so both files are in it.
 
-import { parse } from "./parser.js?v=0.85.0";
-import { step, applyChangeSet } from "./engine.js?v=0.85.0";
-import { commandFor } from "./view.js?v=0.85.0";
-import { musicOf } from "./melody.js?v=0.85.0";
-import { withoutPractice } from "./practice.js?v=0.85.0";
-import { Run } from "./walkthrough.js?v=0.85.0";
-import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.85.0";
+import { parse } from "./parser.js?v=0.85.1";
+import { step, applyChangeSet } from "./engine.js?v=0.85.1";
+import { commandFor } from "./view.js?v=0.85.1";
+import { musicOf } from "./melody.js?v=0.85.1";
+import { withoutPractice } from "./practice.js?v=0.85.1";
+import { Run } from "./walkthrough.js?v=0.85.1";
+import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.85.1";
 
-export function check(state, pack, bible, { before = null } = {}) {
+export function check(state, pack, bible, { before = null, generated = false } = {}) {
   state = withoutPractice(state);                       // (HELP's practice thing is the pack's: a world never declares it: js/practice.js)
   const out = new Report(), endings = {};
   const result = (ok) => ({ ok, problems: out.problems, warnings: out.warnings, catches: out.catches(), endings });
@@ -78,7 +80,7 @@ export function check(state, pack, bible, { before = null } = {}) {
   if (!state.opening) out.add("start.no-opening", "the world has no opening");
   else for (const c of startRoomCatches(state, pack)) out.add(c.id, "the start room: " + c.text);
 
-  lintWorld(state, pack, bible, puzzles, out);
+  lintWorld(state, pack, bible, puzzles, out, { generated });
   if (out.problems.length) return result(false);
 
   // Each ending, from a fresh start (and the pictures they end with).

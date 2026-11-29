@@ -2,25 +2,26 @@
 // box art (480 x 400) as `pictures.js` gives them (docs/splash/PLAN.md; BRIEF.md §1, §7 "Cover and box art"). The cover's and the box art's
 // findings are warnings, never problems. Pure.
 
-import art from "../../content/art.js?v=0.85.0";
-import { colorsOf, areaPixels, parseShapes, isShapeOf } from "../picture.js?v=0.85.0";
-import { paintPicture } from "../paint.js?v=0.85.0";
-import { contrast, MIN_CONTRAST, STATABLE, isStatable, posterBackground, roomDraws } from "../hist.js?v=0.85.0";
-import { namesBackground } from "../cover.js?v=0.85.0";
-import { collect, collectCatches } from "./registry.js?v=0.85.0";
-import { motionChecks, loopChecks } from "./drawings.js?v=0.85.0";
+import art from "../../content/art.js?v=0.85.1";
+import { colorsOf, areaPixels, parseShapes, isShapeOf } from "../picture.js?v=0.85.1";
+import { paintPicture } from "../paint.js?v=0.85.1";
+import { contrast, MIN_CONTRAST, STATABLE, isStatable, posterBackground, roomDraws } from "../hist.js?v=0.85.1";
+import { namesBackground } from "../cover.js?v=0.85.1";
+import { collect, collectCatches } from "./registry.js?v=0.85.1";
+import { motionChecks, loopChecks } from "./drawings.js?v=0.85.1";
 
 const COVER_LOOPS = { list: "cover.loop-list", tooMany: "cover.loop-too-many", malformed: "cover.loop-malformed" };
 
 // What is wrong with the bible's card for the landing page: no blurb, or one far off what a card shows (a warning, below BLURB_MIN or above BLURB_MAX characters:
-// BRIEF.md says it in words, about 20 to 30 words, and a model cannot count characters), and a thumbnail { picture, x }
+// the ask says it in words, the synopsis's first sentence in 12 to 30 words, and a model cannot count characters; a 12-word sentence of short words is
+// about 45 characters, 30 long words about 240), and a thumbnail { picture, x }
 // naming a room's picture (not an ending's, nor `died`, which would give the ending away) with a whole-number x from 0 to 95 (the crop
 // is 225 of the picture's 320 columns).
-const BLURB_MIN = 60, BLURB_MAX = 240;
+const BLURB_MIN = 40, BLURB_MAX = 240;
 export function bibleChecks(out, bible, state) {
   const blurb = bible?.blurb, thumb = bible?.thumbnail, columns = art.picture.width - 225;
   if (typeof blurb !== "string" || !blurb.trim()) out.add("bible.no-blurb", "bible: no blurb, the short description on the world's card");
-  else if (blurb.length < BLURB_MIN || blurb.length > BLURB_MAX) out.add("bible.blurb-length", `bible: the blurb is ${blurb.length} characters, ${blurb.length < BLURB_MIN ? "too short" : "too long"} for a card: one or two sentences, about 20 to 30 words`);
+  else if (blurb.length < BLURB_MIN || blurb.length > BLURB_MAX) out.add("bible.blurb-length", `bible: the blurb is ${blurb.length} characters, ${blurb.length < BLURB_MIN ? "too short" : "too long"} for a card: 12 to 30 words`);
   if (!thumb || typeof thumb !== "object") out.add("bible.no-thumbnail", "bible: no thumbnail ({ picture: a room's picture id, x: 0–95 })");
   else {
     const id = thumb.picture;
