@@ -1,18 +1,22 @@
-// The synth (MUSIC.md §3, §5): one FM note in its kind, in the voice of an AdLib / OPL2 card (a carrier and a modulator, the
-// card's four waveforms as periodic waves, each kind's envelope, vibrato, tremolo and breath), the noise kinds of a rhythm line,
-// slides and scoops, chords and arpeggios, and the music box. Plain functions of an AudioContext and its nodes: no globals, no
-// knowledge of the game. Every number is the spec's (content/music.js), passed in as `kit.S`.
+// The synth (MUSIC.md): one FM note in its kind, in the voice of an AdLib / OPL2 card (a carrier and a modulator, the card's four
+// waveforms as periodic waves, each kind's envelope, vibrato and breath), the sounds' noise kinds, a slide, chords and arpeggios.
+// Plain functions of an AudioContext and its nodes: no globals, no knowledge of the game. Every number is the spec's
+// (content/music.js), passed in as `kit.S`.
 //
 //   makeKit(ctx, S) → kit: { ctx, S, noise: { white, pink, brown }, waves }    made once per context (the slow part); the player
 //                                                                               adds `pitch`, a node in cents every note follows
-//   playEvent(kit, dest, music, inst, e, octave, t, beats, share, box)          one event of a line or a theme, at time t → its
-//                                                                               notes' end times
-//   note(kit, dest, inst, f, t, dur, share, opts)                                one note: opts { toF, scoop, box } → when it ends
+//   playEvent(kit, dest, voice, e, t, share)                                    one event of a melody (js/melody.js: { steps, beats,
+//                                                                               arp? } or a rest) at time t; voice: { inst, scale, key,
+//                                                                               octave, beat } → its notes' end times
+//   note(kit, dest, inst, f, t, dur, share, opts)                                one note: opts { toF } → when it ends
 // And the small helpers the tones and colours are built from: src, filt, gain, lfo, chain.
 //
 // The randomness here (noise, where a loop starts, a breath's rate) is the player's own, never the game's.
 
-import { NOISES, freqOf } from "../../js/music.js?v=0.79.5";
+import { freqOf } from "../../js/melody.js?v=0.80.0";
+
+// The noise kinds (the sounds' stone and paper), made of noise, not of an oscillator.
+export const NOISES = ["clack", "brush"];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -63,25 +67,22 @@ export function lfo(ctx, [rate, depth], target) { const o = ctx.createOscillator
 export function chain(...n) { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; }
 
 // ---- Events --------------------------------------------------------------------------------------------------------------------
-// One event of a line or a theme at time t, `beats` long: a rest plays nothing; a slide, a scoop, or both (~5~3); an arpeggio
-// (the beats split between its notes); a chord (its notes together, each softer: 1/√n). `box`: through the music box.
-// → its notes' end times (the player counts them: its budget of notes sounding at once).
-export function playEvent(kit, dest, music, inst, e, octave, t, beats, share, box = false) {
+// One event at time t: a rest plays nothing; an arpeggio (the beats split between its notes); a chord (its notes together, each
+// softer: 1/√n). → its notes' end times.
+export function playEvent(kit, dest, voice, e, t, share) {
   if (e.rest) return [];
-  const dur = beats * music.beat, n = e.steps.length, f = (st) => freqOf(music, st, octave);
-  if (e.to !== undefined || e.scoop) return [note(kit, dest, inst, f(e.steps[0]), t, dur, share, { toF: e.to !== undefined ? f(e.to) : undefined, scoop: !!e.scoop, box })];
-  if (e.arp) return e.steps.map((st, k) => note(kit, dest, inst, f(st), t + k * dur / n, dur / n, share, { box }));
-  return e.steps.map(st => note(kit, dest, inst, f(st), t, dur, share / Math.sqrt(n), { box }));
+  const dur = e.beats * voice.beat, n = e.steps.length, f = (st) => freqOf(voice.scale, voice.key, st, voice.octave);
+  if (e.arp) return e.steps.map((st, k) => note(kit, dest, voice.inst, f(st), t + k * dur / n, dur / n, share));
+  return e.steps.map(st => note(kit, dest, voice.inst, f(st), t, dur, share / Math.sqrt(n)));
 }
 
-// ---- One note (MUSIC.md §3) in its kind, with the engine's frame (§5) ---------------------------------------------------------
+// ---- One note in its kind ----------------------------------------------------------------------------------------------------
 // Held notes softer than struck, breathing, fading after the cap (low ones sooner); notes above `high` softer the higher; low
 // struck and plucked notes get an octave above, so a phone or laptop speaker can play them; held low notes don't. Its oscillators
 // (not its LFOs) follow `kit.pitch` when there is one: the player's shared detune (unwell, the wobble), in cents.
 export function note(kit, dest, inst, f, t, dur, share = 1, opts = {}) {
   const { ctx, S } = kit, N = S.note;
   if (NOISES.includes(inst.kind)) return noiseNote(kit, dest, inst, f, t, dur, share);
-  if (opts.box) { const B = S.box; inst = { ...inst, kind: B.kind, ratio: B.ratio, bright: B.bright, release: B.release }; f = Math.min(f * B.up, B.top); }
   const { kind, ratio, bright, release } = inst, K = S.kinds[kind] || S.kinds.struck;
   const low = f < N.octaveUnder, decay = !!K.decay;
   const level = N.level * share * (f < N.low ? N.lowBoost : 1) * (f > N.high ? Math.pow(N.high / f, N.highCurve) : 1) * (decay ? 1 : N.held);
@@ -95,12 +96,7 @@ export function note(kit, dest, inst, f, t, dur, share = 1, opts = {}) {
     car.frequency.setValueAtTime(from, at); car.frequency.exponentialRampToValueAtTime(to, until);
     mod.frequency.setValueAtTime(from * ratio, at); mod.frequency.exponentialRampToValueAtTime(to * ratio, until);
   };
-  const slide = opts.toF && !opts.box;                             // (a music box's note is an octave up: it doesn't slide)
-  if (opts.scoop) bend(f * N.scoop.from, f, t, t + N.scoop.time);  // a scoop up into the note…
-  if (slide) {                                                      // …and a slide to the next step (after the scoop, if both)
-    const from = opts.scoop ? t + N.scoop.time : t;
-    bend(f, opts.toF, from, Math.max(from + N.slide.least, t + dur * N.slide.along));
-  }
+  if (opts.toF) bend(f, opts.toF, t, Math.max(t + N.slide.least, t + dur * N.slide.along));   // a slide to another pitch
   const idx = bright * f * (K.wave === "sine" ? N.index.sine : N.index.other);
   mod.connect(depth); depth.connect(car.frequency);
   car.connect(amp); amp.connect(out); out.connect(dest);
@@ -137,10 +133,6 @@ export function note(kit, dest, inst, f, t, dur, share = 1, opts = {}) {
       vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * K.vibrato, t + attack + N.vibrato.in);
       v.connect(vg); vg.connect(car.frequency); oscs.push(v);
     }
-    if (K.tremolo) {
-      const tr = ctx.createOscillator(), tg = gain(ctx, K.tremolo); tr.frequency.value = N.tremolo;
-      tr.connect(tg); tg.connect(out.gain); oscs.push(tr);
-    }
     if (K.breath) {                                                // breath noise around the pitch
       const R = N.breathNoise, n = ctx.createBufferSource(); n.buffer = kit.noise.white; n.loop = true;
       const bp = filt(ctx, "bandpass", Math.min(f * R.band, R.top), R.q);
@@ -159,7 +151,7 @@ export function note(kit, dest, inst, f, t, dur, share = 1, opts = {}) {
   return end;
 }
 
-// The rhythm kinds (MUSIC.md §2.19): noise or a falling blip, quiet; the step only tilts them higher or lower.
+// The noise kinds: a burst or a brush of noise, quiet; the step only tilts them higher or lower.
 function noiseNote(kit, dest, inst, f, t, dur, share) {
   const { ctx, S } = kit, Z = S.noises, noise = kit.noise;
   const L = Z.level * share * (Z.base + inst.bright * Z.by), out = ctx.createGain(); out.connect(dest);
@@ -168,23 +160,15 @@ function noiseNote(kit, dest, inst, f, t, dur, share) {
     const g = ctx.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(level, at + 0.001); g.gain.setTargetAtTime(0, at + 0.002, tc);
     s.connect(bf); bf.connect(g); g.connect(out); s.start(at, Math.random() * Z.burst.offset); s.stop(at + len);
   };
-  const blip = (from, to, at, level, tc) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(to, at + Z.blipGlide);
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(level, at + 0.002); g.gain.setTargetAtTime(0, at + 0.003, tc);
-    o.connect(g); g.connect(out); o.start(at); o.stop(at + Z.blipLen);
-  };
   const at = ([k, lo, hi]) => clamp(f * k, lo, hi);                // a pitch from the step, kept within the kind's band
   const k = inst.kind;
-  if (k === "tick") { const T = Z.tick; burst(noise.white, "bandpass", at(T.band), T.q, t, L, T.tc, T.len); }
-  else if (k === "knock") { const T = Z.knock, p = at(T.blip); blip(p, p * T.fall, t, L * T.level, T.tc); burst(noise.brown, "lowpass", T.thud.lowpass, T.thud.q, t, L, T.thud.tc); }
-  else if (k === "clack") { const T = Z.clack; burst(noise.white, "bandpass", at(T.band), T.q, t, L, T.tc, T.len); burst(noise.white, "bandpass", at(T.second.band), T.q, t + T.second.after, L * T.second.level, T.tc, T.len); }
+  if (k === "clack") { const T = Z.clack; burst(noise.white, "bandpass", at(T.band), T.q, t, L, T.tc, T.len); burst(noise.white, "bandpass", at(T.second.band), T.q, t + T.second.after, L * T.second.level, T.tc, T.len); }
   else if (k === "brush") {
     const T = Z.brush, s = ctx.createBufferSource(); s.buffer = noise.pink; const bf = filt(ctx, "bandpass", at(T.band), T.q);
     const g = ctx.createGain(), len = Math.min(dur, T.longest);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L * T.level, t + T.rise); g.gain.setTargetAtTime(0, t + len, T.tc);
     s.connect(bf); bf.connect(g); g.connect(out); s.start(t, Math.random() * Z.burst.offset); s.stop(t + len + 0.5);
-  } else if (k === "drip") { const T = Z.drip, p = at(T.blip); blip(p, p * T.fall, t, L * T.level, T.tc); }
+  }
   setTimeout(() => out.disconnect(), Math.max(1000, (t - ctx.currentTime + Z.release) * 1000));
   return t + Z.release;
 }

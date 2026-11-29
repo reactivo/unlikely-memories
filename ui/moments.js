@@ -1,11 +1,11 @@
-// Moments: the sound's pure readers of the state (MUSIC.md §5–§7; ARCHITECTURE.md §7, "Music"). They say what the music and the sounds
+// Moments: the sound's pure readers of the state (MUSIC.md; ARCHITECTURE.md §7, "Music"). They say what the music and the sounds
 // should do about the world and have nothing to do with the AudioContext: `nightAt` (the world's clock), `unwellAt` (health),
 // `effectsOf` (the picture's filters the music follows), `soundsOf` (a moment's list read into plain terms: the sounds), and the
-// lists of the sounds and materials a debug panel or a bench can try. The piece that plays them is ui/sound.js. Pure.
+// lists of the sounds and materials a debug panel can try. The piece that plays them is ui/sound.js. Pure.
 
-import S from "../content/music.js?v=0.79.5";
-import { partAt } from "../js/time.js?v=0.79.5";
-import { parseFilter } from "../js/filters.js?v=0.79.5";
+import S from "../content/music.js?v=0.80.0";
+import { partAt } from "../js/time.js?v=0.80.0";
+import { parseFilter } from "../js/filters.js?v=0.80.0";
 
 // Night by the world's clock (ms since day 1, 00:00): when the part of the day is "night" (content/time.js; dawn and dusk change nothing).
 export const nightAt = (ms) => partAt(ms) === "night";
@@ -74,6 +74,6 @@ export function soundsOf(applied, now, was = now) {
   return out;
 }
 
-// The sounds a debug panel or a bench can try, each kind of the spec's table, and the materials.
+// The sounds a debug panel can try, each kind of the spec's table, and the materials.
 export const SOUND_KINDS = Object.keys(S.sounds.moments);
 export const MATERIALS = Object.keys(S.sounds.materials).filter(m => m !== "generic");

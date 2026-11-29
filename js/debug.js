@@ -3,12 +3,12 @@
 // the page (ui/debug.js draws the panel) and never changes a state itself: the engine does. Nothing in the game imports this
 // file but the panel's block at the end of js/main.js; delete both and the panel is gone.
 
-import { step, applyChangeSet } from "./engine.js?v=0.79.5";
-import { parse } from "./parser.js?v=0.79.5";
-import { text, listName } from "./narrator.js?v=0.79.5";
-import { ORDER, PARAMS, MOMENTS } from "./filters.js?v=0.79.5";
-import { levelName } from "./map.js?v=0.79.5";
-import { musicOf, sceneOf } from "./music.js?v=0.79.5";
+import { step, applyChangeSet } from "./engine.js?v=0.80.0";
+import { parse } from "./parser.js?v=0.80.0";
+import { text, listName } from "./narrator.js?v=0.80.0";
+import { ORDER, PARAMS, MOMENTS } from "./filters.js?v=0.80.0";
+import { levelName } from "./map.js?v=0.80.0";
+import { musicOf, keyOf, DEFAULTS } from "./melody.js?v=0.80.0";
 
 // What you type at the prompt to open the panel. Read before the parser: never a turn, never echoed, never kept.
 export const COMMAND = "/debug";
@@ -46,15 +46,16 @@ export const reaction = (kind) => [{ echo: "(debug)", kind: kind === "hurt" ? "h
 
 // ---- Music -----------------------------------------------------------------------------------------------------------------
 
-// What the world's music is here, as the reader has it (js/music.js): the picks, the room's tone, colour and lines, the theme
-// here (as written, a variant, or its own tune), and the reader's notes; null for a world with no music. (What is playing now,
-// and the theme's turn, are the player's: ui/sound.js, debug.)
+// What the world's music is, as the reader has it (js/melody.js): the melody (its scale, key, instrument, tempo, count and phrases),
+// this room's shape and background, and the reader's notes; null for a world with no music (none, or written the old way: its notes
+// say which). (What is playing now is the player's: ui/sound.js, debug.)
+const KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 export function music(state) {
-  const read = musicOf(state);
-  if (!read) return null;
-  const { music: m, notes } = read, sc = sceneOf(m, state.player.at);
-  return { mode: m.mode, key: m.key, tempo: m.tempo, colour: sc.colour, tone: sc.tone, lines: sc.lines.length, own: sc.own,
-           theme: sc.theme ? sc.theme.label : "none", notes: notes.map(n => n.text) };
+  const read = musicOf(state), m = read?.melody;
+  if (!m) return null;
+  const room = read.rooms[state.player.at] ?? { shape: DEFAULTS.shape, background: DEFAULTS.background };
+  return { scale: m.scale, key: KEYS[keyOf(state.worldId)], instrument: m.instrument, tempo: m.tempo, count: m.count, phrases: m.phrases.length,
+           beats: m.beats, shape: room.shape, background: room.background, notes: read.notes.map(n => n.text) };
 }
 
 // ---- Events ----------------------------------------------------------------------------------------------------------------

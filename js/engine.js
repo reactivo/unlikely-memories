@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.79.5";
-import standardVerbs from "./verbs.js?v=0.79.5";
-import { DIRECTIONS, BACK } from "./space.js?v=0.79.5";
-import { compilePlan, roomBeside } from "./plan.js?v=0.79.5";
-import { clean, isLine } from "./shapes.js?v=0.79.5";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.79.5";
-import { readPicture, editPicture } from "./picture.js?v=0.79.5";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.79.5";
-import * as opening from "./opening.js?v=0.79.5";
-import { PRACTICE } from "./practice.js?v=0.79.5";
-import { translate as translateUse } from "./use.js?v=0.79.5";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.79.5";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.79.5";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.79.5";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.79.5";
-import { ACTIONS, isAction } from "./actions.js?v=0.79.5";
-import { makeSleeping } from "./sleeping.js?v=0.79.5";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.79.5";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.79.5";
-import { answerLine } from "./speech.js?v=0.79.5";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.79.5";
-import { hintSteps, hintRun } from "./walkthrough.js?v=0.79.5";
+import { random, between } from "./random.js?v=0.80.0";
+import standardVerbs from "./verbs.js?v=0.80.0";
+import { DIRECTIONS, BACK } from "./space.js?v=0.80.0";
+import { compilePlan, roomBeside } from "./plan.js?v=0.80.0";
+import { clean, isLine } from "./shapes.js?v=0.80.0";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.80.0";
+import { readPicture, editPicture } from "./picture.js?v=0.80.0";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.80.0";
+import * as opening from "./opening.js?v=0.80.0";
+import { PRACTICE } from "./practice.js?v=0.80.0";
+import { translate as translateUse } from "./use.js?v=0.80.0";
+import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.80.0";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.80.0";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.80.0";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.80.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.80.0";
+import { makeSleeping } from "./sleeping.js?v=0.80.0";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.80.0";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.80.0";
+import { answerLine } from "./speech.js?v=0.80.0";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.80.0";
+import { hintSteps, hintRun } from "./walkthrough.js?v=0.80.0";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -212,7 +212,7 @@ function holdingEchoes(g, before, after, out) {
 }
 
 // ---- Puzzles solved ---------------------------------------------------------------------------------------------
-// The puzzles solved now (solved, below), not the endings: an ending is the story's end, and the music's (MUSIC.md §5).
+// The puzzles solved now (solved, below), not the endings: an ending is the story's end, and the music's (MUSIC.md §4).
 const solvedNow = (g) => new Set(Object.entries(g.puzzles || {}).filter(([, p]) => !p.ending && solved(g, p)).map(([id]) => id));
 // One mark for each puzzle solved since the moment started, as what you hold is compared: `{ solved: <the puzzle's id> }`, at the
 // end of the moment's list. Never shown as text (the narrator and the log draw nothing from it); the sound's jingle reads it
@@ -258,7 +258,7 @@ export function ask(state, effect) {
 // about a field the engine doesn't know or a property that isn't declared (js/fields.js): "warn" (a world: it still
 // loads, the findings come back as `warnings` and are kept in state.warnings) or "refuse" (the AI's: the set is
 // refused with the reasons). Either way an effect or an operator only the engine writes (`restart`, `hint`…, `holds`: ENGINE_ONLY) refuses the
-// set, and an unknown field inside music only warns (MUSIC.md §2.4). Without it the set isn't checked (the engine's and the tests' own sets).
+// set, and an unknown field inside music only warns (BRIEF.md §7b). Without it the set isn't checked (the engine's and the tests' own sets).
 export function applyChangeSet(state, planned, { protect = true, fields = null } = {}) {
   // A world's plan (js/plan.js): the exits are made from it, or the set is refused with what to move.
   let set = planned, squares = null;
@@ -1373,7 +1373,7 @@ function addThing(g, e, refuse, done) {
     const read = typeof picture.draw === "string" ? readPicture(picture) : structuredClone({ version: 1, ...picture });
     if (typeof read === "string") return refuse(`picture ${id}: ${read}`);
     g.pictures[id] = { ...(alt !== undefined ? { alt } : {}), picture: read };
-  } else if (e.add === "music") {                  // the world's music (MUSIC.md §4): kept as written, never refused (js/music.js reads it
+  } else if (e.add === "music") {                  // the world's music (BRIEF.md §7b): kept as written, never refused (js/melody.js reads it
     const { add, ...music } = e;                   // forgivingly when it plays); a second one replaces the first
     g.music = structuredClone(music);              // (made with the first: a game saved before music loads unchanged, with none)
   } else if (e.add === "puzzle") {                 // a puzzle described as data (BRIEF.md §4; checked by js/check.js)

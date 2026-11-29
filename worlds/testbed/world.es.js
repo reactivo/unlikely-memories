@@ -7,11 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.79.5";
-import music, { rooms as roomMusic } from "./music.js?v=0.79.5";
-import levels from "./levels.js?v=0.79.5";
-import sprites from "./sprites.js?v=0.79.5";
-import plan from "./plan.js?v=0.79.5";
+import pictures, { endings, visions } from "./pictures.js?v=0.80.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.80.0";
+import sprites from "./sprites.js?v=0.80.0";
+import plan from "./plan.js?v=0.80.0";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -24,7 +23,7 @@ export const bible = {
   tone: "Llano y corto. Cada sala dice para qué sirve y enseña una sola cosa. Ninguna broma que estorbe a la prueba.",
   start: "Lunes, mediodía, en la sala de admisión, al sur del centro.",
   opening: "Una sala de admisión al sur del centro, que se deja por su torniquete con la ficha del platillo: un auricular (pistas); una papeleta que ya llevas; la introducción dice que vienes a probarlo todo.",
-  music: "dórico lento; un hilo de señal y una campana de banco; un tono de prueba que nunca se asienta",
+  music: "dórico lento al piano, de cuatro en cuatro; un zumbido en el laboratorio, gente en el bar, lluvia en el callejón",
   rules: [
     "Cada sala sirve para un mecanismo, y lo enseña una vez.",
     "Todo lo que el motor acepta está en algún sitio de este piso.",
@@ -1046,7 +1045,7 @@ export default {
       filters: ["tint:cold"], health: { every: { seconds: [25, 35] }, hurt: 1, says: "El frío te muerde las manos." } },
     { add: "condition", id: "warm", lasts: { turns: [6, 8] }, starts: "El calor se te queda en las manos", ends: "Las manos se te enfrían otra vez", status: "Aún tienes en las manos el calor de la estufa",
       health: { every: { turns: [3, 3] }, heal: 1, says: "El calor llega a un sitio donde hacía falta." } },
-    { add: "music", ...music, levels },   // la música (music.js, compartida por los dos idiomas; sus niveles, levels.js, generados); la de cada sala, como su `music`
+    { add: "music", ...music },   // la melodía (music.js, compartida por los dos idiomas, con sus palabras en inglés); la parte de cada sala, como su `music`
     ...Object.entries(rooms).map(([id, r]) => ({ add: "room", id, ...r, picture: pictures[id], ...(roomMusic[id] ? { music: roomMusic[id] } : {}) })),
     ...Object.entries(objects).map(([id, o]) => ({ add: "object", id, ...o })),
     ...rules.map((rule) => ({ add: "rule", rule })),

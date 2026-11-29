@@ -12,11 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.79.5";
-import music, { rooms as roomMusic } from "./music.js?v=0.79.5";
-import levels from "./levels.js?v=0.79.5";
-import sprites from "./sprites.js?v=0.79.5";
-import plan from "./plan.js?v=0.79.5";
+import pictures, { endings, visions } from "./pictures.js?v=0.80.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.80.0";
+import sprites from "./sprites.js?v=0.80.0";
+import plan from "./plan.js?v=0.80.0";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -29,7 +28,7 @@ export const bible = {
   tone: "Plain and short. Each room says what it is for and shows the one thing. No jokes that get in the way of the test.",
   start: "Monday, noon, in the intake room south of the hub.",
   opening: "An intake room south of the hub, left through its turnstile with the token from the dish: a handset (hints) and a test slip you carry; the intro says you are a tester, let in to try everything.",
-  music: "slow dorian; a signal wire and a bench bell; a test tone that never settles",
+  music: "slow dorian on a piano, in fours; a hum in the lab, a crowd in the bar, rain on the lane",
   rules: [
     "Each room is for one mechanism, and shows it once.",
     "Whatever the engine accepts is somewhere on this floor.",
@@ -1051,7 +1050,7 @@ export default {
       filters: ["tint:cold"], health: { every: { seconds: [25, 35] }, hurt: 1, says: "The cold bites at your hands." } },
     { add: "condition", id: "warm", lasts: { turns: [6, 8] }, starts: "The warmth stays in your hands", ends: "Your hands are cold again", status: "The stove's warmth is still in your hands",
       health: { every: { turns: [3, 3] }, heal: 1, says: "The warmth reaches somewhere it was needed." } },
-    { add: "music", ...music, levels },   // the music (music.js, shared by both languages; its levels, levels.js, generated); each room's own as its `music`
+    { add: "music", ...music },   // the melody (music.js, shared by both languages); each room's own part as its `music`
     ...Object.entries(rooms).map(([id, r]) => ({ add: "room", id, ...r, picture: pictures[id], ...(roomMusic[id] ? { music: roomMusic[id] } : {}) })),
     ...Object.entries(objects).map(([id, o]) => ({ add: "object", id, ...o })),
     ...rules.map((rule) => ({ add: "rule", rule })),

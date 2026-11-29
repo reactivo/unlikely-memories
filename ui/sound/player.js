@@ -1,198 +1,132 @@
-// The player (MUSIC.md §5): a world's music played from what js/music.js reads, with the engine's frame. Scenes (a room's lines,
-// tone and colour, crossfaded from the room before), the lines' scheduler on the audio clock, the theme's schedule and its turns
-// (whole, question, whole, answer), comes and goes, the reactions (an ending, waking, night, unwell, the wobble and the echo), the
-// sounds, and the frame itself (the low-pass, the compressor, the reverb, the limiter, the shared pitch every note follows).
-// Plain functions of an AudioContext: no globals, no knowledge of the game (it is given a world's music and a room, never the
-// state; it is told "an ending", "a death", "night", "awake", "unwell", "wobble", "echo", never why), so the test bench
-// (tools/music/) plays exactly what the game plays. It never pauses by itself when the page looks hidden: the game's piece
-// (ui/sound.js) does that, the bench must not (MUSIC.md §7). Every number is the spec's (content/music.js).
+// The player (MUSIC.md, "The performance", "The room", "What reacts"): a world's melody played as js/melody.js reads it, with the
+// game's frame. The melody goes round: a round is as long as the whole melody, with the accompaniment in that round's manner and,
+// every `performance.visits` rounds, one visit (a phrase alone, a pair of neighbours or the whole melody), whose phrases come in on
+// the beats they hold in the whole melody, over the accompaniment's same bars. The room changes only how it is heard: its shape (the
+// echo and the colour) and its background, crossfaded; walking never restarts the melody. And the reactions (an ending, sleep,
+// night, unwell, the wobble and the echo), the sounds, and the frame itself (the low-pass, the compressor, the reverb, the limiter,
+// the shared pitch every note follows). Plain functions of an AudioContext: no globals, no knowledge of the game (it is given a
+// world's music as read, its id and a room, never the state; it is told "an ending", "a death", "night", "awake", "unwell",
+// "wobble", "echo", never why). It never pauses by itself when the page looks hidden: the game's piece (ui/sound.js) does that.
+// Every number is the spec's (content/music.js).
 //
-// Two halves:
-//   createClockwork(S, random) — what plays when, as numbers: pure, no audio, driven by a clock it is given (tests/sound.test.js).
-//   createPlayer(ctx, S, opts) — the clockwork made sound: { play(music, room), room(id), stop(fade), theme(), hush(on),
+//   createClockwork(S) — what plays when, as numbers: pure, no audio, driven by a clock it is given (tests/sound.test.js).
+//   createPlayer(ctx, S, opts) — the clockwork made sound: { play(music, worldId, roomId), room(id), stop(fade), hush(on),
 //                                ending({ death }), wake(), night(on), unwell(level), wobble(on), echo(on), mute(part, on), muted(),
-//                                comes(on), volume(part, v), hear(music, name), sounds(list, key), info(), level() }
-//                                Every part plays at the gain its level gives (MUSIC.md §6c: the shared levels, content/levels.js,
-//                                and the world's, its music's `levels`), worked out as it is first played; nothing is measured here.
+//                                comes(on), volume(part, v), sounds(list, key), info() }
+//                                Every part plays at the gain its level gives (content/levels.js), worked out as it is first played.
 //   pitchOf(level, wobble, S) — the shared pitch for a level of unwell and the wobble, as numbers (cents, Hz).
-//   levelsOf(S, music) — the levels a world's parts play at (the shared and its own), and which of its parts have none.
-// And openAudio(ctx): the AudioContext made or woken inside a tap (the rules browsers set: MUSIC.md §7).
+//   restingAt(now, start, C) — comes and goes: whether the music rests now.
+// And openAudio(ctx): the AudioContext made or woken inside a tap (the rules browsers set: MUSIC.md, "The browser's rules").
 
-import { sceneOf, themePart, freqOf, variant, shiftOctave } from "../../js/music.js?v=0.79.5";
-import { makeKit, playEvent, note, gain, filt, chain } from "./synth.js?v=0.79.5";
-import { makeTone } from "./tones.js?v=0.79.5";
-import { makeColour } from "./colours.js?v=0.79.5";
-import { playSounds } from "./sounds.js?v=0.79.5";
-import { createLevels } from "./loudness.js?v=0.79.5";
-import { instrumentPart, tonePart, colourPart, soundParts, soundId, musicParts } from "./parts.js?v=0.79.5";
-import SHARED from "../../content/levels.js?v=0.79.5";
+import { INSTRUMENTS, DEFAULTS, accompanimentOf, mannerOf, orderOf, eventsOf, keyOf } from "../../js/melody.js?v=0.80.0";
+import { makeKit, playEvent, gain, filt, chain } from "./synth.js?v=0.80.0";
+import { makeTone } from "./tones.js?v=0.80.0";
+import { makeColour } from "./colours.js?v=0.80.0";
+import { playSounds } from "./sounds.js?v=0.80.0";
+import { createLevels } from "./loudness.js?v=0.80.0";
+import { instrumentPart, tonePart, soundParts, soundId, soundOf, underOf, octavesOf } from "./parts.js?v=0.80.0";
+import SHARED from "../../content/levels.js?v=0.80.0";
 
 // ---- The clockwork: what plays when ------------------------------------------------------------------------------------------
 
-// A scene's lines, ready to play from t0: each starts at its first note (not a rest), one after another `stagger` apart, so
-// something sounds at once. A line with nothing sounding is left out (it would only be silence). Each is the k-th, on its first
-// pass (once round the line), not quiet.
-export function linesFrom(lines, t0, S) {
-  return lines.filter(l => l.sounding).map((line, k) => {
-    let i = 0;
-    while (line.events[i].rest) i++;
-    return { line, k, i, next: t0 + S.scene.first + k * S.scene.stagger, pass: 0, quiet: false, played: [] };
-  });
-}
-
-// The events of a line due before `ahead`, each at its time; the line's place moves on (it loops at its own length). Each time
-// round is a pass: as one begins, `quiet(cursor)` says whether the line sits it out (night's thinning), and a quiet pass's events
-// go by unplayed. Whole passes, so a line that plays keeps its shape. An event due before `late` goes by unplayed too: after the
-// page was held up (a phone busy elsewhere, a timer paused), the line takes up where it should be instead of playing all it missed
-// at once.
-export function due(cursor, ahead, beat, quiet = () => false, late = -Infinity) {
-  const out = [], { line } = cursor;
-  while (cursor.next < ahead) {
-    const e = line.events[cursor.i];
-    if (!cursor.quiet && cursor.next >= late) {
-      out.push({ e, i: cursor.i, t: cursor.next, beats: e.beats });
-      cursor.played.push({ t: cursor.next, i: cursor.i }); if (cursor.played.length > 8) cursor.played.shift();
-    }
-    cursor.next += e.beats * beat;
-    cursor.i = (cursor.i + 1) % line.events.length;
-    if (cursor.i === 0) { cursor.pass++; cursor.quiet = quiet(cursor); }
-  }
-  return out;
-}
-
-// Comes and goes (MUSIC.md §2.8): resting (only the room tone) for `off` seconds after each `on` seconds of music, from `start`.
+// Comes and goes: resting (only the background) for `off` seconds after each `on` seconds of music, from `start`.
 export const restingAt = (now, start, C) => (now - start) % (C.on + C.off) >= C.on;
-
-// A part of the theme from t0: its notes, and its chords under the same stretch of it (they don't loop), each at its time;
-// and when it ends.
-export function themeTimes(mel, part, t0, beat) {
-  const { from, to } = themePart(mel, part);
-  const b0 = mel.events.slice(0, from).reduce((a, e) => a + e.beats, 0), notes = [], chords = [];
-  let at = b0;
-  for (let i = from; i < to; i++) { const e = mel.events[i]; notes.push({ e, i, t: t0 + (at - b0) * beat, beats: e.beats }); at += e.beats; }
-  const b1 = at;
-  if (mel.chords) {
-    at = 0;
-    mel.chords.events.forEach((e, i) => {
-      if (at >= b0 && at < b1) chords.push({ e, i, t: t0 + (at - b0) * beat, beats: Math.min(e.beats, b1 - at) });
-      at += e.beats;
-    });
-  }
-  return { notes, chords, end: t0 + (b1 - b0) * beat };
-}
 
 // The pitch every note follows (S.reactions): unwell (level 1 or 2) sits `detune` cents flat with a slow drift; the wobble sways
 // it ± `depth` cents. As numbers: { flat, drift: [rate, depth], wobble: [rate, depth], glide: { flat, wobble } }; all 0 when well
-// and steady (and at an ending, whose theme is as written).
+// and steady (and at an ending, whose melody is as written).
 export function pitchOf(level, wobble, S) {
   const U = S.reactions.unwell, W = S.reactions.wobble;
   return { flat: level ? U.detune : 0, drift: [U.drift[0], level ? U.drift[1] : 0], wobble: [W.rate, wobble ? W.depth : 0],
            glide: { flat: U.glide, wobble: W.glide } };
 }
 
-// What plays when, from a clock it is given (seconds): the scene (a room's music), its lines as they come due, the theme a few
-// seconds after the start, after a rest and every 100 to 160 s between, and comes and goes; and the reactions it is told of
-// (S.reactions): an ending (the whole theme once, then nothing), waking (the whole theme first), night (the lines thinned, the
-// theme lower), unwell (level 1: the lines thinned as at night; level 2: the theme slower and lower too; the detune is the
-// player's, from `pitch`), the wobble (only the pitch) and the echo (the theme's tune again a beat late). Each line changes from
-// its next pass, the theme from its next turn; an ending's theme is untouched by any of them. `random` is the player's own (the
-// gaps between themes), never the game's.
-export function createClockwork(S, random = Math.random) {
-  let music = null, scene = null, theme = null, themeNext = Infinity, count = 0, cycle = 0, resting = false, comes = true;
-  let night = false, ended = null, wakePart = null, unwell = 0, wobble = false, echo = false;
-  const parts = S.theme.parts, R = S.reactions;
-  // At night, or unwell, a line sits out all but one pass in `every`, each line in its turn (so they don't all fall quiet
-  // together); both at once thin it no further than the sparser of the two.
-  const every = () => Math.max(night ? R.night.every : 1, unwell ? R.unwell.every : 1);
-  const thin = (c) => { const n = every(); return n > 1 && (c.pass + c.k) % n !== 0; };
-  const sceneAt = (roomId, now) => {
-    const sc = sceneOf(music, roomId), t0 = now + S.scene.lead, lines = linesFrom(sc.lines, t0, S);
-    for (const l of lines) l.quiet = thin(l);
-    return { id: roomId, sc, t0, lines, share: 1 / Math.sqrt(Math.max(1, sc.lines.length)), box: sc.colour === "music_box" };
+// What plays when, from a clock it is given (seconds). Each round is planned as it comes due: its accompaniment and its visit, as
+// notes at their times ({ part: "melody" | "accompaniment", voice: { name, under, inst, scale, key, octave, beat }, e, t, share });
+// night and unwell hold the accompaniment to the sparest manner, worse than unwell slows the round and lowers the melody, the echo
+// doubles the visit a beat late, each from the next round; waking makes the next visit the whole melody. An ending: what was
+// coming fades with the accompaniment, then the whole melody once (a death: slower and lower), then `over`.
+export function createClockwork(S) {
+  const R = S.reactions;
+  let music = null, worldId = "", order = [], turn = 0, visits = 0, next = Infinity, queue = [], round = null, ended = null;
+  let wakeWhole = false, night = false, unwell = 0, wobble = false, echo = false, comes = true, cycle = 0, resting = false;
+  const voiceOf = (name, under, octave, beat) => ({ name, under, inst: soundOf(name, under), scale: music.melody.scale, key: keyOf(worldId), octave, beat });
+  const at = (events, t0, beat, part, voice, share = 1, out = []) => {
+    let t = t0;
+    for (const e of events) { if (!e.rest) out.push({ part, voice, e, t, share }); t += e.beats * beat; }
+    return out;
   };
+  // The round starting at t0: its manner, its visit (or none), its notes.
+  function plan(t0) {
+    const m = music.melody, worse = unwell >= 2, slow = worse ? R.unwell.worse.slower : 1, beat = 60 / m.tempo * slow;
+    const manner = night ? R.night.manner : unwell ? R.unwell.manner : mannerOf(turn);
+    const down = Math.min(night ? R.night.octave : 0, worse ? R.unwell.worse.octave : 0);
+    let visit = null;
+    if (turn % S.performance.visits === 0) {
+      visit = wakeWhole ? order.find(v => v.kind === "whole") ?? order[0] : order[visits++ % order.length];
+      wakeWhole = false;
+    }
+    const notes = [], under = accompanimentOf(m, manner);
+    if (under) at(under.events, t0, beat, "accompaniment", voiceOf(under.instrument, true, under.octave, beat), 10 ** (-under.db / 20), notes);
+    if (visit) {
+      const v = voiceOf(m.instrument, false, INSTRUMENTS[m.instrument].octave + down, beat), from = t0 + visit.offset * beat;
+      at(eventsOf(m, visit), from, beat, "melody", v, 1, notes);
+      if (echo) at(eventsOf(m, visit), from + R.echo.beats * beat, beat, "melody", v, R.echo.level, notes);
+    }
+    return { turn: turn++, at: t0, end: t0 + m.beats * beat, beat, manner, visit, down, slow, echo: !!(visit && echo), notes };
+  }
+  const add = (notes) => { queue.push(...notes); queue.sort((a, b) => a.t - b.t); };
   const clock = {
     get music() { return music; },
-    get scene() { return scene; },
-    get theme() { return theme; },                 // the theme last played: { room, label, how, part, mel, notes, chords, end }
-    get themeNext() { return themeNext; },
-    get nextPart() { return wakePart ?? parts[count % parts.length]; },
+    get round() { return round; },                 // the round playing (or last planned): { turn, at, end, manner, visit, … }
+    get next() { return next; },                   // when the next round starts
+    get ended() { return ended; },                 // the ending under way: { death, out, at, over, done }, or null
+    get night() { return night; }, get unwell() { return unwell; }, get wobble() { return wobble; }, get echo() { return echo; },
     get resting() { return resting; },
-    get night() { return night; },
-    get ended() { return ended; },                 // the ending under way: { death, lines, at, theme, over, played, done }, or null
-    get unwell() { return unwell; },               // 0 well, 1 unwell, 2 worse
-    get wobble() { return wobble; },
-    get echo() { return echo; },
     // The pitch every note follows now (pitchOf): steady at an ending, whatever it was told.
     get pitch() { return ended ? pitchOf(0, false, S) : pitchOf(unwell, wobble, S); },
-    // A world's music starts in a room: its theme from the first turn, `first` seconds from now.
-    start(m, roomId, now) { music = m; theme = null; count = 0; ended = null; wakePart = null; themeNext = now + S.theme.first; scene = sceneAt(roomId, now); return scene; },
-    // Another room: a new scene; the theme's schedule goes on. (Not once the story has ended: the ending plays on.)
-    room(roomId, now) { if (!ended) scene = sceneAt(roomId, now); return scene; },
-    // Comes and goes on or off, its cycle from now (a fresh start: not resting).
+    // A world's melody starts (music: js/melody.js musicOf's, its melody not null): its first round `performance.first` from now.
+    start(m, id, now) {
+      music = m; worldId = id; order = orderOf(m.melody, id); turn = 0; visits = 0; queue = []; round = null; ended = null; wakeWhole = false;
+      next = now + S.performance.first;
+    },
+    stop() { music = null; queue = []; round = null; ended = null; next = Infinity; resting = false; },
     comes(on, now) { comes = on; cycle = now; },
-    stop() { music = null; scene = null; theme = null; themeNext = Infinity; resting = false; ended = null; wakePart = null; },
-    // Night on or off: each line from its next pass, the theme from its next turn.
     setNight(on) { night = !!on; },
-    // Unwell (0, 1, 2), the wobble, the echo: the lines from each one's next pass, the theme from its next turn, the pitch as the
-    // player glides it.
     setUnwell(level) { unwell = Math.max(0, Math.min(2, level | 0)); },
     setWobble(on) { wobble = !!on; },
     setEcho(on) { echo = !!on; },
-    // The story has ended: the lines go on for `out` seconds (fading), then after a breath the world's whole theme, as written
-    // (a death: as its variant plays it, an octave lower), with its chords, once; then `done`. Nothing else is due after it.
-    end(now, death = false) {
-      if (!music || !scene || ended) return ended;
-      const E = R.ending, at = now + E.out + E.breath, m = music.melody;
-      let th = null;
-      if (m) {
-        const mel = death ? shiftOctave(variant(m, E.death.variant), E.death.octave) : m;
-        th = { room: scene.id, label: death ? "the theme, at a death" : "the theme, at the ending", how: death ? "death" : "ending", part: "whole", mel,
-               ...themeTimes(mel, "whole", at, music.beat) };
-      }
-      ended = { death: !!death, lines: now + E.out, at, theme: th, over: th ? th.end : at, played: false, done: false };
-      themeNext = Infinity; resting = false; wakePart = null;
-      return ended;
-    },
-    // Awake again (after a sleep): out of any rest, the comes-and-goes cycle from now, and the whole theme `sleep.theme` seconds
-    // from now, then its turns as before. → false once the story has ended (nothing to wake).
+    // Awake again: out of any rest, the comes-and-goes cycle from now, the next visit the whole melody. → false once it has ended.
     wake(now) {
-      if (!scene || ended) return false;
-      resting = false; cycle = now; themeNext = now + R.sleep.theme; wakePart = "whole";
+      if (!music || ended) return false;
+      resting = false; cycle = now; wakeWhole = true;
       return true;
     },
-    // The theme now (its next turn, or the whole after waking), in the room's way (as written, a variant, or its own tune); worse
-    // than unwell, slower (once: a room's slower variant stays as it is); an octave down at night or worse than unwell (one in
-    // all, never two); with the echo, its tune again a beat late (`echo`: { after, level }, or null); null when there is none.
-    playTheme(now) {
-      const th = scene?.sc.theme;
-      if (!th || ended) return null;
-      const part = wakePart ?? parts[count % parts.length], V = R.unwell.worse, worse = unwell >= 2;
-      let mel = worse && th.how !== V.variant ? variant(th.mel, V.variant) : th.mel;
-      const down = Math.min(night ? R.night.octave : 0, worse ? V.octave : 0);
-      if (down) mel = shiftOctave(mel, down);
-      const plan = themeTimes(mel, part, now + S.theme.lead, music.beat);
-      const why = [worse && "slower and lower (unwell)", night && !worse && "lower (night)", echo && "echoed"].filter(Boolean);
-      theme = { room: scene.id, label: th.label + why.map(w => ", " + w).join(""), how: th.how, part, mel, ...plan,
-                echo: echo ? { after: R.echo.beats * music.beat, level: R.echo.level } : null };
-      if (wakePart) wakePart = null; else count++;
-      themeNext = plan.end + S.theme.gap[0] + random() * (S.theme.gap[1] - S.theme.gap[0]);
-      return theme;
+    // The story has ended: what was coming in the next `out` seconds still plays (fading), nothing after; then after a breath the
+    // whole melody once, as written, on its own (a death: slower and an octave lower); then `over`.
+    end(now, death = false) {
+      if (!music || ended) return ended;
+      const E = R.ending, m = music.melody, beat = 60 / m.tempo * (death ? E.death.slower : 1), t0 = now + E.out + E.breath;
+      queue = queue.filter(n => n.t < now + E.out);
+      const v = voiceOf(m.instrument, false, INSTRUMENTS[m.instrument].octave + (death ? E.death.octave : 0), beat);
+      add(at(m.events, t0, beat, "melody", v));
+      ended = { death: !!death, out: now + E.out, at: t0, over: t0 + m.beats * beat, done: false };
+      next = Infinity; resting = false;
+      return ended;
     },
-    // Everything due by now + `ahead`: { notes: [{ line, e, i, t, beats }], rest: true / false when the music goes or comes
-    // back (undefined: no change), theme: a part of the theme starting now (or soon, at an ending), or null, over: true once,
-    // when an ending's theme has ended (silence from now) }.
+    // Everything due by now + `ahead`: { notes, round: a round starting (or null), rest: true / false when the music goes or comes
+    // back (undefined: no change), over: true once, when an ending's melody has ended (silence from now) }. A note due longer ago
+    // than `late` is let go (the page was held up).
     advance(now) {
-      const out = { notes: [], rest: undefined, theme: null }, ahead = now + S.scene.ahead;
-      if (scene && !(ended && now >= ended.lines))
-        for (const l of scene.lines) for (const n of due(l, ahead, music.beat, thin, now - S.scene.late)) out.notes.push({ line: l.line, ...n });
-      if (ended) {
-        if (ended.theme && !ended.played && ahead >= ended.at) { ended.played = true; out.theme = theme = ended.theme; }
-        if (!ended.done && now >= ended.over) { ended.done = true; out.over = true; }
-        return out;
-      }
+      const out = { notes: [], round: null, rest: undefined, over: false }, ahead = now + S.scene.ahead;
+      if (!music) return out;
+      while (!ended && next < ahead) { round = out.round = plan(next); next = round.end; add(round.notes); }
+      let i = 0;
+      for (; i < queue.length && queue[i].t < ahead; i++) if (queue[i].t >= now - S.scene.late) out.notes.push(queue[i]);
+      if (i) queue = queue.slice(i);
+      if (ended) { if (!ended.done && now >= ended.over) { ended.done = true; out.over = true; } return out; }
       const want = comes && restingAt(now, cycle, S.comes);
-      if (want !== resting) { resting = want; out.rest = want; if (!want) themeNext = now + S.theme.back; }
-      if (!resting && scene && now >= themeNext && !(theme && now < theme.end)) out.theme = clock.playTheme(now);
+      if (want !== resting) { resting = want; out.rest = want; }
       return out;
     }
   };
@@ -205,10 +139,10 @@ export function createClockwork(S, random = Math.random) {
 const appleMobile = () => typeof navigator !== "undefined" &&
   (/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
-// The AudioContext, made (or woken) inside a tap: synchronously, nothing awaited before it (MUSIC.md §7). On an iPhone or iPad the
-// music plays through the silent switch (MUSIC.md §2.7: `playback`, where Safari has `navigator.audioSession`), set before the page's
-// first context of any kind (nothing else makes one: the game measures nothing while it plays); a one-sample buffer unlocks iOS.
-// Returns the context (`existing` if given).
+// The AudioContext, made (or woken) inside a tap: synchronously, nothing awaited before it. On an iPhone or iPad the music plays
+// through the silent switch (`playback`, where Safari has `navigator.audioSession`), set before the page's first context of any kind
+// (nothing else makes one: the game measures nothing while it plays); a one-sample buffer unlocks iOS. Returns the context
+// (`existing` if given).
 export function openAudio(existing) {
   let ctx = existing;
   if (!ctx) {
@@ -220,31 +154,21 @@ export function openAudio(existing) {
   return ctx;
 }
 
-// The levels a world's parts play at: its own (its music's `levels`, written when the world was made) and the shared ones
-// (content/levels.js), the world's first. A world with no music: the shared ones alone. `missing` lists the world's parts with no
-// level (there should be none: each plays as written), worked out only when asked.
-export function levelsOf(S, music = null) {
-  const levels = createLevels(S, music?.levels, SHARED.parts);
-  return { ...levels, missing: () => (music ? musicParts(S, music, Object.keys(music.rooms)).filter(p => !levels.has(p.key) || (p.ref && !levels.has(p.ref))).map(p => p.label) : []) };
-}
-
-// The player on a context. opts.comes: comes and goes on (the game) or off (the bench's default); opts.random: the player's own;
-// opts.buses: the music's, the room tone's and the sounds' gains to start at (the game's: the sound panel's sliders, ui/soundpanel.js; default the spec's).
-export function createPlayer(ctx, S, { comes = true, random = Math.random, buses = S.buses } = {}) {
-  const kit = makeKit(ctx, S);
+// The player on a context. opts.comes: comes and goes on (the game's default); opts.buses: the music's, the background's and the
+// sounds' gains to start at (the game's: the sound panel's sliders, ui/soundpanel.js; default the spec's).
+export function createPlayer(ctx, S, { comes = true, buses = S.buses } = {}) {
+  const kit = makeKit(ctx, S), E = S.reactions.ending;
 
   // ---- The frame, made once: mix → low-pass → compressor → hush → master → out → limiter → speakers. The echo from the mix back
-  // into the low-pass; the music through the gate (comes and goes) into the mix, the room tone straight in. The sounds on a bus of
-  // their own, through their own low-pass, straight to `out`: heard whether the music plays or not (a world with no music, after an
-  // ending), never hushed (they come after waking) nor faded with the music. The limiter (S.loudness.limiter) only so stacked sounds
-  // never clip.
+  // into the low-pass; the music (the melody and the accompaniment, through the room's colour) through the gate (comes and goes) into
+  // the mix, the background straight in. The sounds on a bus of their own, through their own low-pass, straight to `out`: heard
+  // whether the music plays or not, never hushed nor faded with the music. The limiter only so stacked sounds never clip.
   const master = gain(ctx, 0), hushed = gain(ctx, 1), out = gain(ctx, 1);
   const lp = filt(ctx, "lowpass", S.lowpass.frequency, S.lowpass.q);
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = S.compressor.threshold; comp.ratio.value = S.compressor.ratio;
   const L = S.loudness.limiter, limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = L.threshold; limiter.knee.value = L.knee; limiter.ratio.value = L.ratio; limiter.attack.value = L.attack; limiter.release.value = L.release;
   chain(lp, comp, hushed, master, out, limiter); limiter.connect(ctx.destination);
-  let scope = null;                                          // the level meter (level(), the music bench's only): made on its first call, not kept running for nothing
   const sfx = gain(ctx, buses.sounds); chain(sfx, filt(ctx, "lowpass", S.sounds.lowpass, S.lowpass.q), out);
   const mix = gain(ctx, 1); mix.connect(lp);
   const R = S.reverb, len = Math.floor(ctx.sampleRate * R.seconds), ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -254,6 +178,10 @@ export function createPlayer(ctx, S, { comes = true, random = Math.random, buses
   const gate = gain(ctx, 1); gate.connect(mix);
   const musicBus = gain(ctx, buses.music); musicBus.connect(gate);
   const toneBus = gain(ctx, buses.tone); toneBus.connect(mix);
+  // The music's own two parts (mutes: the debug panel's), into one input that feeds the room's colour.
+  const musicIn = gain(ctx, 1), parts = { melody: gain(ctx, 1), accompaniment: gain(ctx, 1) };
+  for (const g of Object.values(parts)) g.connect(musicIn);
+  const mutes = { melody: false, accompaniment: false, background: false };
 
   // ---- The pitch every note follows (pitchOf): a steady offset (unwell's detune), a very slow drift and the wobble, summed into
   // each note's detune (synth.js, note: kit.pitch).
@@ -262,6 +190,7 @@ export function createPlayer(ctx, S, { comes = true, random = Math.random, buses
   const drift = gain(ctx, 0), wob = gain(ctx, 0);
   lfoOf(S.reactions.unwell.drift[0], drift); lfoOf(S.reactions.wobble.rate, wob);
   drift.connect(pitch); wob.connect(pitch);
+  pitch.connect(gain(ctx, 0)).connect(ctx.destination);      // (always rendered, so its glides run with no note sounding to pull it)
   kit.pitch = pitch;
   function lfoOf(rate, to) { const o = ctx.createOscillator(); o.frequency.value = rate; o.connect(to); o.start(); return o; }
   let pitched = "";                                          // the pitch last glided to (so a redraw doesn't restart the glide)
@@ -273,90 +202,61 @@ export function createPlayer(ctx, S, { comes = true, random = Math.random, buses
   }
   const fadeTo = (param, v, secs) => { const t = ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + secs); };
 
-  // ---- Levels (MUSIC.md §6c): each part's gain from its level, worked out once as it is first played (a part with none: 1, as
-  // written). A note's gain goes into its share; a colour's and a room tone's set their own output.
-  let levels = levelsOf(S), gains = new Map();
-  const gainOf = (key, part) => { if (!gains.has(key)) gains.set(key, levels.gain(part()) ?? 1); return gains.get(key); };
-  const instGain = (music, name, octave, box) => gainOf(`${name} ${octave}${box ? " box" : ""}`, () => instrumentPart(S, music, music.instruments[name], octave, box, name));
-  const soundGain = (p, key) => { const id = soundId(p); return gainOf(`sound ${key.root} ${key.steps} ${id}`, () => soundParts(S, key).get(id) ?? { key: "" }); };
-  let told = null;                                           // what the levels are, for info (worked out when first asked)
-  function useLevels(music) { if (levels.music !== music) { levels = { ...levelsOf(S, music), music }; gains = new Map(); told = null; } }
-  const levelsInfo = () => (told ??= { own: Object.keys(levels.music?.levels ?? {}).length, shared: Object.keys(SHARED.parts).length, missing: levels.missing() });
+  // ---- Levels: each part's gain from its level (content/levels.js), worked out once as it is first played (a part with none: 1,
+  // as written).
+  const levels = createLevels(S, SHARED.parts), gains = new Map();
+  const gainOf = (id, part) => { if (!gains.has(id)) gains.set(id, levels.gain(part()) ?? 1); return gains.get(id); };
+  const voiceGain = (v) => gainOf(`${v.name} ${v.octave} ${v.under}`, () => instrumentPart(S, v.name, v.octave, v.under));
+  const toneGain = (name) => gainOf("tone " + name, () => tonePart(S, name));
+  const soundGain = (p, root) => gainOf(`sound ${root} ${soundId(p)}`, () => soundParts(S, root).get(soundId(p)) ?? { key: "" });
+  // The parts a melody and its rooms play with no level (there should be none: each plays as written).
+  const missing = (m) => {
+    if (!m) return [];
+    const name = m.melody.instrument, u = underOf(name);
+    const want = [...octavesOf(S, name).map(o => instrumentPart(S, name, o)), instrumentPart(S, u.name, u.octave, true),
+      ...[...new Set(Object.values(m.rooms).map(r => r.background))].filter(b => S.tones[b]).map(b => tonePart(S, b))];
+    return want.filter(p => !levels.has(p.key)).map(p => p.label);
+  };
 
   // The most the limiter has pulled down, in dB (info: it should barely act), from `settle` s after the player is made: Chromium's
-  // compressor reports a large reduction as it starts, whatever it is given (a quiet sine alone: -16 dB, back to 0 within 2 s).
+  // compressor reports a large reduction as it starts, whatever it is given.
   let deepest = 0;
   const settle = ctx.currentTime + 3;
   const reduction = () => (typeof limiter.reduction === "number" ? limiter.reduction : limiter.reduction?.value ?? 0);   // (old Safari: a param)
 
-  const clock = createClockwork(S, random);
-  const mutes = { lines: false, tone: false, theme: false };
-  let current = null, timer = null, playing = false, comesOn = comes, hushOn = false;
-  let lastSounds = null;                                     // the sounds last played: { kinds, at } (info: the debug panel's)
+  const clock = createClockwork(S);
+  let scene = null, timer = null, playing = false, comesOn = comes, hushOn = false, lastSounds = null, told = null;
 
-  // ---- Scenes: a room's sound, its buses (the lines and the theme through the colour, the tone apart), faded in over the crossfade.
-  function startScene(scene) {
-    const t0 = scene.t0, C = S.scene.crossfade, sc = scene.sc, m = clock.music;
-    const bus = gain(ctx, 0), lines = gain(ctx, mutes.lines ? 0 : 1), theme = gain(ctx, mutes.theme ? 0 : 1);
-    const tbus = gain(ctx, 0), tone = gain(ctx, mutes.tone ? 0 : 1);
-    const colour = makeColour(kit, sc.colour, S.colours[sc.colour] ? gainOf("colour " + sc.colour, () => colourPart(S, sc.colour)) : 1);
-    lines.connect(bus); theme.connect(bus); bus.connect(colour.input); colour.output.connect(musicBus);
+  // ---- The room: its shape's colour (the music through it) and echo, and its background, faded in over the crossfade; the room
+  // before fades out. The melody goes on underneath: only how it is heard changes.
+  function startScene(room, fade) {
+    const t0 = ctx.currentTime + S.scene.lead, shape = S.shapes[room.shape] ?? S.shapes[DEFAULTS.shape];
+    const colour = makeColour(kit, shape.colour), cbus = gain(ctx, 0), tbus = gain(ctx, 0), tone = gain(ctx, mutes.background ? 0 : 1);
+    musicIn.connect(colour.input); colour.output.connect(cbus); cbus.connect(musicBus);
     tbus.connect(tone); tone.connect(toneBus);
-    for (const b of [bus, tbus]) { b.gain.setValueAtTime(0, t0); b.gain.linearRampToValueAtTime(1, t0 + C); }
-    wet.gain.setTargetAtTime(S.space[sc.tone] ?? S.spaceDefault, t0, R.follow);
-    const room = makeTone(kit, sc.tone, tbus, S.tones[sc.tone] && sc.tone !== "silence" ? gainOf("tone " + sc.tone, () => tonePart(S, sc.tone)) : 1);
-    return { scene, bus, lines, theme, tbus, tone, room, colour, toneTo: t0, music: m };
+    const bg = S.tones[room.background] ? makeTone(kit, room.background, tbus, toneGain(room.background)) : null;
+    for (const b of [cbus, tbus]) { b.gain.setValueAtTime(0, t0); b.gain.linearRampToValueAtTime(1, t0 + fade); }
+    wet.gain.setTargetAtTime(shape.echo, t0, R.follow);
+    return { room, colour, cbus, tbus, tone, bg, toneTo: t0 };
   }
   function stopScene(a, fade) {
     const t = ctx.currentTime, P = S.scene;
-    a.gone = t + fade;                                       // silent from then
-    for (const b of [a.bus, a.tbus]) { b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + fade); }
-    a.room.stop(t + fade + P.toneStop); a.colour.stop(t + fade + P.colourStop);
-    setTimeout(() => { for (const n of [a.bus, a.tbus, a.lines, a.theme, a.tone]) n.disconnect(); a.colour.close(); a.room.close(); }, (fade + P.release) * 1000);
+    for (const b of [a.cbus, a.tbus]) { b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + fade); }
+    a.bg?.stop(t + fade + P.toneStop); a.colour.stop(t + fade + P.colourStop);
+    setTimeout(() => { try { musicIn.disconnect(a.colour.input); } catch (e) {} for (const n of [a.cbus, a.tbus, a.tone]) n.disconnect(); a.colour.close(); a.bg?.close(); }, (fade + P.release) * 1000);
   }
-  // One event of a line or the theme, at its instrument's gain at that octave (as the music box plays it, in a music box's room).
-  // The lines keep to a budget: at most `scene.voices` of their notes sounding at once (a phone's share of nodes); past it a line's
-  // note is let go. The shipped worlds never reach it; a world written with very many long notes could.
-  const voices = { ends: [], peak: 0, over: 0 };
-  function playOne(a, dest, name, e, octave, t, beats, share, line = false) {
-    const m = a.music, box = a.scene.box, V = voices;
-    if (line) {
-      V.ends = V.ends.filter(x => x > ctx.currentTime);
-      if (V.ends.length >= S.scene.voices) { V.over++; return; }
-    }
-    const ends = playEvent(kit, dest, m, m.instruments[name], e, octave, t, beats, share * instGain(m, name, octave, box), box);
-    if (line) { V.ends.push(...ends); V.peak = Math.max(V.peak, V.ends.length); }
-  }
-  // A part of the theme, on the scene's theme bus, its chords under it. Its notes wait (`waiting`, in time order) until they are due
-  // within `ahead`, as the lines' do: a theme lasts up to a minute, and made all at once it was hundreds of nodes at a time. A note of
-  // a scene that has faded out by its time is let go (it would be silent).
-  let waiting = [];
-  function sound(th) {
-    const a = current, mel = th.mel, c = mel.chords, add = (name, n, octave, t, share) => waiting.push({ a, name, e: n.e, octave, t, beats: n.beats, share });
-    for (const n of th.notes) add(mel.play, n, mel.octave, n.t, 1);
-    if (th.echo) for (const n of th.notes) add(mel.play, n, mel.octave, n.t + th.echo.after, th.echo.level);
-    if (c) for (const n of th.chords) add(c.play, n, c.octave, n.t, S.theme.chords);
-    waiting.sort((x, y) => x.t - y.t);
-  }
-  function release(until) {
-    let i = 0;
-    for (; i < waiting.length && waiting[i].t < until; i++) {
-      const w = waiting[i];
-      if (!(w.a.gone < w.t)) playOne(w.a, w.a.theme, w.name, w.e, w.octave, w.t, w.beats, w.share);
-    }
-    if (i) waiting = waiting.slice(i);
-  }
-  // The scheduler, every `every` ms: what is due, made sound.
+  const roomOf = (id) => clock.music?.rooms[id] ?? { shape: DEFAULTS.shape, background: DEFAULTS.background };
+  const same = (a, b) => a.shape === b.shape && a.background === b.background;
+
+  // The scheduler, every `scene.every` ms: what is due, made sound.
   function tick() {
-    if (!current) return;
-    const now = ctx.currentTime, due = clock.advance(now), sc = current.scene, ahead = now + S.scene.ahead;
-    for (const n of due.notes) playOne(current, current.lines, n.line.play, n.e, n.line.octave, n.t, n.beats, sc.share, true);
+    if (!playing) return;
+    const now = ctx.currentTime, due = clock.advance(now), ahead = now + S.scene.ahead;
+    for (const n of due.notes) playEvent(kit, parts[n.part], n.voice, n.e, n.t, n.share * voiceGain(n.voice));
     if (now > settle) deepest = Math.min(deepest, reduction());
-    if (current.toneTo < ahead) { const a = Math.max(current.toneTo, now); current.room.tick(a, ahead); current.colour.tick(a, ahead); current.toneTo = ahead; }
+    if (scene?.bg && scene.toneTo < ahead) { scene.bg.tick(Math.max(scene.toneTo, now), ahead); scene.toneTo = ahead; }
     if (due.rest !== undefined) gate.gain.setTargetAtTime(due.rest ? 0 : 1, now, S.comes.fade);
-    if (due.theme) sound(due.theme);
-    release(ahead);
-    if (due.over) stop(S.reactions.ending.after);            // the ending's theme is over: silence (until play() again)
+    if (due.over) stop(E.after);                             // the ending's melody is over: silence (until play() again)
   }
   // Silence, fading out.
   function stop(fade = S.master.off) {
@@ -364,116 +264,85 @@ export function createPlayer(ctx, S, { comes = true, random = Math.random, buses
     playing = false;
     clearInterval(timer); timer = null;
     fadeTo(master.gain, 0, fade);
-    if (current) stopScene(current, fade);
-    release(Infinity);                                       // (what is heard as it fades out)
-    current = null; clock.stop();
+    if (scene) stopScene(scene, fade);
+    scene = null; clock.stop();
   }
-  // The comes-and-goes gate open again (an ending's theme and waking are heard even if the music was resting).
   const ungate = () => { const t = ctx.currentTime; gate.gain.cancelScheduledValues(t); gate.gain.setTargetAtTime(1, t, S.comes.fade); };
-  // The master up, if it is down (play, or the bench's Hear while stopped).
-  const up = (t) => { master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(S.master.level, t); };
 
   return {
     ctx,
     get playing() { return playing; },
-    // A world's music, from a room: from silence, or crossfaded from what plays (another world, or the same one read again).
-    play(music, roomId) {
+    // A world's melody (music: js/melody.js musicOf's, with a melody), from a room: from silence, or afresh (another world, a new game).
+    play(music, worldId, roomId) {
       const now = ctx.currentTime;
-      if (!playing) {
-        playing = true; up(now);
-        clock.comes(comesOn, now); gate.gain.cancelScheduledValues(now); gate.gain.setValueAtTime(1, now);
-      }
-      if (current) stopScene(current, S.scene.crossfade);
-      useLevels(music);
-      current = startScene(clock.start(music, roomId, now));
+      if (!playing) { master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(S.master.level, now); }
+      playing = true;
+      clock.comes(comesOn, now); gate.gain.cancelScheduledValues(now); gate.gain.setValueAtTime(1, now);
+      fadeTo(parts.accompaniment.gain, mutes.accompaniment ? 0 : 1, 0.05);
+      if (scene) stopScene(scene, S.scene.crossfade);
+      clock.start(music, worldId, now); told = null;
+      scene = startScene(roomOf(roomId), S.scene.crossfade);
       retune();
       clearInterval(timer); timer = setInterval(tick, S.scene.every); tick();
     },
-    // Another room of the same world: crossfaded.
+    // Another room: its shape and background crossfaded in, when they differ; the melody goes on. (Not once the story has ended.)
     room(roomId) {
-      if (!playing || clock.ended || clock.scene?.id === roomId) return;
-      stopScene(current, S.scene.crossfade);
-      current = startScene(clock.room(roomId, ctx.currentTime));
+      if (!playing || clock.ended) return;
+      const r = roomOf(roomId);
+      if (scene && same(scene.room, r)) return;
+      if (scene) stopScene(scene, S.scene.crossfade);
+      scene = startScene(r, S.scene.crossfade);
       tick();
     },
-    // Silence, fading out.
     stop,
-    // The theme now (its next turn), unless it is playing already. → the part played, or null.
-    theme() {
-      if (!playing || (clock.theme && ctx.currentTime < clock.theme.end)) return null;
-      const th = clock.playTheme(ctx.currentTime);
-      if (th) { sound(th); release(ctx.currentTime + S.scene.ahead); }
-      return th;
-    },
     // Everything faded out (sleep) and back in; the music goes on underneath.
     hush(on) { const H = S.reactions.sleep; hushOn = !!on; fadeTo(hushed.gain, on ? 0 : 1, on ? H.out : H.back); },
-    // An ending (S.reactions.ending): the lines fade out, the room tone with the picture, then the world's whole theme once (a
-    // death: slower and lower), then silence; play() starts the music again. → the ending (clockwork, end), or null.
+    // An ending: the accompaniment fades out, the background with the picture, then the whole melody once (a death: slower and
+    // lower), then silence; play() starts the music again. → the ending (clockwork, end), or null.
     ending({ death = false } = {}) {
-      if (!playing || !current || clock.ended) return null;
-      const E = S.reactions.ending, e = clock.end(ctx.currentTime, death);
-      fadeTo(current.lines.gain, 0, E.out);
-      fadeTo(current.tbus.gain, 0, E.tone);
-      retune();                                              // steady: the ending's theme as written
-      ungate();
-      tick();
+      if (!playing || clock.ended) return null;
+      const e = clock.end(ctx.currentTime, death);
+      fadeTo(parts.accompaniment.gain, 0, E.out);
+      if (scene) fadeTo(scene.tbus.gain, 0, E.tone);
+      retune(); ungate(); tick();
       return e;
     },
-    // Awake again: the whole theme a few seconds from now, then its turns as before. → whether it will come.
+    // Awake again: the next visit the whole melody. → whether it will come.
     wake() {
       if (!playing || !clock.wake(ctx.currentTime)) return false;
       ungate();
       return true;
     },
-    // Night (S.reactions.night): the lines thinned from each one's next pass, the theme lower from its next turn.
     night(on) { clock.setNight(on); },
-    // Unwell (S.reactions.unwell): 0 well; 1 the lines thinned, every note a little flat; 2 the theme slower and lower too.
     unwell(level) { clock.setUnwell(level); retune(); },
-    // The wobble (S.reactions.wobble): the pitch of everything sways together, now, with a short glide.
     wobble(on) { clock.setWobble(on); retune(); },
-    // The echo (S.reactions.echo): the theme's tune again a beat late, quieter, from its next turn.
     echo(on) { clock.setEcho(on); },
-    // The lines, the room tone or the theme silenced, or heard again (the debug panel).
+    // The melody, the accompaniment or the background silenced, or heard again (the debug panel).
     mute(part, on) {
       if (!(part in mutes)) return;
       mutes[part] = !!on;
-      const node = current && { lines: current.lines, tone: current.tone, theme: current.theme }[part];
-      if (node) node.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.05);
+      const node = part === "background" ? scene?.tone : parts[part];
+      if (node && !(part === "accompaniment" && clock.ended)) node.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.05);
     },
     muted: () => ({ ...mutes }),
     comes(on) { comesOn = !!on; clock.comes(comesOn, ctx.currentTime); },
-    // The music's, the room tone's or the sounds' level (the bench's sliders).
+    // The music's, the background's or the sounds' level (the sound panel's sliders).
     volume(part, v) { ({ tone: toneBus, sounds: sfx }[part] ?? musicBus).gain.setTargetAtTime(v, ctx.currentTime, 0.1); },
-    // An instrument alone (the bench's Hear): steps 1, 3, 5, straight to the music bus, at its gain at that octave.
-    hear(music, name) {
-      const H = S.hear, t = ctx.currentTime + 0.05, inst = music.instruments[name];
-      if (!playing) up(t);
-      const lv = music === levels.music ? levels : levelsOf(S, music), g = lv.gain(instrumentPart(S, music, inst, H.octave, false, name)) ?? 1;
-      H.steps.forEach((st, k) => note(kit, musicBus, inst, freqOf(music, st, H.octave), t + k * H.gap, H.length, g));
-    },
     // Sounds (ui/sound/sounds.js): each { kind, material, weight }, in the list's order, a little apart, in the key given
-    // ({ root, steps }: the world's music's, or S.sounds.key). Whether the music plays or not.
+    // ({ root, scale }: the melody's, or S.sounds.key). Whether the music plays or not.
     sounds(list, key = S.sounds.key) {
       if (!list.length) return;
-      playSounds(kit, sfx, list, key, ctx.currentTime + S.sounds.lead, (p) => soundGain(p, key));
+      playSounds(kit, sfx, list, key, ctx.currentTime + S.sounds.lead, (p) => soundGain(p, key.root));
       lastSounds = { kinds: list.slice(0, S.sounds.most).map(s => s.kind + (s.material ? " (" + s.material + ")" : "")), at: ctx.currentTime };
     },
-    // What plays now: for the bench's page and the debug panel.
+    // What plays now: for the debug panel.
     info() {
-      return { playing, now: ctx.currentTime, state: ctx.state, music: clock.music, scene: clock.scene, theme: clock.theme,
-               themeNext: clock.themeNext, nextPart: clock.nextPart, resting: clock.resting, hushed: hushOn, night: clock.night, ending: clock.ended,
-               unwell: clock.unwell, wobble: clock.wobble, echo: clock.echo, pitch: clock.pitch,
-               tuning: { flat: flat.offset.value, wobble: wob.gain.value },   // the pitch as it is now, in cents (mid-glide too)
-               mutes: { ...mutes }, sounds: lastSounds, levels: levelsInfo(), limiter: { now: reduction(), deepest },
-               buses: { music: musicBus.gain.value, tone: toneBus.gain.value, sounds: sfx.gain.value },   // the sound panel's sliders as gains, mid-glide too
-               voices: { now: voices.ends.filter(x => x > ctx.currentTime).length, peak: voices.peak, over: voices.over } };
-    },
-    // The peak level leaving the page now, in dB (-99: nothing).
-    level() {
-      if (!scope) { scope = ctx.createAnalyser(); scope.fftSize = 1024; limiter.connect(scope); }   // (reads silence until the bench asks again)
-      const a = new Float32Array(scope.fftSize); scope.getFloatTimeDomainData(a);
-      let peak = 0; for (const v of a) peak = Math.max(peak, Math.abs(v));
-      return peak > 0 ? 20 * Math.log10(peak) : -99;
+      return { playing, now: ctx.currentTime, state: ctx.state, round: clock.round, next: clock.next, room: scene?.room ?? null,
+               resting: clock.resting, hushed: hushOn, night: clock.night, ending: clock.ended, unwell: clock.unwell, wobble: clock.wobble,
+               echo: clock.echo, pitch: clock.pitch, tuning: { flat: flat.offset.value, wobble: wob.gain.value },   // the pitch as it is now, in cents
+               mutes: { ...mutes }, sounds: lastSounds, levels: (told ??= { shared: Object.keys(SHARED.parts).length, missing: missing(clock.music) }),
+               limiter: { now: reduction(), deepest },
+               buses: { music: musicBus.gain.value, tone: toneBus.gain.value, sounds: sfx.gain.value } };   // the sound panel's sliders as gains
     }
   };
 }

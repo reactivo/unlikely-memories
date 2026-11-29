@@ -42,9 +42,10 @@
 // Two puzzles that give the same thing are two ways to it: each ending takes the first written, and a way no ending took is played
 // too, in the first ending that needs what it gives (endings["<ending>/<puzzle>"]).
 //
-// Also: the world's music (MUSIC.md §4) is never a problem: what the forgiving reader (js/music.js) skipped or brought into range is
-// listed as warnings, "music: …", and a world with no `add music` is warned of once (NO_MUSIC: every world has music, BRIEF.md §7b);
-// nothing else about music is looked at.
+// Also: the world's music (BRIEF.md §7b) is never a problem: what the forgiving reader (js/melody.js, musicOf) said of the melody and of
+// each room's part (skipped, brought into range, given a default) is listed as warnings, "music: …"; music written the old way plays
+// none, and its one plain note is not listed (the 14 worlds made before the new music: no warning); a world with no `add music` is
+// warned of once (NO_MUSIC: every world has music); nothing else about music is looked at.
 //
 // Also, given the bible (the third argument): it has a blurb (a warning under 60 or over 240 characters: BRIEF says about 20 to 30 words) and its thumbnail names one of the world's room pictures
 // (never an ending's or `died`) with a whole-number x from 0 to 95 (bibleProblems in js/checks/cover.js; BRIEF.md §1). Without a bible these aren't looked at.
@@ -56,20 +57,21 @@
 // The lints of a world as written (everything above but the playthrough: js/checks/lint.js, `lintWorld`; js/checklint.js is their index) run first; the playthrough here only
 // when they found no problem. The checker's cache key (tools/checked.mjs) hashes every file of js/, so both files are in it.
 
-import { parse } from "./parser.js?v=0.79.5";
-import { step, applyChangeSet } from "./engine.js?v=0.79.5";
-import { commandFor } from "./view.js?v=0.79.5";
-import { musicOf } from "./music.js?v=0.79.5";
-import { withoutPractice } from "./practice.js?v=0.79.5";
-import { Run } from "./walkthrough.js?v=0.79.5";
-import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.79.5";
+import { parse } from "./parser.js?v=0.80.0";
+import { step, applyChangeSet } from "./engine.js?v=0.80.0";
+import { commandFor } from "./view.js?v=0.80.0";
+import { musicOf } from "./melody.js?v=0.80.0";
+import { withoutPractice } from "./practice.js?v=0.80.0";
+import { Run } from "./walkthrough.js?v=0.80.0";
+import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.80.0";
 
 export function check(state, pack, bible, { before = null } = {}) {
   state = withoutPractice(state);                       // (HELP's practice thing is the pack's: a world never declares it: js/practice.js)
   const out = new Report(), endings = {};
   const result = (ok) => ({ ok, problems: out.problems, warnings: out.warnings, catches: out.catches(), endings });
   for (const w of state.warnings || []) out.add("fields.warning", w);                 // (the world's own, found when it loaded: js/fields.js)
-  for (const n of musicOf(state)?.notes ?? []) out.add("music.note", `music: ${n.text}`);   // what the music's reader did: never a problem
+  const music = musicOf(state);                                                         // what the music's reader did: never a problem
+  for (const n of music?.notes ?? []) if (music.melody || n.warn) out.add("music.note", `music: ${n.text}`);   // (music written the old way: its one plain note is no warning)
   if (state.music == null) out.add("music.none", NO_MUSIC);                              // every world has music: warned, never a problem
   const puzzles = state.puzzles || {};
   if (!Object.keys(puzzles).length) { out.add("play.no-puzzles", "the world describes no puzzles"); return result(false); }

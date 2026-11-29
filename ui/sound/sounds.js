@@ -1,8 +1,8 @@
 // The sounds (docs/sound/PLAN.md, build 1): a short sound for a moment the screen already shows (a thing picked up or put down,
 // eaten or drunk, a hurt, a heal, a condition starting or ending, a door, a lid, a puzzle solved), each made of the music's own kinds
-// (ui/sound/synth.js, `note`) in the world's key and mode. Plain functions of the kit and a destination: no globals, no knowledge
-// of the game. They are told what to play in plain terms, `{ kind, material, weight }` (ui/sound.js, soundsOf, reads the moment), and
-// a key, `{ root, steps }` (the world's music's, js/music.js; or the spec's `sounds.key`). Every number is the spec's
+// (ui/sound/synth.js, `note`) in the melody's key and scale. Plain functions of the kit and a destination: no globals, no knowledge
+// of the game. They are told what to play in plain terms, `{ kind, material, weight }` (ui/moments.js, soundsOf, reads the moment), and
+// a key, `{ root, scale }` (the melody's: js/melody.js, keyOf and its `scale`; or the spec's `sounds.key`). Every number is the spec's
 // (content/music.js, `sounds`: one table, `moments`, from a kind to its notes). Any randomness is the synth's, never the game's.
 //
 //   planOf(list, key, S) → [{ kind, inst, octave, f, toF, t, dur, share }]   what plays, as numbers: t from the first sound's start
@@ -10,8 +10,8 @@
 //                                                                              note's from its level (ui/sound/loudness.js), 1 if none
 //   playNote(kit, dest, p, t)                                                  one planned note, at audio time t (measured alone too)
 
-import { freqOf } from "../../js/music.js?v=0.79.5";
-import { note, filt } from "./synth.js?v=0.79.5";
+import { freqOf } from "../../js/melody.js?v=0.80.0";
+import { note, filt } from "./synth.js?v=0.80.0";
 
 // A material's instrument: the spec's, or the generic one for none or a word it doesn't have.
 export const materialOf = (name, S) => S.sounds.materials[name] ?? S.sounds.materials.generic;
@@ -19,7 +19,7 @@ export const materialOf = (name, S) => S.sounds.materials[name] ?? S.sounds.mate
 // The notes of each sound in a moment, in its order, `spacing` apart, at most `most`. A kind the table doesn't have plays nothing.
 // A note with no `step` has no pitch from the key: its kind makes its own (a door's or a mouthful's noise).
 export function planOf(list, key, S) {
-  const O = S.sounds, out = [], pitch = (step, octave) => freqOf(key, step, octave);
+  const O = S.sounds, out = [], pitch = (step, octave) => freqOf(key.scale, key.root, step, octave);
   list.slice(0, O.most).forEach((s, k) => {
     const notes = O.moments[s.kind];
     if (!notes) return;
@@ -88,7 +88,7 @@ function thump(kit, dest, inst, f, t, dur, share) {
   hiss(kit, out, "bandpass", K.punch.band, K.punch.q, t, K.punch.level, K.punch.tc, kit.noise.pink);
 }
 
-// ---- A door, a mouthful (MUSIC.md §6b): `foley`, noise and timing, no note of the world's key -----------------------------------
+// ---- A door, a mouthful (MUSIC.md §5): `foley`, noise and timing, no note of the world's key -----------------------------------
 // A material colours a door's sound with two numbers (a voice's shape for it, `as`): `bright` (× its frequencies) and `ring` (× how
 // long it rings).
 const pick = (v) => (Array.isArray(v) ? v[0] + Math.random() * (v[1] - v[0]) : v);

@@ -1,7 +1,6 @@
-// Even loudness (MUSIC.md §6c): the meter's arithmetic, the parts' keys, and the levels every part plays at. Each part (a world's
-// instrument at an octave, a room tone, a colour, a sound's instrument) has a level: its perceived loudness, measured once when it is
-// made (ui/sound/measure.js: the developer's tool for the shared parts and the shipped worlds, the world-making step for a world the
-// game's AI writes), as [full range, phone] in dB. The player turns a level into a gain with plain arithmetic and never measures
+// Even loudness (MUSIC.md, "Even loudness"): the meter's arithmetic, the parts' keys, and the levels every part plays at. Each part
+// (an instrument at the octave it plays, as the melody or as the accompaniment; a background; a sound's instrument) has a level: its
+// perceived loudness, measured once (ui/sound/measure.js, by the developer's tool, tools/music/levels.py), as [full range, phone] in dB. The player turns a level into a gain with plain arithmetic and never measures
 // anything. All of it is pure (it runs in Node: tests/loudness.test.js).
 //
 //   coeffs(type, f, q, gainDb, rate)   a biquad's coefficients (the Audio EQ Cookbook's): "highpass", "highshelf"
@@ -13,14 +12,14 @@
 //   weighSlices(x, rate, n)            → { full, phone } in dB: the buffer cut into n equal slices (a part played n times, or its n
 //                                      notes, one a slice), each weighed, their mean squares averaged (so noise's chance moves it little)
 //   combine(full, phone)               → the one loudness the gain is set from: their mean in dB, but never more than `most` dB
-//                                      under the full range (MUSIC.md §6c, why)
+//                                      under the full range (MUSIC.md §6)
 //   gainFor(loudness, target, limits)  → the linear gain that brings it to the target, kept within ± limits dB
 //   keyOf(what, numbers)               → a part's key: the meter's version, what it is, a hash of its numbers
 //   toDb(ms)                           mean square → dB
-//   createLevels(S, ...tables)         → { gain(part), level(key), has(key) }: the levels at play time, from tables of
-//                                      { key: [full, phone] } (the shared ones, content/levels.js; a world's, its music's `levels`)
+//   createLevels(S, table)             → { gain(part), level(key), loudness(key), has(key), targetOf(part) }: the levels at play
+//                                      time, from a table of { key: [full, phone] } (content/levels.js)
 
-export const VERSION = 1;                         // change it when the meter or the code that plays a part changes: all is measured again
+export const VERSION = 2;                         // change it when the meter or the code that plays a part changes: all is measured again
 
 // ---- The arithmetic -------------------------------------------------------------------------------------------------------------
 export const toDb = (ms) => 10 * Math.log10(ms + 1e-12);
@@ -77,7 +76,7 @@ export function weighSlices(x, rate, n = 1, C = CURVE) {
 // One number from the two: their mean in dB, so the gain set from it is wrong by the same amount on a phone and on full-range speakers
 // (headphones, a laptop with some bass), the least it can be on both: half their difference. But never more than `most` dB under the
 // full range: a part whose sound is mostly below what a phone can play (a low drone, a room's rumble) isn't chased on the phone, where
-// no gain would make it heard, at the cost of booming in headphones. (MUSIC.md §6c, measured on the seven worlds.)
+// no gain would make it heard, at the cost of booming in headphones.
 export const MOST = 4;
 export const combine = (full, phone, most = MOST) => full - Math.min((full - phone) / 2, most);
 
@@ -105,12 +104,12 @@ export const keyOf = (what, numbers) => `v${VERSION}:${what}:${hash(stable(numbe
 export const isLevel = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
 
 // ---- The levels at play time --------------------------------------------------------------------------------------------------
-// The tables are read in order, the first that has a key wins. A part's gain: its group's target (S.loudness.targets; a colour's,
-// its reference notes' loudness, clean) less its loudness, within ± limits; null for a part with no level (it plays as written).
-export function createLevels(S, ...tables) {
-  const level = (key) => { for (const t of tables) if (t && isLevel(t[key])) return t[key]; return null; };
+// A part's gain: its group's target (S.loudness.targets) less its loudness, within ± limits; null for a part with no level (it plays
+// as written).
+export function createLevels(S, table) {
+  const level = (key) => (table && isLevel(table[key]) ? table[key] : null);
   const loudness = (key) => { const l = level(key); return l ? combine(l[0], l[1]) : null; };
-  const targetOf = (part) => (part.group === "colours" ? loudness(part.ref) : S.loudness.targets[part.group] ?? null);
+  const targetOf = (part) => S.loudness.targets[part.group] ?? null;
   return {
     level, loudness, has: (key) => !!level(key), targetOf,
     gain(part) {

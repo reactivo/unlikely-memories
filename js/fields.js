@@ -6,19 +6,20 @@
 //   checkSet(state, set) → [{ piece, text, effect?, refuse? }]   "rules/dog-attacks", `uses "dog.angr", not declared (…)`
 // A finding marked `refuse` (an effect, an operator or a kind of echo only the engine writes: ENGINE_ONLY, ENGINE_ONLY_OPERATORS,
 // ENGINE_ECHOES) refuses the
-// set even where the others only warn. A finding marked `warn` (an unknown field inside music: MUSIC.md §2.4) only warns, even
+// set even where the others only warn. A finding marked `warn` (an unknown field inside music: BRIEF.md §7b) only warns, even
 // where the others refuse: nothing about music is ever refused.
 
-import { ANSWERED } from "./verbs.js?v=0.79.5";
-import { ACTIONS } from "./actions.js?v=0.79.5";
-import { PARTS, LINES } from "./opening.js?v=0.79.5";
-import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.79.5";
-import { DIRECTIONS, FACINGS } from "./space.js?v=0.79.5";
-import { isObject, isLine } from "./shapes.js?v=0.79.5";
-import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.79.5";
-import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.79.5";
-import { PART_IDS } from "./time.js?v=0.79.5";
-import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.79.5";
+import { ANSWERED } from "./verbs.js?v=0.80.0";
+import { ACTIONS } from "./actions.js?v=0.80.0";
+import { PARTS, LINES } from "./opening.js?v=0.80.0";
+import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.80.0";
+import { DIRECTIONS, FACINGS } from "./space.js?v=0.80.0";
+import { isObject, isLine } from "./shapes.js?v=0.80.0";
+import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.80.0";
+import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.80.0";
+import { PART_IDS } from "./time.js?v=0.80.0";
+import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.80.0";
+import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.80.0";
 
 // ---- The list ------------------------------------------------------------------------------------------------------
 // What each piece of a world may have. A thing may also answer a verb (a field named like the action: `take`, `talk`),
@@ -29,10 +30,8 @@ const OBJECT = ["at", "portable", "droppable", "container", "open", "locked", "n
   "unnoticed", "opens", "waitFor", "consumable", "heals", "starts", "stops", "from", "brought", "again", "already", "times", "daily", "if",
   "requires", "spends", "lacking", "remains", "dream", "places", "rounds", "arrives", "leaves", "material", ...ANSWERED];
 const PUZZLE = ["where", "needs", "solve", "gives", "reaches", "sets", "ending", "clues", "hints", "time"];
-// The world's music (`add music`) and a room's own (its `music` field): MUSIC.md §4, read by js/music.js. The world's may also carry
-// `levels`, its parts' measured loudness, written by the step that makes the world, never by the AI (MUSIC.md §6c; not in BRIEF).
-const MUSIC = ["mode", "tempo", "colour", "instruments", "tone", "lines", "melody"];
-const LEVELS = "levels";
+// The world's music (`add music`), each of its phrases and a room's own (its `music` field): js/melody.js's vocabulary (BRIEF.md §7b).
+const MUSIC = MELODY_FIELDS.music;
 
 export const FIELDS = {
   changeSet: ["because", "facts", "effects", "opening", "properties", "plan"],
@@ -56,13 +55,11 @@ export const FIELDS = {
   roundsEvery: ["seconds"],
   exit: ["to", "if", "closed", "in", "out", "requires", "spends", "lacking", "oneWay"],   // an exit that is not just a way: { to?, if?, closed?, in?, out?, requires?, spends?, lacking?, oneWay? } (a planned world writes no `to`: js/plan.js)
   picture: ["version", "draw", "cycles", "overlays", "loops", "shot", "facing"],   // `shot`: the drawing description (English, data only: BRIEF.md §7); `facing`: n, e, s or w (a room's only: js/space.js sideOf)
-  // Music (MUSIC.md §4): the world's, a room's, an instrument, a line, the theme and its chords. An unknown field inside music
-  // only warns (MUSIC.md §2.4), in a world and in what the AI proposes alike.
+  // Music (BRIEF.md §7b): the world's, a phrase of it, a room's. An unknown field inside music only warns, in a world and in what
+  // the AI proposes alike.
   music: MUSIC,
-  roomMusic: ["tone", "colour", "lines", "melody"],
-  instrument: ["kind", "ratio", "bright", "attack", "release"],
-  musicLine: ["play", "octave", "notes"],
-  melody: ["play", "octave", "notes", "words", "shape", "chords"],
+  phrase: MELODY_FIELDS.phrase,
+  roomMusic: MELODY_FIELDS.room,
   rule: ["id", "match", "if", "do", "when", "every", "at", "chance", "then", "once", "again"],
   every: ["seconds", "turns"],
   match: ["verb", "obj", "obj2", "dir", "topic", "text", "scenery", "absent", "question", "value", "blank"],
@@ -105,7 +102,7 @@ export const FIELDS = {
     "add change": ["add", "id", "effects"],
     "add puzzle": ["add", "id", ...PUZZLE],
     "add picture": ["add", "id", "picture", "alt"],
-    "add music": ["add", ...MUSIC, LEVELS],
+    "add music": ["add", ...MUSIC],
     "add word": ["add", "verb", "words", "object", "absent", "speech", "reply"],
     "add condition": ["add", "id", ...CONDITION_FIELDS],
     "remove object": ["remove", "id"],
@@ -293,19 +290,18 @@ export function checkSet(state, set) {
     for (const k of names ?? []) if (k in x) note(piece, `${label}: "${k}" ${why}; leave it out`, effect, false, true);
   };
 
-  // Music, the world's (`add music`) or a room's: unknown fields at every level only warn (MUSIC.md §2.4). What its values
-  // say is the reader's (js/music.js), which never refuses either: the checker lists its notes.
+  // Music, the world's (`add music`) or a room's: unknown fields at every level only warn. What its values say is the reader's
+  // (js/melody.js), which never refuses either: the checker lists its notes. Music written the old way (an `add music` with no
+  // `phrases`) is not played, the reader says so in one note, and neither it nor its rooms' parts are looked at here.
+  const oldMusic = effects.some(e => isObject(e) && e.add === "music" && !Array.isArray(e.phrases));
   const music = (piece, m, list, effect) => {
-    if (!isObject(m)) return;
+    if (!isObject(m) || oldMusic) return;
     const only = (x, names, label) => {
       if (!isObject(x)) return;
       for (const k of Object.keys(x)) if (!names.includes(k)) note(piece, `${label} has unknown field "${k}"${suggest(k, names)}`, effect, false, true);
     };
     only(m, list, "music");
-    for (const [name, i] of Object.entries(isObject(m.instruments) ? m.instruments : {})) only(i, FIELDS.instrument, `music: instrument ${name}`);
-    (Array.isArray(m.lines) ? m.lines : []).forEach((l, i) => only(l, FIELDS.musicLine, `music: line ${i + 1}`));
-    only(m.melody, FIELDS.melody, "music: melody");
-    if (isObject(m.melody)) only(m.melody.chords, FIELDS.musicLine, "music: melody chords");
+    (Array.isArray(m.phrases) ? m.phrases : []).forEach((p, i) => only(p, FIELDS.phrase, `music: phrase ${i + 1}`));
   };
 
   // A property used by a path ("dog.anger", "$obj.talk", "player.health"): the engine's own, or declared.
@@ -353,7 +349,7 @@ export function checkSet(state, set) {
       return note(piece, `an echo of kind "${e.kind}" is the engine's own: the game itself says what you gain and lose`, e, true);
     const named = { "add room": "rooms/", "add object": "objects/", "add rule": "rules/", "add change": "changes/", "add puzzle": "puzzles/", "add word": "words/", "add picture": "pictures/", "add condition": "conditions/" }[kind];
     if (named) piece = named + (kind === "add rule" ? e.rule?.id : kind === "add word" ? e.verb : e.id);
-    if (kind === "add music") { const { add, ...own } = e; return music("music", own, [...FIELDS.music, LEVELS], e); }   // the world's music: only warned
+    if (kind === "add music") { const { add, ...own } = e; return music("music", own, FIELDS.music, e); }   // the world's music: only warned
     if (["add room", "add object", "add puzzle"].includes(kind)) claim(piece, kind.slice(4), e);
     if (kind === "remove object" && typeof e.id === "string") taken.delete(e.id);
     if (kind === "add room" || kind === "add object") {

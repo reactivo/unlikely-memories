@@ -9,7 +9,7 @@
 //   dev.now()               play time now (ms), for the live clock
 //   dev.run(effects, opts)  one moment of these effects (js/debug.js, moment): told in the story (opts.note: a dim line first),
 //                           kept for UNDO and saved; opts.tell false: only what the world said on its own is told; opts.undo false
-//   dev.sound()             the music playing (ui/sound.js, debug): info(), theme(), ending(death), wake(), mute(part, on), muted(),
+//   dev.sound()             the music playing (ui/sound.js, debug): info(), ending(death), wake(), mute(part, on), muted(),
 //                           sound({ kind, material }) and the kinds and materials to try
 //   dev.crt()               the CRT look (ui/crt.js): { settings(), defaults(), ranges, set(values | null) }; the settings now in effect,
 //                           content/art.js's, the range of each, and set() puts these over the defaults (null: the defaults) and
@@ -22,13 +22,13 @@
 // sections are open, the CRT look's values (crt: null until one is changed). Closing it with × forgets all of that, the CRT look's
 // values too (art.js's come back); /debug opens it fresh.
 
-import * as debug from "../js/debug.js?v=0.79.5";
-import { parts, partAt, hhmm } from "../js/time.js?v=0.79.5";
-import { text } from "../js/narrator.js?v=0.79.5";
-import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts, fontById } from "../js/fonts.js?v=0.79.5";
-import { touch } from "./media.js?v=0.79.5";
-import { titleFonts } from "../js/title.js?v=0.79.5";
-import art from "../content/art.js?v=0.79.5";
+import * as debug from "../js/debug.js?v=0.80.0";
+import { parts, partAt, hhmm } from "../js/time.js?v=0.80.0";
+import { text } from "../js/narrator.js?v=0.80.0";
+import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts, fontById } from "../js/fonts.js?v=0.80.0";
+import { touch } from "./media.js?v=0.80.0";
+import { titleFonts } from "../js/title.js?v=0.80.0";
+import art from "../content/art.js?v=0.80.0";
 
 const KEY = "parser-debug";   // what this device remembers (js/main.js reads it too, to open the panel again on a reload)
 // font, logRem, logLine, letter, buttonRem, sRem, mRem, lRem: the Typography section's (null: the font's own value; the sizes in rem at
@@ -109,7 +109,7 @@ function sync(a, b) {
 
 // Build the panel (hidden) and add it to the page. Returns open(), update(), showsRules() and wholeMap().
 export function mount(dev) {
-  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.79.5", import.meta.url).href });
+  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.80.0", import.meta.url).href });
   document.head.append(css);
   const html = document.documentElement;
   let v = null;                                    // what it remembers while open (null: closed)
@@ -254,13 +254,13 @@ export function mount(dev) {
       row("Reaction", ...["hurt", "heal"].map(k => play(k, () => debug.reaction(k), null, "reaction:" + k, undefined, st, quiet)))
     ];
   }
-  // The music: what the world's music is here (js/debug.js, music), what plays now (the player: dev.sound()), night or day, unwell
-  // and the filters as the music has them (the wobble, the echo; tried with the Events and Picture sections), the
-  // theme now, the reactions tried (the ending, the death ending, waking: the player's alone, the story goes on; the music comes
-  // back with the next move), the lines, the room tone or the theme muted (the player's, not the game's: never saved), and what
-  // the reader skipped or changed. And the sounds (docs/sound/PLAN.md), each kind and each material tried on the player alone, in
-  // this world's key (a world with no music too): a material is picked up, and is the one the kinds that have one are played with.
-  // And the levels (MUSIC.md §6c): how many the world has of its own and how many are shared, any part with none, and the limiter.
+  // The music: what the world's music is (js/debug.js, music: the melody, this room's shape and background), what plays now (the
+  // player: dev.sound(): the round, its visit and its manner, the room as heard), night or day, unwell and the filters as the music
+  // has them (the wobble, the echo; tried with the Events and Picture sections), the reactions tried (the ending, the death ending,
+  // waking: the player's alone, the story goes on; the music comes back with the next move), the melody, the accompaniment or the
+  // background muted (the player's, not the game's: never saved), and what the reader said. And the sounds, each kind and each
+  // material tried on the player alone, in this world's key (a world with no music too). And the levels (content/levels.js): how
+  // many are shared, any part with none, and the limiter.
   let tried = "wood";
   function music(st) {
     const m = debug.music(st), snd = dev.sound(), info = snd.info(), muted = snd.muted();
@@ -271,29 +271,26 @@ export function mount(dev) {
     const dl = el("dl", "facts");
     const fact = (k, val, cls = "") => dl.append(el("dt", "", k), el("dd", cls, String(val)));
     for (const [label, cls, text] of MUSIC_FACTS) fact(label, text(info, st), cls);   // (the 500 ms timer below brings these up to date)
-    fact("mode", m.mode + " in " + m.key + ", tempo " + m.tempo);
-    fact("colour", m.colour.replace("_", " "));
-    fact("room", st.player.at + ": " + m.tone + ", " + (m.own ? m.lines + " own line" + (m.lines === 1 ? "" : "s") : "the world's lines"));
-    fact("theme here", m.theme);
+    fact("melody", `${m.scale} in ${m.key}, ${m.instrument.replace("_", " ")}, tempo ${m.tempo}, ${m.count}, ${m.phrases} phrases (${m.beats} beats)`);
+    fact("room here", st.player.at + ": " + m.shape.replace("_", " ") + ", " + m.background);
     const notes = el("div", "notes");
     for (const n of m.notes) notes.append(el("p", "note", n));
     if (!m.notes.length) notes.append(el("p", "note", "Read as written: no notes."));
     return [dl,
-      row("Theme", button("play now", () => { snd.theme(); draw(); }, undefined, "music:theme", !info?.playing || !!info.ending)),
       row("Try", ...[["ending", () => snd.ending(false)], ["death ending", () => snd.ending(true)], ["wake", () => snd.wake()]]
         .map(([label, go]) => button(label, () => { go(); draw(); }, undefined, "music:" + label, !info?.playing || !!info.ending))),
-      row("Mute", ...["lines", "tone", "theme"].map(p => button(p, () => { snd.mute(p, !snd.muted()[p]); draw(); }, muted[p], "mute:" + p))),
+      row("Mute", ...["melody", "accompaniment", "background"].map(p => button(p, () => { snd.mute(p, !snd.muted()[p]); draw(); }, muted[p], "mute:" + p))),
       ...sounds,
       notes];
   }
   // Night, as the player has it (the world's clock: ui/sound.js).
-  const nightText = (info) => (!info?.playing ? "–" : info.night ? "on: the lines thinned, the theme lower" : "off");
+  const nightText = (info) => (!info?.playing ? "–" : info.night ? "on: the accompaniment sparest, the melody lower" : "off");
   // Unwell (health: ui/sound.js), and the picture's filters as the music has them (the wobble, the echo), as the player has them.
   // (With the pitch as it is now: how flat, how wide the wobble, mid-glide too.)
   function unwellText(info) {
     if (!info?.playing) return "–";
     const c = Math.round(-info.tuning.flat), flat = c ? c + " cents flat" : "";
-    return info.unwell ? info.unwell + ": the lines thinned, " + (flat || "in tune") + (info.unwell > 1 ? ", the theme slower and lower" : "")
+    return info.unwell ? info.unwell + ": the accompaniment sparest, " + (flat || "in tune") + (info.unwell > 1 ? ", slower and lower" : "")
       : "off" + (flat ? " (" + flat + ", gliding back)" : "");
   }
   function filtersText(info) {
@@ -301,36 +298,38 @@ export function mount(dev) {
     const w = Math.round(info.tuning.wobble);
     return "wobble " + (info.wobble ? "on" : "off") + (w ? " (±" + w + " cents)" : "") + " · echo " + (info.echo ? "on" : "off");
   }
-  // The theme last played, as the player played it (its label says how: a variant, lower at night, slower and lower unwell, echoed).
-  const themeText = (info) => (!info?.theme ? "–" : info.theme.label + " (" + info.theme.part + "), " + Math.round(info.theme.end - (info.theme.notes[0]?.t ?? info.theme.end)) + " s");
-  // The levels every part plays at (measured when they were made, never while playing: MUSIC.md §6c): the world's own and the shared
-  // ones, any of its parts with none (there should be none: each plays as written); and the most the limiter has pulled down (it
-  // should barely act).
+  // The room as the player hears it now: its shape and its background.
+  const roomText = (info) => (!info?.room ? "–" : info.room.shape.replace("_", " ") + " · " + info.room.background);
+  // The levels every part plays at (content/levels.js, measured once, never while playing): how many, any of this world's parts with
+  // none (there should be none: each plays as written); and the most the limiter has pulled down (it should barely act).
   function loudnessText(info) {
     if (!info?.levels) return "–";
     const L = info.levels, lim = Math.round(-(info.limiter?.deepest ?? 0) * 10) / 10;
-    return `levels: ${L.own} of this world's, ${L.shared} shared` + (L.missing.length ? `; ${L.missing.length} with none (as written)` : "; none missing") +
+    return `levels: ${L.shared} shared` + (L.missing.length ? `; ${L.missing.length} with none (as written)` : "; none missing") +
       `; limiter ${lim ? "−" + lim + " dB at most" : "untouched"}`;
   }
-  // The gains of the music, room tone and sounds buses, as the sound panel's sliders set them (1 at 100: ui/soundpanel.js).
+  // The gains of the music, background and sounds buses, as the sound panel's sliders set them (1 at 100: ui/soundpanel.js).
   const busesText = (info) => (!info?.buses ? "–" : `music ${info.buses.music.toFixed(3)} · room ${info.buses.tone.toFixed(3)} · sounds ${info.buses.sounds.toFixed(3)}`);
   // The sounds the player was last told to play (a moment's, or tried here), and how long ago.
   const soundsText = (info) => (!info?.sounds ? "–" : info.sounds.kinds.join(", ") + ", " + Math.max(0, Math.round(info.now - info.sounds.at)) + " s ago");
-  // What plays now, in a few words: off, silent after the end, resting, the theme's part playing, or when its next turn comes;
-  // an ending under way.
+  // A round's visit and manner, in words.
+  const VISITS = { alone: (w) => `phrase ${w[0] + 1} alone`, pair: (w) => `phrases ${w[0] + 1} and ${w[1] + 1}`, whole: () => "the whole melody" };
+  const MANNERS = { held: "held chords", broken: "broken chords", low: "one low note", bass: "bass and chord" };
+  const roundWords = (r) => `round ${r.turn + 1}: ${r.visit ? VISITS[r.visit.kind](r.visit.which) : "no visit"}, ${r.manner ? MANNERS[r.manner] : "no accompaniment"}` +
+    (r.slow > 1 ? ", slower" : "") + (r.down ? ", lower" : "") + (r.echo ? ", echoed" : "");
+  // What plays now, in a few words: off, silent after the end, resting, the round playing (its visit and manner), or an ending under way.
   function nowPlaying(info, st) {
     if (!info) return "off (muted)";
     if (!info.playing) return st?.ended ? "silent: the story has ended" : "off (muted)";
-    const e = info.ending, th = info.theme, when = (t) => Math.max(0, Math.round(t - info.now)) + " s";
-    const part = e ? (e.death ? "the death ending: " : "the ending: ") + (!e.theme ? "the lines fading, then silence"
-        : info.now < e.at ? "the lines fading, the theme in " + when(e.at) : "the theme (whole) playing, then silence")
-      : th && info.now < th.end ? "the theme (" + th.part + ") playing" : "the theme (" + info.nextPart + ") in " + when(info.themeNext);
-    return (info.state !== "running" ? info.state + " · " : "") + (info.hushed ? "hushed (asleep) · " : "") + (info.resting ? "resting: only the room tone · " : "") + part;
+    const e = info.ending, r = info.round, when = (t) => Math.max(0, Math.round(t - info.now)) + " s";
+    const part = e ? (e.death ? "the death ending: " : "the ending: ") + (info.now < e.at ? "the accompaniment fading, the melody in " + when(e.at) : "the whole melody playing, then silence")
+      : r ? roundWords(r) : "the first round in " + when(info.next);
+    return (info.state !== "running" ? info.state + " · " : "") + (info.hushed ? "hushed (asleep) · " : "") + (info.resting ? "resting: only the background · " : "") + part;
   }
   // The facts about what the player is doing, as [label, the class of its value, the text from (info, st)]: drawn by music() and
   // kept up to date by the timer, from this one list.
-  const MUSIC_FACTS = [["playing", "music-now", nowPlaying], ["night", "music-night", nightText], ["unwell", "music-unwell", unwellText],
-    ["filters", "music-filters", filtersText], ["last theme", "music-theme", themeText], ["last sounds", "music-sounds", soundsText],
+  const MUSIC_FACTS = [["playing", "music-now", nowPlaying], ["room", "music-room", roomText], ["night", "music-night", nightText], ["unwell", "music-unwell", unwellText],
+    ["filters", "music-filters", filtersText], ["last sounds", "music-sounds", soundsText],
     ["loudness", "music-loudness", loudnessText], ["buses", "music-buses", busesText]];
   function events(st) {
     const n = [1, 2, 3, 4, 5], h = st.player.health, list = debug.conditions(st);
