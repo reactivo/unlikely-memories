@@ -9,7 +9,7 @@
    and line heights under :root[data-font="<id>"]. The old computers' fonts in fonts/ are not declared. The buttons' symbols are icons, not text (img/icons/, .icon in utilities.css). */
 @font-face {
   font-family: "Glossapix";
-  src: url("../fonts/Glossapix.woff?v=0.83.4") format("woff");   /* the game's font since 29 Nov 2026 (Diego); m5x7 before it, now css/fonts/m5x7.css */
+  src: url("../fonts/Glossapix.woff?v=0.83.5") format("woff");   /* the game's font since 29 Nov 2026 (Diego); m5x7 before it, now css/fonts/m5x7.css */
 }
 
 @layer typography {
@@ -135,8 +135,10 @@
     line-height: var(--line-xxs);
   }
 
-  /* A <COMMAND> in the story or in the prompt's hint: capitals, at the size of the text around it. */
+  /* A <COMMAND> in the story: capitals, a step smaller than the story (--text-command, tokens.css), so they read like small
+     capitals rather than shouting; a story font in css/fonts/ sets its own (1em: the text's size). */
   .text-command {
+    font-size: var(--text-command);
     text-transform: uppercase;
   }
 

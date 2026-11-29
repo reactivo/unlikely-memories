@@ -8,7 +8,7 @@
    Two blocks, not in a layer (they win over every layer); the story's (:root:root, higher) wins over the interface's when both
    are set. Sizes in rem, times --scale (css/layout.css). */
 
-@font-face { font-family: "Pixeloid Sans"; src: url("../../fonts/PixeloidSans.woff?v=0.83.4") format("woff"); }
+@font-face { font-family: "Pixeloid Sans"; src: url("../../fonts/PixeloidSans.woff?v=0.83.5") format("woff"); }
 
 /* The interface: everything but the story. */
 :root[data-font="pixeloid"] {
@@ -24,6 +24,7 @@
 
 /* The story (.text-log, .text-echo) and the marks in it. */
 :root:root[data-font-log="pixeloid"] {
+  --text-command: 1em;   /* the story\'s <ACTIONS> at its own size (only Glossapix, built in, has a smaller step) */
   --font-log: "Pixeloid Sans", ui-monospace, monospace;
   --log-text: calc(1.125rem * var(--scale));   /* 18px */
   --log-line: 1.3333;

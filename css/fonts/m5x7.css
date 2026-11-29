@@ -4,7 +4,7 @@
    (docs/fonts/FONTS.md). The grid: 16 font pixels to the em, capitals 7. Its old values, as they were: smaller on phones,
    bigger in the strip layout. Two blocks, not in a layer; the story's (:root:root) wins over the interface's. */
 
-@font-face { font-family: "m5x7"; src: url("../../fonts/m5x7-patched.ttf?v=0.83.4") format("truetype"); }
+@font-face { font-family: "m5x7"; src: url("../../fonts/m5x7-patched.ttf?v=0.83.5") format("truetype"); }
 
 /* The interface: everything but the story. */
 :root[data-font="m5x7"] {
@@ -20,6 +20,7 @@
 
 /* The story (.text-log, .text-echo) and the marks in it. */
 :root:root[data-font-log="m5x7"] {
+  --text-command: 1em;   /* the story\'s <ACTIONS> at its own size (only Glossapix, built in, has a smaller step) */
   --font-log: "m5x7", ui-monospace, monospace;
   --log-text: calc(1.75rem * var(--scale));    /* 28px */
   --log-line: 0.85;
@@ -37,6 +38,7 @@
     --text-button: var(--text-s);
   }
   :root:root[data-font-log="m5x7"] {
+  --text-command: 1em;   /* the story\'s <ACTIONS> at its own size (only Glossapix, built in, has a smaller step) */
     --log-text: calc(1.875rem * var(--scale)); /* 30px */
   }
 }

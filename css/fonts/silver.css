@@ -9,7 +9,7 @@
    pixels, accented capitals 12, descenders 2. Sharp at multiples of 19px. At 28.5px a font pixel is 1.5 CSS pixels
    (3 device pixels on a 2× screen) and the capitals are 13.5px, about m5x7's in the strip layout (14px at 32px). */
 
-@font-face { font-family: "Silver"; src: url("../../fonts/Silver-Latin.woff?v=0.83.4") format("woff"); }
+@font-face { font-family: "Silver"; src: url("../../fonts/Silver-Latin.woff?v=0.83.5") format("woff"); }
 
 :root[data-font="silver"] {
   --font-game: "Silver", ui-monospace, monospace;
@@ -25,6 +25,7 @@
 
 /* The story (.text-log, .text-echo) and the marks in it: chosen apart (data-font-log); :root:root wins over the interface. */
 :root:root[data-font-log="silver"] {
+  --text-command: 1em;   /* the story\'s <ACTIONS> at its own size (only Glossapix, built in, has a smaller step) */
   --font-log: "Silver", ui-monospace, monospace;
 
   /* The story: 28.5px, 16 font pixels a line, 16/19 (24px): accented capitals (12) and descenders (2) with 2 to spare. */

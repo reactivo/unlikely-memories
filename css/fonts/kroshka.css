@@ -8,7 +8,7 @@
    Two blocks, not in a layer (they win over every layer); the story's (:root:root, higher) wins over the interface's when both
    are set. Sizes in rem, times --scale (css/layout.css). */
 
-@font-face { font-family: "Kroshka"; src: url("../../fonts/Kroshka.woff?v=0.83.4") format("woff"); }
+@font-face { font-family: "Kroshka"; src: url("../../fonts/Kroshka.woff?v=0.83.5") format("woff"); }
 
 /* The interface: everything but the story. */
 :root[data-font="kroshka"] {
@@ -24,6 +24,7 @@
 
 /* The story (.text-log, .text-echo) and the marks in it. */
 :root:root[data-font-log="kroshka"] {
+  --text-command: 1em;   /* the story\'s <ACTIONS> at its own size (only Glossapix, built in, has a smaller step) */
   --font-log: "Kroshka", ui-monospace, monospace;
   --log-text: calc(1.5rem * var(--scale));   /* 24px */
   --log-line: 1.0833;

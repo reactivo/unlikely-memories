@@ -12,8 +12,8 @@
    font pixel is 2 CSS pixels, capitals 18px); on a 2× screen at multiples of 6px too. Starting values, to tune live in the debug
    panel's Typography section. */
 
-@font-face { font-family: "Dosage Humanist"; src: url("../../fonts/Dosage-Humanist.woff2?v=0.83.4") format("woff2"); }
-@font-face { font-family: "Dosage Mono"; src: url("../../fonts/Dosage-Mono.woff2?v=0.83.4") format("woff2"); }
+@font-face { font-family: "Dosage Humanist"; src: url("../../fonts/Dosage-Humanist.woff2?v=0.83.5") format("woff2"); }
+@font-face { font-family: "Dosage Mono"; src: url("../../fonts/Dosage-Mono.woff2?v=0.83.5") format("woff2"); }
 
 :root[data-font="dosage"] {
   --font-game: "Dosage Humanist", ui-monospace, monospace;
@@ -31,6 +31,7 @@
 
 /* The story (.text-log, .text-echo) and the marks in it: chosen apart (data-font-log); :root:root wins over the interface. */
 :root:root[data-font-log="dosage"] {
+  --text-command: 1em;   /* the story\'s <ACTIONS> at its own size (only Glossapix, built in, has a smaller step) */
   --font-log: "Dosage Humanist", ui-monospace, monospace;
 
   /* The story: 24px, the font's own box as the line (15 font pixels: accented capitals clear the line above). */
