@@ -8,12 +8,11 @@
    Two blocks, not in a layer (they win over every layer); the story's (:root:root, higher) wins over the interface's when both
    are set. Sizes in rem, times --scale (css/layout.css). */
 
-@font-face { font-family: "Pixel Poliglota"; src: url("../../fonts/PixelPoliglota-Free.woff?v=0.83.0") format("woff"); }
+@font-face { font-family: "Pixel Poliglota"; src: url("../../fonts/PixelPoliglota-Free.woff?v=0.83.1") format("woff"); }
 
 /* The interface: everything but the story. */
 :root[data-font="pixel-poliglota"] {
   --font-game: "Pixel Poliglota", ui-monospace, monospace;
-  --font-smoothing: none;
   --letter-spacing: 0;
   --text-xs: calc(1.40625rem * var(--scale));   /* 22.5px */
   --text-s:  calc(1.40625rem * var(--scale));   /* 22.5px */
