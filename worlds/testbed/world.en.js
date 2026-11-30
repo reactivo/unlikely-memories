@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.86.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.86.0";
-import sprites from "./sprites.js?v=0.86.0";
-import plan from "./plan.js?v=0.86.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.86.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.86.1";
+import sprites from "./sprites.js?v=0.86.1";
+import plan from "./plan.js?v=0.86.1";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -571,10 +571,10 @@ const objects = {
   chip_1: { at: null, portable: true, material: "stone", name: "Chip", note: "The last one.",
     words: { nouns: ["chip", "counter"], adj: ["last", "red"] }, ...item("coin"),
     lies: "A red chip lies where it was put down.", examine: "A red gaming chip, marked with a P." },
-  green: { at: "tb-bar", portable: true, material: "glass", name: "Green draught", note: "A tall green glass.",
+  green: { at: "tb-bar", portable: true, material: "glass", name: "Draught in a glass", note: "A tall green glass.",
     consumable: true, starts: "poisoned", drink: "It tastes of pennies, and then of nothing at all.",
     words: { nouns: ["draught", "glass"], adj: ["green", "tall"] }, ...item("green"),
-    here: "A green {draught|green} stands on the counter.",
+    here: "A {draught in a glass|green}, tall and green, stands on the counter.",
     examine: "A tall glass of green liquid. A card says: Poison, for testing." },
   stove: { at: "tb-bar", name: "Stove", note: "Glowing, and warm.",
     words: { nouns: ["stove"], adj: ["red"] },

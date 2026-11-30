@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.86.0";
-import { grammarOf } from "./words.js?v=0.86.0";
-import { parse } from "./parser.js?v=0.86.0";
-import { answers } from "./engine.js?v=0.86.0";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.86.0";
-import { ACTIONS } from "./actions.js?v=0.86.0";
-import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.86.0";
-import { receives } from "./use.js?v=0.86.0";
-import { spellings, called } from "./names.js?v=0.86.0";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.86.0";
-import { openness } from "./picture.js?v=0.86.0";
-import { LISTEN } from "./opening.js?v=0.86.0";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.86.0";
+import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.86.1";
+import { grammarOf } from "./words.js?v=0.86.1";
+import { parse } from "./parser.js?v=0.86.1";
+import { answers } from "./engine.js?v=0.86.1";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.86.1";
+import { ACTIONS } from "./actions.js?v=0.86.1";
+import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.86.1";
+import { receives } from "./use.js?v=0.86.1";
+import { spellings, called } from "./names.js?v=0.86.1";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.86.1";
+import { openness } from "./picture.js?v=0.86.1";
+import { LISTEN } from "./opening.js?v=0.86.1";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.86.1";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -157,15 +157,29 @@ function contracted(t, command) {
     c.replace(new RegExp(`(^|\\s)${prep} ${article}(?=\\s)`, "g"), `$1${short}`), command);
 }
 
+// A reading of a one-thing command as that one action and nothing more: no second thing, and none of what the parser adds with one
+// (`prep`, `obj2`), no topic, no words, no scenery. A name the parser splits ("Take parrot in a cage": a taking of the parrot from
+// itself) is not read back by it.
+const alone = (a) => a.prep == null && a.obj2 == null && a.topic == null && a.text == null && a.scenery == null;
+
 // A command for a thing, worded by the pack: `phrase` (the pack's, a function of the noun) with the thing named as its name writes it
-// (js/names.js), the first spelling the parser reads as the thing and the kind of action `reads` expects. Null when none does.
+// (js/names.js), the first spelling the parser reads as that one action on the thing (alone), of the kind `reads` expects. Null when none does.
 function wording(state, t, id, phrase, reads, memo) {
   const said = (n) => contracted(t, phrase(n));
   const x = called(state.world.objects[id], nameOf(id, state, t), (n) => {
     const r = look(memo, state, t, said(n)).r, a = r.actions?.length === 1 && r.actions[0];
-    return !!a && reads(a);
+    return !!a && alone(a) && reads(a);
   }, t.titled, { lowerNumbers: t.lowerNumbers });
   return x === null ? null : said(x);
+}
+
+// What a click on a thing types (js/turn.js, examineObject): the pack's examine verb and the name the click showed ("Examine tin"), when that
+// reads as examining that one thing (alone); else the name as a command writes it (wording: "Examine parrot", for "parrot in a cage").
+export function examineCommand(state, t, id, label) {
+  const verb = t.words.verbs.examine[0], typed = verb.charAt(0).toUpperCase() + verb.slice(1) + " " + label;
+  const a = parse(typed, state, t).actions;
+  if (!(a?.length === 1 && a[0].verb === "examine" && a[0].obj === id && !alone(a[0]))) return typed;
+  return (t.basic?.examine && wording(state, t, id, t.basic.examine, (x) => x.verb === "examine" && x.obj === id, new Map())) || typed;
 }
 
 // The phrase for any verb: the pack's own (basic.listen, "Listen to X"), else the verb's first word with what it takes before its

@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.86.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.86.0";
-import sprites from "./sprites.js?v=0.86.0";
-import plan from "./plan.js?v=0.86.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.86.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.86.1";
+import sprites from "./sprites.js?v=0.86.1";
+import plan from "./plan.js?v=0.86.1";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -566,10 +566,10 @@ const objects = {
   chip_1: { at: null, portable: true, material: "stone", name: "Ficha", note: "La última.",
     words: { nouns: ["ficha"], adj: ["ultima", "última", "roja"], g: "f" }, ...item("coin"),
     lies: "Una ficha roja yace donde la dejaron.", examine: "Una ficha de juego roja, marcada con una P." },
-  green: { at: "tb-bar", portable: true, material: "glass", name: "Brebaje verde", note: "Un vaso alto y verde.",
+  green: { at: "tb-bar", portable: true, material: "glass", name: "Brebaje en un vaso", note: "Un vaso alto y verde.",
     consumable: true, starts: "poisoned", drink: "Sabe a monedas, y luego a nada en absoluto.",
     words: { nouns: ["brebaje", "vaso"], adj: ["verde", "alto"], g: "m" }, ...item("green"),
-    here: "Un {brebaje|green} verde está sobre la barra.",
+    here: "Un {brebaje en un vaso|green}, alto y verde, está sobre la barra.",
     examine: "Un vaso alto de líquido verde. Una tarjeta dice: Veneno, para pruebas." },
   stove: { at: "tb-bar", name: "Estufa", note: "Brillante, y caliente.",
     words: { nouns: ["estufa"], adj: ["roja"], g: "f" },

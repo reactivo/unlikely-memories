@@ -3,15 +3,15 @@
 // builds no text: the engine and the narrator do; the screen is ui/'s, told here what to show. What it shares lives in js/current.js;
 // a session command (undo, save…) goes to js/session.js.
 
-import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.86.0";
-import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.86.0";
-import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.86.0";
-import { parse, retype } from "./parser.js?v=0.86.0";
-import { inScope } from "./place.js?v=0.86.0";
-import { describe, text, listName, joined } from "./narrator.js?v=0.86.0";
-import { suggestion, topicsLine, story, offers } from "./view.js?v=0.86.0";
-import { walk, tripWords } from "./map.js?v=0.86.0";
-import * as soundpanel from "../ui/soundpanel.js?v=0.86.0";
+import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.86.1";
+import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.86.1";
+import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.86.1";
+import { parse, retype } from "./parser.js?v=0.86.1";
+import { inScope } from "./place.js?v=0.86.1";
+import { describe, text, listName, joined } from "./narrator.js?v=0.86.1";
+import { suggestion, topicsLine, story, offers, examineCommand } from "./view.js?v=0.86.1";
+import { walk, tripWords } from "./map.js?v=0.86.1";
+import * as soundpanel from "../ui/soundpanel.js?v=0.86.1";
 
 const QUIET_RETRY = 500;      // ms to wait before trying again when the world can't act yet (you're typing…)
 
@@ -103,8 +103,8 @@ export function sentenceCase(text) {
 // A clicked object (in the story, or an item in the inventory): examine it, as if typed ("Examine tin"), then
 // suggest what else you could do with it (if it's still within reach, and nothing else is waiting for an answer).
 export function examineObject(id, label, fromInventory = false) {
-  const pack = packOf(state), verb = pack.words.verbs.examine[0];
-  runCommand(verb.charAt(0).toUpperCase() + verb.slice(1) + " " + label);
+  const pack = packOf(state);
+  runCommand(examineCommand(state, pack, id, label));   // (a name the parser would split is worded as a command writes it: js/view.js)
   if (restarting || state.ended || state.pending.question || !inScope(state, id)) return;
   suggest(suggestion(state, pack, id, fromInventory, true));
 }
