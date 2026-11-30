@@ -14,13 +14,13 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.87.0";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.87.0";
-import { inScope, person } from "./place.js?v=0.87.0";
-import { receives } from "./use.js?v=0.87.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.87.0";
-import { distance } from "./fields.js?v=0.87.0";
-import { PRACTICE, VERB } from "./practice.js?v=0.87.0";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.87.1";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.87.1";
+import { inScope, person } from "./place.js?v=0.87.1";
+import { receives } from "./use.js?v=0.87.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.87.1";
+import { distance } from "./fields.js?v=0.87.1";
+import { PRACTICE, VERB } from "./practice.js?v=0.87.1";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -735,6 +735,10 @@ function readCommand(tokens, state, W, recent) {
   // "drop A in B", *deja A en B*: putting it there, not dropping it here. Not with the words that say "to" a person or thing (the pack's
   // `speechTo`: *tira X a Y*, "drop A to B"), which are not a place.
   if (verb === "drop" && obj2 && !W.speechTo.has(prep)) verb = "put";
+  // The key named first ("unlock key with door", a world's "swipe keycard on door", *abre la llave con la puerta*): an unlocking or an
+  // opening that names two things, the first the key of the second, a locked thing here, is read the right way round (the lock, then the key).
+  if ((verb === "unlock" || verb === "open") && objs.length === 1 && obj2 && state.world.objects[obj2]?.locked === true && state.world.objects[obj2].lock?.key === objs[0])
+    [objs[0], obj2] = [obj2, objs[0]];
   const extra = { ...(topic ? { prep, topic } : {}), ...(absent.length ? { absent } : {}), ...(verb === "ask" && W.askFor.has(prep) ? { askFor: true } : {}) };
   return { actions: objs.map(obj => (obj2 ? { verb, obj, prep, obj2, ...extra } : { verb, obj, ...extra })) };
 }

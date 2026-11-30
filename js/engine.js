@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.87.0";
-import standardVerbs from "./verbs.js?v=0.87.0";
-import { DIRECTIONS, BACK } from "./space.js?v=0.87.0";
-import { compilePlan, roomBeside } from "./plan.js?v=0.87.0";
-import { clean, isLine } from "./shapes.js?v=0.87.0";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.87.0";
-import { readPicture, editPicture } from "./picture.js?v=0.87.0";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.87.0";
-import * as opening from "./opening.js?v=0.87.0";
-import { PRACTICE } from "./practice.js?v=0.87.0";
-import { translate as translateUse } from "./use.js?v=0.87.0";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.87.0";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.87.0";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.87.0";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.87.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.87.0";
-import { makeSleeping } from "./sleeping.js?v=0.87.0";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.87.0";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.87.0";
-import { answerLine } from "./speech.js?v=0.87.0";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.87.0";
-import { hintSteps, hintRun } from "./walkthrough.js?v=0.87.0";
+import { random, between } from "./random.js?v=0.87.1";
+import standardVerbs from "./verbs.js?v=0.87.1";
+import { DIRECTIONS, BACK } from "./space.js?v=0.87.1";
+import { compilePlan, roomBeside } from "./plan.js?v=0.87.1";
+import { clean, isLine } from "./shapes.js?v=0.87.1";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.87.1";
+import { readPicture, editPicture } from "./picture.js?v=0.87.1";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.87.1";
+import * as opening from "./opening.js?v=0.87.1";
+import { PRACTICE } from "./practice.js?v=0.87.1";
+import { translate as translateUse } from "./use.js?v=0.87.1";
+import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.87.1";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.87.1";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.87.1";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.87.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.87.1";
+import { makeSleeping } from "./sleeping.js?v=0.87.1";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.87.1";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.87.1";
+import { answerLine } from "./speech.js?v=0.87.1";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.87.1";
+import { hintSteps, hintRun } from "./walkthrough.js?v=0.87.1";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -1040,7 +1040,9 @@ const EFFECTS = {
     const id = fill(g, e.unlock, action), o = g.world.objects[id];   // line, then its named change); without, its `says`
     if (!o) return refuse("no such object: " + id);
     const lock = o.lock || {};
-    if (lock.key && g.world.objects[lock.key] && placeOf(g, lock.key) === "player" && !shut(g, lock.key)) {   // the key, anywhere on you (not shut away in a closed bag)
+    // a thing named to open it with that is not its key ("unlock door with coin") is a wrong key: the lock says no, even with the key on you
+    const wrong = action.obj === id && action.obj2 && action.obj2 !== lock.key && g.world.objects[action.obj2];
+    if (!wrong && lock.key && g.world.objects[lock.key] && placeOf(g, lock.key) === "player" && !shut(g, lock.key)) {   // the key, anywhere on you (not shut away in a closed bag)
       o.locked = false; o.open = true;
       mirror(g, id, "locked"); mirror(g, id, "open");                   // (the door on the other side, if it has one, unlocks with it)
       done({ unlock: id });

@@ -313,6 +313,7 @@ export default {
   cantOpen: "Eso no es algo que se pueda abrir.", cantClose: "Eso no es algo que se pueda cerrar.",   // sin tapa: abierto siempre (`open: "always"`)
   alreadyOpen: (n, w) => `${El(n[0], w[0])} ya ${num(w[0], "está", "están")} abiert${ending(w[0])}.`,
   alreadyClosed: (n, w) => `${El(n[0], w[0])} ya ${num(w[0], "está", "están")} cerrad${ending(w[0])}.`,
+  alreadyUnlocked: (n, w) => `${El(n[0], w[0])} ya no ${num(w[0], "está", "están")} cerrad${ending(w[0])} con llave.`,
   invEmpty: "No llevas nada.", invList: (list) => "Llevas: " + list + ".",
 
   // Lo que dicen las mecánicas de la apertura (js/opening.js): el mundo escribe el resto con su propia voz.

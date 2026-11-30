@@ -4,7 +4,7 @@
 // A few actions are handled here in full (look, take…); every other action (js/actions.js) answers with its
 // standard reply from the pack (replies.<action>, varied).
 
-import { ACTIONS, BUILT_IN } from "./actions.js?v=0.87.0";
+import { ACTIONS, BUILT_IN } from "./actions.js?v=0.87.1";
 
 const reachable = { "$obj.place": { in: ["$here", "player"] } };   // in the room or carried (or inside those)
 const reachable2 = { "$obj2.place": { in: ["$here", "player"] } };  // the same for the action's second object
@@ -33,6 +33,9 @@ const rules = [
   // Locks: a locked thing opens with its key (`lock: { key, says, opens, then }`), or says why not. A locked thing you could
   // get into stays shut to you, and so does a closed container: the lock and the lid come before getting in.
   { id: "std_unlock", match: { verb: ["unlock", "open"] }, if: [{ "$obj.locked": true }], do: [{ unlock: "$obj" }] },
+  // A lock already opened (a `lock` with a `key`, `locked` now false; nothing else): UNLOCK or OPEN (with its key or not) says it is open; UNLOCK on one closed again, that it is unlocked.
+  { id: "std_unlock_open", match: { verb: ["unlock", "open"] }, if: [{ "$obj.locked": false }, { "$obj.lock.key": { "!=": null } }, { "$obj.open": true }], do: [{ say: "@alreadyOpen", things: ["$obj"] }] },
+  { id: "std_unlock_already", match: { verb: "unlock" }, if: [{ "$obj.locked": false }, { "$obj.lock.key": { "!=": null } }], do: [{ say: "@alreadyUnlocked", things: ["$obj"] }] },
   { id: "std_locked", match: { verb: ["enter", "push", "pull"] }, if: [{ "$obj.locked": true }, { "$obj.lock.says": { "!=": null } }],
     do: [{ rattle: "$obj" }, { say: "$obj.lock.says" }] },
   { id: "std_locked_plain", match: { verb: ["enter", "push", "pull"] }, if: [{ "$obj.locked": true }], do: [{ rattle: "$obj" }, { say: "@locked" }] },
@@ -241,7 +244,7 @@ const rules = [
 // refusals generic (js/engine.js).
 const GENERIC = new Set(["std_in_already", "std_not_in", "std_locked_plain", "std_wait_nothing", "std_ask_unknown",
   "std_examine_plain", "std_take_not_in", "std_take_have", "std_take_fixed", "std_drop_not", "std_go_blocked", "std_go_here", "std_unknown",
-  "std_put_not_carried", "std_put_inside", "std_put_closed", "std_use_alone", "std_unheard", "std_open_already", "std_close_already", "std_close_locked", "std_open_always", "std_close_always",
+  "std_put_not_carried", "std_put_inside", "std_put_closed", "std_use_alone", "std_unheard", "std_open_already", "std_close_already", "std_unlock_open", "std_unlock_already", "std_close_locked", "std_open_always", "std_close_always",
   "std_locked_in_plain", "std_get_in_closed", "std_take_on", "std_take_inside", "std_take_person",
   "std_drop_kept", "std_drop_kept_plain", "std_put_kept", "std_put_kept_plain", "std_go_locked_plain"]);
 export default rules.map(r => (GENERIC.has(r.id) || r.id.startsWith("std_reply_") ? { ...r, generic: true } : r));

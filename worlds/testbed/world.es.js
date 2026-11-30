@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.87.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.87.0";
-import sprites from "./sprites.js?v=0.87.0";
-import plan from "./plan.js?v=0.87.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.87.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.87.1";
+import sprites from "./sprites.js?v=0.87.1";
+import plan from "./plan.js?v=0.87.1";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -1035,6 +1035,8 @@ export default {
     { add: "word", verb: "relieve", words: ["relevar", "releva", "releve", "relevo"], object: "required", reply: "Aquí nadie necesita relevo." },
     // Un verbo cuya palabra es la de una orden de la sesión (CARGAR): con algo detrás es de este mundo (js/parser.js worldsVerb); sola, CARGAR.
     { add: "word", verb: "load", words: ["cargar"], object: "required", reply: "No hay dónde cargar eso." },
+    // Más palabras para un verbo del motor (sin respuesta): DESATRANCAR es también ABRIR CON LLAVE, con sus palabras, su respuesta y lo que hace (las cerraduras del sótano).
+    { add: "word", verb: "unlock", words: ["desatrancar", "desatranca", "desatranque", "desatranco"] },
     ...Object.entries(puzzles).map(([id, p]) => ({ add: "puzzle", id, ...p })),
     ...Object.entries(changes).map(([id, effects]) => ({ add: "change", id, effects })),
     ...Object.entries(endingPictures).map(([id, p]) => ({ add: "picture", id, ...p })),

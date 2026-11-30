@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.87.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.87.0";
-import sprites from "./sprites.js?v=0.87.0";
-import plan from "./plan.js?v=0.87.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.87.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.87.1";
+import sprites from "./sprites.js?v=0.87.1";
+import plan from "./plan.js?v=0.87.1";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -1040,6 +1040,8 @@ export default {
     { add: "word", verb: "relieve", words: ["relieve"], object: "required", reply: "Nobody here needs relieving." },
     // A verb whose word is a session command's (LOAD): with a thing after it, it is this world's (js/parser.js worldsVerb); alone, LOAD.
     { add: "word", verb: "load", words: ["load"], object: "required", reply: "There is nothing to load that into." },
+    // More words for a verb of the engine's (no reply): UNBOLT is UNLOCK too, its words, its reply and what it does kept (the cellar's locks).
+    { add: "word", verb: "unlock", words: ["unbolt"] },
     ...Object.entries(puzzles).map(([id, p]) => ({ add: "puzzle", id, ...p })),
     ...Object.entries(changes).map(([id, effects]) => ({ add: "change", id, effects })),
     ...Object.entries(endingPictures).map(([id, p]) => ({ add: "picture", id, ...p })),

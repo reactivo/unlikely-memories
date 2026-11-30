@@ -280,6 +280,7 @@ export default {
   cantOpen: "That isn't something you can open.", cantClose: "That isn't something you can close.",   // no lid: open for good (`open: "always"`)
   alreadyOpen: (n, w) => `${The(n[0], w[0])} ${w[0]?.pl ? "are" : "is"} already open.`,
   alreadyClosed: (n, w) => `${The(n[0], w[0])} ${w[0]?.pl ? "are" : "is"} already closed.`,
+  alreadyUnlocked: (n, w) => `${The(n[0], w[0])} ${w[0]?.pl ? "are" : "is"} already unlocked.`,
   invEmpty: "You are carrying nothing.", invList: (list) => "You are carrying: " + list + ".",
 
   // Things the opening's mechanics say (js/opening.js): the world writes the rest in its own voice.
