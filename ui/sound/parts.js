@@ -17,11 +17,11 @@
 // A part: { key, group: "notes" | "tones" | "sounds", label, seconds, slices, play(ctx, dest), chance (randomness in its sound:
 // measured several times over) }.
 
-import { INSTRUMENTS, UNDER, BACKGROUNDS, freqOf } from "../../js/melody.js?v=0.86.1";
-import { makeKit, note, filt, NOISES } from "./synth.js?v=0.86.1";
-import { makeTone } from "./tones.js?v=0.86.1";
-import { planOf, playNote, EFFECT_KINDS } from "./sounds.js?v=0.86.1";
-import { keyOf, stable } from "./loudness.js?v=0.86.1";
+import { INSTRUMENTS, UNDER, BACKGROUNDS, freqOf } from "../../js/melody.js?v=0.87.0";
+import { makeKit, note, filt, NOISES } from "./synth.js?v=0.87.0";
+import { makeTone } from "./tones.js?v=0.87.0";
+import { planOf, playNote, EFFECT_KINDS } from "./sounds.js?v=0.87.0";
+import { keyOf, stable } from "./loudness.js?v=0.87.0";
 
 const lowpass = (ctx, S, f = S.lowpass.frequency) => filt(ctx, "lowpass", f, S.lowpass.q);
 const lead = 0.02;                                 // each slice's sound starts this far in
