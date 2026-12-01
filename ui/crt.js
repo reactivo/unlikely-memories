@@ -22,8 +22,8 @@
 // (`mask`); and `flicker`, one random brightness for the frame. The vignette is not here: it is a static gradient over the visible box
 // (CSS: ui/scene.css, ui/home.css, from --crt-vignette), so on an upright phone it darkens the box's edges, not the hidden sides'.
 
-import art from "../content/art.js?v=0.94.0";
-import { calm } from "./media.js?v=0.94.0";
+import art from "../content/art.js?v=0.94.1";
+import { calm } from "./media.js?v=0.94.1";
 
 // What each setting may be: [min, max, step], for the debug panel's sliders and for keeping a value sane.
 export const RANGES = {
@@ -148,6 +148,9 @@ const ratio = () => Math.min(MAX_RATIO, (typeof devicePixelRatio === "number" &&
 // An element's size on screen in device pixels, from its exact CSS size (not clientWidth's rounded one, which made the browser
 // stretch the result by a hair, doubling a column or a row here and there).
 const pixels = (el, r) => { const b = el.getBoundingClientRect(); return [Math.round(b.width * r), Math.round(b.height * r)]; };
+// The same from its laid-out size, before any transform: a thumbnail can be turned or scaled (a landing page's box art turning over
+// into its popup, ui/home.js; edge-on it has no width on screen), and is drawn for the size it has at rest.
+const laid = (el, r) => { const s = getComputedStyle(el); return [Math.round(parseFloat(s.width) * r), Math.round(parseFloat(s.height) * r)]; };
 const mark = (canvas, on) => canvas.parentElement?.toggleAttribute("data-crt", on);
 
 // ---- The scene's picture ----
@@ -220,7 +223,7 @@ export function thumbnails() {
     if (pass && cw && ch) {
       pass.source(image.width, image.height);
       pass.upload(image);
-      pass.draw(...pixels(canvas, r), r, current, 1);   // (no flicker on a thumbnail)
+      pass.draw(...laid(canvas, r), r, current, 1);   // (no flicker on a thumbnail)
       if (canvas.width !== pass.canvas.width || canvas.height !== pass.canvas.height) { canvas.width = pass.canvas.width; canvas.height = pass.canvas.height; }
       ctx.drawImage(pass.canvas, 0, 0);
       mark(canvas, true);

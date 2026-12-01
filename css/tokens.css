@@ -165,9 +165,7 @@
     --duration-cursor:      1.06s;   /* the command line's block cursor blinks once (ui/prompt.css) */
     --duration-colon:       2s;      /* the clock's colons blink once (ui/titlebar.css) */
     --duration-press:       60ms;    /* a key goes down and comes back up (css/key.css) */
-    --duration-pop-lift:    300ms;   /* a game's box art comes forward to the middle of the window (ui/home.js reads these four)… */
-    --duration-pop-turn:    420ms;   /* …turns over (both halves)… */
-    --duration-pop-fit:     220ms;   /* …and fits its height to the details; closing, the same backwards */
+    --duration-pop:         600ms;   /* a game's box art comes forward, turning over into its details (ui/home.js); closing, backwards */
     --duration-pop-fade:    200ms;   /* with reduce motion, the details only fade in */
 
 

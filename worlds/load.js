@@ -8,8 +8,8 @@
 // Node (the tests, the golden check, the tools) has every world from the start: this module loads worlds/index.js there and keeps all
 // of it, so nothing that runs in Node changes.
 
-import { CARDS, DEFAULT, TEXTS, COVERS } from "./cards.js?v=0.94.0";
-import { parseShapes, readStartsWith } from "../js/picture.js?v=0.94.0";
+import { CARDS, DEFAULT, TEXTS, COVERS } from "./cards.js?v=0.94.1";
+import { parseShapes, readStartsWith } from "../js/picture.js?v=0.94.1";
 
 export { CARDS, DEFAULT };
 
@@ -25,8 +25,9 @@ export const hasCover = (id) => !!card(id)?.cover;
 export const withCover = () => Object.keys(CARDS).filter(hasCover);
 
 // The worlds the landing page lists for a language: those written in it, newest first, the Testbed (a tool, not a story) always last.
-export const listFor = (lang) => Object.entries(CARDS).filter(([, c]) => c.langs.includes(lang))
-  .sort(([ia, a], [ib, b]) => (ia === "testbed") - (ib === "testbed") || b.made.localeCompare(a.made))
+// (Within a day, the one added later first: the cards are in the order the worlds were added. Diego, 1 Dec 2026: latest to oldest.)
+export const listFor = (lang) => Object.entries(CARDS).map((e, i) => [...e, i]).filter(([, c]) => c.langs.includes(lang))
+  .sort(([ia, a, na], [ib, b, nb]) => (ia === "testbed") - (ib === "testbed") || b.made.localeCompare(a.made) || nb - na)
   .map(([id, c]) => ({ id, title: c.title[lang], blurb: c.blurb[lang], thumbnail: c.thumbnail, cover: c.cover, made: c.made, model: c.model, minutes: c.minutes ?? null }));
 
 // What a card's thumbnail is drawn from: its drawing list, the room's description for screen readers, where the crop starts, and the world's colour (`bg`, for the plain box of a world with no box art); or null.
@@ -73,7 +74,7 @@ export function loadWorld(id, lang) {
 
 // Node and the tools: every world there is, already (worlds/index.js loads them all, in its own order). Never reached by a browser.
 if (typeof process !== "undefined" && process.versions?.node) {
-  const { WORLDS } = await import("./index.js?v=0.94.0");
+  const { WORLDS } = await import("./index.js?v=0.94.1");
   for (const [id, w] of Object.entries(WORLDS)) {
     for (const [lang, text] of Object.entries(w.text)) { texts.set(id + "/" + lang, text); asked.set(id + "/" + lang, Promise.resolve()); }
     if (w.cover) covers.set(id, w.cover);

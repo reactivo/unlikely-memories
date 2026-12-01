@@ -295,7 +295,8 @@
   }
 
   /* The game's popup (ui/home.js): the box art that came forward and turned over, over the darker page. The dialog covers the
-     window; the card (.flip) is placed on it by home.js while it moves (.moving: fixed, its size and turn in its own style) and
+     window; the card (.flip) is placed on it by home.js while it moves (.moving: fixed, its place and size in its own style, the
+     movement a transform) and
      sits in its middle at rest (.open). Its two faces: the box art (.front) and the details (.back, turned half round to begin
      with), both with hidden backs. The line round it is the box art's hover line, kept. */
   .home .game-pop {
