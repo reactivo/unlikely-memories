@@ -315,7 +315,7 @@
     bottom: var(--screen-gap);
     z-index: 2;
     display: grid;
-    gap: var(--space-m);
+    gap: var(--space-s);           /* the prompt to the tabs on phones: as between the tabs (Diego, 1 Dec 2026; --space-m until then) */
     padding-top: var(--row-gap);   /* the gap between the story and the prompt */
     padding-bottom: var(--page-bottom);
     background: var(--color-bg);
