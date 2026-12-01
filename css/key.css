@@ -192,10 +192,12 @@
   }
 
   /* The outline of a key, for a place where a key can be (an empty inventory slot): a line --key-socket-line wide in the
-     surface colour, with the keys' corners; the pixel inside each corner rounds its inner edge too. Gone once a key is in it. */
+     surface colour (or the piece's --key-socket-color), with the keys' corners; the pixel inside each corner rounds its inner
+     edge too. Gone once a key is in it. */
   .key-socket {
+    --key-socket-color: var(--color-surface);
     position: relative;
-    box-shadow: inset 0 0 0 var(--key-socket-line) var(--color-surface);
+    box-shadow: inset 0 0 0 var(--key-socket-line) var(--key-socket-color);
 
     &::before {
       content: "";
@@ -203,10 +205,10 @@
       inset: 0;
       pointer-events: none;
       background:
-        linear-gradient(var(--color-surface) 0 0) left var(--key-socket-line) top var(--key-socket-line) / 1px 1px no-repeat,
-        linear-gradient(var(--color-surface) 0 0) right var(--key-socket-line) top var(--key-socket-line) / 1px 1px no-repeat,
-        linear-gradient(var(--color-surface) 0 0) left var(--key-socket-line) bottom var(--key-socket-line) / 1px 1px no-repeat,
-        linear-gradient(var(--color-surface) 0 0) right var(--key-socket-line) bottom var(--key-socket-line) / 1px 1px no-repeat,
+        linear-gradient(var(--key-socket-color) 0 0) left var(--key-socket-line) top var(--key-socket-line) / 1px 1px no-repeat,
+        linear-gradient(var(--key-socket-color) 0 0) right var(--key-socket-line) top var(--key-socket-line) / 1px 1px no-repeat,
+        linear-gradient(var(--key-socket-color) 0 0) left var(--key-socket-line) bottom var(--key-socket-line) / 1px 1px no-repeat,
+        linear-gradient(var(--key-socket-color) 0 0) right var(--key-socket-line) bottom var(--key-socket-line) / 1px 1px no-repeat,
         linear-gradient(var(--color-bg) 0 0) left top / var(--key-corner) 1px no-repeat,
         linear-gradient(var(--color-bg) 0 0) left top / 1px var(--key-corner) no-repeat,
         linear-gradient(var(--color-bg) 0 0) right top / var(--key-corner) 1px no-repeat,

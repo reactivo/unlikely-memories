@@ -11,6 +11,7 @@
     --cursor:      var(--color-highlight);   /* the blinking block */
     --send:        var(--color-text);        /* ↵, with something to send */
     --placeholder: var(--color-text-faint);  /* "What do you want to do?" */
+    --key-socket-color: var(--color-text-faint);   /* the box's outline: the colour of ↵ with nothing to send (Diego, 1 Dec 2026) */
     display: flex;
     gap: var(--space-s);
     align-items: center;

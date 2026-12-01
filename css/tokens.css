@@ -106,7 +106,7 @@
     --key-fade-4:     15%;
     --key-hover-line: 1px;    /* the line round a key under the pointer… */
     --key-hover-gap:  2px;    /* …this far from it (its corners are drawn for these two and --key-corner: css/key.css) */
-    --key-socket-line: 2px;   /* the outline of a key's place (an empty inventory slot; the command line's box) */
+    --key-socket-line: 1.5px; /* the outline of a key's place (an empty inventory slot; the command line's box); 2px until 1 Dec 2026 */
     --prompt-pad-y: var(--space-s);   /* inside the command line's box, above and below the line (ui/prompt.css; layout.css counts it) */
     --prompt-pad-x: var(--space-m);   /* …and at its sides */
 
