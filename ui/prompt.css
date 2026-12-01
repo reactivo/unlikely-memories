@@ -1,5 +1,6 @@
-/* Prompt: "> " and what you're typing, with a blinking block cursor right after the last letter. The real input
-   lies invisibly on top (#cmd), so the visible line can use the pixel font and the block cursor. */
+/* Prompt: "> " and what you're typing, with a blinking block cursor on the letter the cursor is at (that letter inverted, dark
+   on the block), or after the last one. The real input lies invisibly on top of the text (#cmd), so the visible line can use the
+   pixel font and the block cursor (ui/prompt.js draws it from the input). */
 @layer ui {
   /* The command line is a box (Diego, 29 Nov 2026, his Figma design): the outline of a key (.key-socket, css/key.css: the keys'
      corners), "> █" and what you type on the left, a placeholder while it is empty, ↵ (a send button) at the right end.
@@ -21,8 +22,8 @@
       --cursor:  var(--color-text-faint);
       --send:    var(--color-text-faint);
     }
-    /* Focused (you can type): the ">" and the block yellow, even while empty (Diego, 29 Nov 2026; an outline was tried and
-       dropped: on a computer the line is nearly always focused, so it never meant anything). */
+    /* Focused (you can type): the ">" and the block yellow, even while empty (Diego, 29 Nov 2026). The line is focused only
+       when the player chooses it (ui/prompt.js focus()), so this tells you where your keys go. */
     &:focus-within {
       --chevron:  var(--color-highlight);
       --cursor:   var(--color-highlight);
@@ -40,28 +41,44 @@
         animation: none;
       }
     }
+    /* The text and the invisible input on it: the input covers exactly this, so a click lands on the letter under it. */
+    & .field {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      position: relative;
+    }
+    /* What you typed: the text before the cursor, the block, the text after. Scrolled with the input when it is wider than the
+       box (ui/prompt.js). */
     & .line {
       display: flex;
       align-items: center;
-      min-width: 0;
       flex: 1;
-    }
-    & .typed {
-      white-space: pre;
+      min-width: 0;
       overflow: hidden;
       color: var(--typed);
+      & .before, & .after {
+        white-space: pre;
+      }
     }
-    /* The block: as tall as a line of text, half an em wide. Em on purpose: it must match the text it sits in. */
+    /* The block: as tall as a line of text; on a letter, that letter's width with the letter dark on it (or the selected
+       letters); after the last letter, half an em wide. Em on purpose: it must match the text it sits in. */
     & .cursor {
       display: block;
       flex: none;
-      width: 0.5em;
+      white-space: pre;
       height: 1em;
+      line-height: 1;
       background: var(--cursor);
+      color: var(--color-bg);
+      &:empty {
+        width: 0.5em;
+      }
     }
+    /* It blinks while it is one point (not while letters are selected); blinking off, the letter under it shows as usual. */
     @media (prefers-reduced-motion: no-preference) {
-      & .cursor {
-        animation: blink var(--duration-cursor) steps(1) infinite;
+      &:not([data-selecting]) .cursor {
+        animation: blink-block var(--duration-cursor) steps(1) infinite;
       }
     }
     /* The placeholder, after the block; only while nothing is typed. Cut with "…" on a narrow phone. */
@@ -100,7 +117,7 @@
        the page in on any input under 16px. */
     & #cmd {
       position: absolute;
-      inset: 0;
+      inset: 0 0.5em 0 0;       /* half an em short of the line: room for the block after the last letter when the text scrolls */
       border: 0;
       padding: 0;
       background: transparent;
@@ -109,7 +126,6 @@
       caret-color: transparent;
       font: inherit;
       outline: none;
-      width: 100%;
 
       &::selection {
         background: transparent;
@@ -117,7 +133,15 @@
     }
   }
 
-  /* On and off once a cycle: the cursor here, and the clock's colons (ui/titlebar.css). */
+  /* The block, on and off once a cycle: off, no block, and the letter it was on in the line's colour. */
+  @keyframes blink-block {
+    50% {
+      background: transparent;
+      color: var(--typed);
+    }
+  }
+
+  /* On and off once a cycle: the clock's colons (ui/titlebar.css). */
   @keyframes blink {
     50% {
       opacity: 0;
