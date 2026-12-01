@@ -15,8 +15,10 @@
     --lang-on:        var(--color-text);        /* the switch, right in the bar: the current language… */
     --lang-off:       var(--color-text-dim);    /* …and the other, until the pointer is on it */
     --subtitle:       var(--color-text);
-    --card-line:      var(--color-surface);     /* a card's outline… */
-    --card-line-on:   var(--color-highlight);   /* …with the pointer anywhere on the card, or the focus inside it */
+    --about:          var(--color-text-dim);    /* the line under it, and its link… */
+    --about-on:       var(--color-text);        /* …under the pointer */
+    --tile-ring:      var(--color-highlight);   /* the line round a box art under the pointer, and round the open popup */
+    --card-line:      var(--color-surface);     /* the popup's rule under the title */
     --card-bg:        var(--color-bg);
     --tile-bg:        var(--color-surface);     /* behind a thumbnail */
     --card-title:     var(--color-text);
@@ -131,6 +133,28 @@
       text-wrap: balance;
     }
 
+    /* Under the subtitle: what the games are made of, and a link to the public repository (Diego, 1 Dec 2026). */
+    & .about {
+      margin: 0;
+      color: var(--about);
+      text-wrap: balance;
+
+      & a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: var(--space-xs);
+      }
+
+      & a:hover {
+        color: var(--about-on);
+      }
+
+      & a:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: var(--focus-offset);
+      }
+    }
+
     /* The column: as wide as the game's, with the same gutters (the page's own side padding). */
     & .column {
       width: 100%;
@@ -156,26 +180,10 @@
       margin-top: var(--space-l);   /* (the line saying a game didn't load, above the list) */
     }
 
-    & .card {
-      display: grid;
-      grid-template-columns: var(--card-columns, minmax(0, 1fr));   /* wider windows: 3/7 of the card for the picture */
-      gap: var(--space-m) var(--card-column-gap, var(--space-m));
-      padding: var(--space-m);
-      border: 1px solid var(--card-line);
-      background: var(--card-bg);
-    }
-
-    /* The card is not a link: only its buttons are. The pointer anywhere on it, or the focus on a button in it, lights its outline. */
-    & .card:hover,
-    & .card:focus-within {
-      border-color: var(--card-line-on);
-    }
-
-    /* The thumbnail's slot is the layout's (3/7 of the card, or all of it on a phone), always in the shape of the bible's crop (5:3).
-       home.js draws the crop at its own size (225 × 135) and CSS stretches the canvas to fill the slot, with hard edges. */
+    /* The screenshot in a game's popup: the bible's crop (5:3). home.js draws it at its own size (225 × 135) and CSS stretches the
+       canvas to fill the slot, with hard edges. */
     & .tile {
       position: relative;
-      align-self: start;
       width: 100%;
       aspect-ratio: 5 / 3;
       background: var(--tile-bg);
@@ -196,13 +204,6 @@
       height: 100%;
       image-rendering: crisp-edges;
       image-rendering: pixelated;
-    }
-
-    & .body {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-s);
-      min-width: 0;
     }
 
     & .title {
@@ -239,8 +240,18 @@
     }
   }
 
-  /* The list as a grid of box art (16-17 November 2026): each world's box art alone in the card's square (its border and padding), 2 across on
-     a phone, 3 at the column's width, 4 on very wide windows. The box art is its poster's phone crop, 320 x 400 (ui/home.js), still. */
+  /* The list as a grid of box art (16-17 November 2026; 1 Dec 2026: no frame round them): each world's box art alone, filling its
+     place, with a key's cut corners, 2 across on a phone, 3 at the column's width, 4 on very wide windows. The box art is its
+     poster's phone crop, 320 x 400 (ui/home.js), still. Under the pointer, the keys' hover line round it, a gap away, in the
+     highlight yellow (css/key.css, .ring). */
+  .home {
+    /* A key's corners as a clip (css/key.css cuts the same L of --key-corner pixels from each corner of a key). */
+    --corners: polygon(0 2px, 1px 2px, 1px 1px, 2px 1px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px,
+      calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px),
+      calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px),
+      0 calc(100% - 2px));
+    --pop-width: min(calc(100vw - 2 * var(--space-m)), calc(36rem * var(--scale)));   /* the open popup's width */
+  }
   .home .list.boxes {
     grid-template-columns: repeat(var(--boxes, 2), minmax(0, 1fr));
     gap: var(--space-m);
@@ -249,68 +260,140 @@
   @media (width >= 1600px) { .home .list.boxes { --boxes: 4; } .home { --home-column-max: 1280px; } }
   .home .card.box {
     display: block;
-    padding: var(--space-s);
-    cursor: pointer;
   }
   .home .box-open {
+    --key-ring: var(--tile-ring);
     display: block;
     width: 100%;
     padding: 0;
     border: 0;
-    background: var(--tile-bg);
+    background: none;
     cursor: pointer;
     aspect-ratio: 320 / 400;
     position: relative;
 
     &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-    & canvas {
+  }
+  .home :is(.box-open, .front) canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    clip-path: var(--corners);
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+  }
+  /* The hover line (as a key's: css/key.css), only where something really hovers. */
+  @media (hover: hover) {
+    .home .box-open:hover::before {
+      content: "";
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      image-rendering: crisp-edges;
-      image-rendering: pixelated;
+      inset: calc(-1 * var(--out));
+      pointer-events: none;
+      background: var(--ring-paint);
     }
   }
 
-  /* The game's popup (ui/home.js): a card over the page, the page darker behind it; a click outside closes it. */
+  /* The game's popup (ui/home.js): the box art that came forward and turned over, over the darker page. The dialog covers the
+     window; the card (.flip) is placed on it by home.js while it moves (.moving: fixed, its size and turn in its own style) and
+     sits in its middle at rest (.open). Its two faces: the box art (.front) and the details (.back, turned half round to begin
+     with), both with hidden backs. The line round it is the box art's hover line, kept. */
   .home .game-pop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
     padding: 0;
     border: 0;
     background: none;
     color: var(--color-text);
-    width: min(calc(100vw - 2 * var(--space-m)), 520px);
-    max-height: calc(100dvh - 2 * var(--space-m));
-    overflow: auto;
+    perspective: calc(80rem * var(--scale));
+    overflow: hidden;
 
+    &[open] { display: grid; place-items: center; }
     &::backdrop { background: rgb(0 0 0 / 0.75); }
     &:focus, & .pop:focus { outline: none; }
-    & .pop {
+
+    & .flip {
+      --key-ring: var(--tile-ring);
       position: relative;
+      transform-style: preserve-3d;
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * var(--out));
+        pointer-events: none;
+        background: var(--ring-paint);
+      }
+    }
+    & .flip.moving {
+      position: fixed;
+      margin: 0;
+    }
+    & .face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    & .front {
+      position: absolute;
+      inset: 0;
+    }
+    & .back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      width: var(--pop-width);
+      max-height: calc(100dvh - 2 * var(--space-m));
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
-      gap: var(--space-s);
-      border-color: var(--card-line-on);
+      gap: var(--space-m);
+      padding: var(--space-m);
+      overflow: hidden;
+      background: var(--card-bg);
+      clip-path: var(--corners);
     }
-    & .tile { margin-bottom: var(--space-s); }
-    & .close {
-      position: absolute;
-      top: var(--space-xs, 4px);
-      right: var(--space-s);
-      z-index: 1;
-      padding: var(--space-xs, 4px) var(--space-s);
-      border: 0;
-      background: none;
-      color: var(--color-text);
-      font: inherit;
-      font-size: var(--text-l, 28px);
-      line-height: 1;
-      cursor: pointer;
+    & .flip.moving .back { width: auto; }
+    /* At rest: no turn, no box art; the details in their own height (scrolling if taller than the window). */
+    & .flip.open {
+      & .front { display: none; }
+      & .back { position: relative; transform: none; overflow: auto; }
+    }
+    /* Unseen, for home.js to read the details' own size before the card moves. */
+    & .flip.measure .back {
+      position: fixed;
+      inset: auto;
+      height: auto;
+      width: var(--pop-width);
+      visibility: hidden;
+    }
 
-      &:focus { outline: none; }
-      &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* (the game's own ring, from the keyboard only) */
+    & .title {
+      margin: 0;
+      padding-bottom: var(--space-m);
+      border-bottom: 1px solid var(--card-line);
+      color: var(--card-title);
+    }
+    & .blurb { color: var(--color-text); }
+    & .buttons { margin-top: 0; }
+    & .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-m);
+      margin: 0;
+      color: var(--color-text-dim);
+
+      & span:first-child { white-space: nowrap; }
+      & span:last-child { text-align: end; }
     }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .home .game-pop[open] .flip { animation: pop-fade var(--duration-pop-fade) linear; }
+  }
+  @keyframes pop-fade { from { opacity: 0; } }
 
   /* The logo's letters (above): lit, then dim for a moment at the end of each period (about a tenth of a second). */
   @keyframes logo-flicker {

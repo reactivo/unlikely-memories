@@ -168,8 +168,9 @@
   }
 
   /* The hover line's paint (a key's hover, above): straight lines --run in from each corner and the corners' round pixel step,
-     in --key-ring (transparent unless set). Worked out on the element that sets --key-ring, so the colour can change by state. */
-  .key {
+     in --key-ring (transparent unless set). Worked out on the element that sets --key-ring, so the colour can change by state.
+     .ring: the same line for something that is not a key but wears its corners (a game's box art on the landing page, ui/home.css). */
+  .key, .ring {
     --out: calc(var(--key-hover-gap) + var(--key-hover-line));
     --run: calc(var(--key-corner) + var(--out));
     --ring-paint:

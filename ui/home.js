@@ -4,11 +4,11 @@
 // on.play(id), NEW GAME on.play(id, true) when there is a saved game it replaces (else on.play(id)). A world with a cover has a page of its own
 // (/<id>/, ui/splash.js: CONTINUE and NEW GAME are there), so its card has one button, LOAD GAME, on.open(id).
 
-import { VERSION } from "../js/version.js?v=0.93.3";
-import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.93.3";
-import art from "../content/art.js?v=0.93.3";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.93.3";
-import { thumbnails } from "./crt.js?v=0.93.3";
+import { VERSION } from "../js/version.js?v=0.94.0";
+import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.94.0";
+import art from "../content/art.js?v=0.94.0";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.94.0";
+import { thumbnails } from "./crt.js?v=0.94.0";
 
 // The buttons on a card, left to right: CONTINUE (continues the saved game) when the world has one, then NEW GAME, which starts
 // from scratch and drops the saved game (fresh: true; Diego, 27 Oct 2026: no question, choosing NEW GAME is the answer).
@@ -21,7 +21,7 @@ export function buttonsFor(saved, t, cover = false) {
 
 // Set up the page on its element (.home). Returns update(data).
 export function mount(root, on) {
-  const switcher = root.querySelector(".lang"), column = root.querySelector(".column"), version = root.querySelector(".version"), subtitle = root.querySelector(".subtitle");
+  const switcher = root.querySelector(".lang"), column = root.querySelector(".column"), version = root.querySelector(".version"), subtitle = root.querySelector(".subtitle"), about = root.querySelector(".about");
   // A thumbnail: the bible's fixed crop (THUMB: 225 × 135, from column x), drawn once on a canvas of its own size. CSS stretches the
   // canvas to fill its slot, hard-edged (ui/home.css), so nothing here depends on the screen.
   // The pictures are painted once for each world and language (painting is the slow part: the list is drawn again on every visit to the
@@ -73,24 +73,117 @@ export function mount(root, on) {
     return canvas;
   }
 
-  // The game's popup (a modal dialog over a darker page): its screenshot, title, blurb and PLAY. A click outside it, or Esc, closes it.
+  // The game's popup (Diego, 1 Dec 2026): the box art comes forward to the middle of the window, turns over like a card, and its back
+  // is the game's details: title, blurb, screenshot, the button(s), when it was made and by which model. Its slot in the grid stays
+  // empty while it is open (the box art's own canvas travels with it). Esc or a click outside turns it back and puts it home.
+  // The dialog covers the window (ui/home.css) and the card (.flip) is placed on it by hand while it moves: fixed, at the tile's
+  // place and size, then in the middle, then at the details' size; at rest it sits in the middle by CSS (.flip.open). Its two faces
+  // have hidden backs, so the turn needs no swap: at 90° it is edge-on, and that is where it takes the details' width.
+  // With reduce motion, no movement: the details appear at once.
   const dialog = document.createElement("dialog");
   dialog.className = "game-pop";
+  dialog.innerHTML = '<div class="flip ring"><div class="face front"></div><div class="face back pop" tabindex="-1"></div></div>';
   root.append(dialog);
-  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });   // (the backdrop is the dialog itself)
-  async function openPop(w, t, lang) {
+  const flip = dialog.querySelector(".flip"), front = dialog.querySelector(".front"), back = dialog.querySelector(".back");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let shown = null, moving = Promise.resolve();                   // shown: { tile, canvas } while open; moving: the animation now
+  // The three steps' lengths, in ms (css/tokens.css: --duration-pop-lift, -turn, -fit; the turn is both halves).
+  const ms = (name) => parseFloat(getComputedStyle(root).getPropertyValue("--duration-pop-" + name)) || 0;
+
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) closePop(); });   // (outside the card is the dialog itself)
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); closePop(); });        // Esc: turned back, not just gone
+  dialog.addEventListener("close", putBack);                      // however it closed (a button that leaves the page, too)
+
+  const px = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  // One step of the card's movement: from its styles now to `to` (place, size, turn), then kept as its own styles.
+  async function step(to, time, easing) {
+    const from = {}; for (const k in to) from[k] = flip.style[k] || getComputedStyle(flip)[k];
+    const a = flip.animate([from, to], { duration: time, easing, fill: "forwards" });
+    await a.finished; Object.assign(flip.style, to); a.cancel();
+  }
+  // The rectangles the card goes through: the tile's; the box art grown to the details' width (or the window's height) in the
+  // middle; the same height at the details' width (taken at 90°); the details' own size, in the middle.
+  function places(tile) {
+    const vw = document.documentElement.clientWidth, vh = innerHeight;
+    flip.classList.add("measure");                                // (the back at its own width and height, unseen: ui/home.css)
+    const W = back.offsetWidth, H = back.offsetHeight, maxH = parseFloat(getComputedStyle(back).maxHeight) || vh;
+    flip.classList.remove("measure");
+    const r = tile.getBoundingClientRect(), shape = r.height / r.width;
+    let bw = W, bh = W * shape; if (bh > maxH) { bh = maxH; bw = bh / shape; }
+    const mid = (w, h) => ({ left: (vw - w) / 2, top: (vh - h) / 2, width: w, height: h });
+    return { tile: r, big: mid(bw, bh), wide: mid(W, bh), done: mid(W, H) };
+  }
+
+  async function openPop(w, t, lang, tile) {
+    await moving;
+    if (dialog.open) return;
     on.preload?.(w.id);                                            // the game's files start loading now, so PLAY is instant (js/main.js)
     const saved = on.saved ? await on.saved(w.id) : !!w.saved;
     const shot = el("div", "tile");
     if (w.thumb) { const c = paintThumb(w.thumb, w.id, lang); c.setAttribute("role", "img"); c.setAttribute("aria-label", w.thumb.alt || w.title); shot.append(c); }
     const buttons = el("div", "buttons text-button");
     for (const b of buttonsFor(saved, t, w.cover)) buttons.append(button(b.label, w.title, () => { dialog.close(); b.open ? on.open(w.id) : on.play(w.id, b.fresh); }));
-    const close = el("button", "close", "×"); close.type = "button"; close.setAttribute("aria-label", t.close); close.addEventListener("click", () => dialog.close());
-    dialog.replaceChildren(el("div", "pop card", ""));
-    dialog.firstChild.append(close, shot, el("h2", "title text-heading", w.title), el("p", "blurb text-story", w.blurb), buttons);
+    const meta = el("p", "meta text-label");
+    meta.append(el("span", "", madeOn(w.made)), el("span", "", t.madeBy(String(w.model || "").replace(/^Claude /, ""), w.minutes)));
+    back.replaceChildren(el("h2", "title text-ui", w.title), el("p", "blurb text-story", w.blurb), shot, buttons, meta);
+    back.setAttribute("aria-label", w.title);
+
+    const canvas = tile.querySelector("canvas");
+    shown = { tile, canvas };
+    flip.className = "flip ring"; flip.removeAttribute("style");
+    if (canvas) front.replaceChildren(canvas);                    // the box art itself leaves its slot…
+    tile.style.visibility = "hidden";                              // …and the slot stays empty while it is out
     dialog.showModal();
-    dialog.firstChild.tabIndex = -1;                               // the card takes the focus as it opens, not its ×: no ring on anything (Tab goes on to ×, PLAY)
-    dialog.firstChild.focus({ focusVisible: false });
+    back.focus({ preventScroll: true, focusVisible: false });     // the card takes the focus, not its button: no ring on anything
+
+    if (still.matches) { flip.classList.add("open"); return; }
+    const p = places(tile);
+    moving = (async () => {
+      Object.assign(flip.style, px(p.tile), { transform: "rotateY(0deg)" });
+      flip.classList.add("moving");
+      await step(px(p.big), ms("lift"), "cubic-bezier(.2,.7,.3,1)");                       // forward, to the middle
+      await step({ transform: "rotateY(90deg)" }, ms("turn") / 2, "ease-in");             // the turn's first half: edge-on…
+      Object.assign(flip.style, px(p.wide));                                           // …where it takes the details' width
+      await step({ transform: "rotateY(180deg)" }, ms("turn") / 2, "ease-out");           // the back comes round
+      await step(px(p.done), ms("fit"), "ease-in-out");                                    // and fits its height to the details
+      flip.removeAttribute("style"); flip.classList.remove("moving"); flip.classList.add("open");
+    })();
+  }
+
+  // Turned back and home: the same steps backwards, to the tile's place now (the page may have scrolled under the dialog).
+  async function closePop() {
+    await moving;
+    if (!dialog.open || !shown) return;
+    if (still.matches) { dialog.close(); return; }
+    const r = back.getBoundingClientRect(), p = places(shown.tile);
+    moving = (async () => {
+      flip.classList.remove("open"); flip.classList.add("moving");
+      Object.assign(flip.style, px(r), { transform: "rotateY(180deg)" });
+      await step(px(p.wide), ms("fit"), "ease-in-out");
+      await step({ transform: "rotateY(90deg)" }, ms("turn") / 2, "ease-in");
+      Object.assign(flip.style, px(p.big));
+      await step({ transform: "rotateY(0deg)" }, ms("turn") / 2, "ease-out");
+      await step(px(p.tile), ms("lift"), "cubic-bezier(.4,0,.6,1)");
+      putBack();                                                   // (first: the focus goes back to the tile, which must be shown)
+      dialog.close();
+    })();
+    await moving;
+  }
+
+  // The box art back in its slot, the slot shown, the card at rest (on every close, animated or not).
+  function putBack() {
+    if (!shown) return;
+    const { tile, canvas } = shown; shown = null;
+    if (canvas) tile.append(canvas);
+    tile.style.visibility = "";
+    flip.getAnimations().forEach(a => a.cancel());
+    flip.className = "flip ring"; flip.removeAttribute("style");
+  }
+
+  // The day a world was made, as on the popup's foot: 22/10/2026 in both languages.
+  function madeOn(iso) {
+    const [y, m, d] = String(iso || "").split("-");
+    return d ? `${d}/${m}/${y}` : "";
   }
 
   // One element with a class and text.
@@ -106,7 +199,8 @@ export function mount(root, on) {
   switcher.querySelectorAll("button").forEach(b => b.addEventListener("click", () => on.homeLanguage(b.dataset.lang)));
 
   return {
-    // Draw the list: data = { lang, pack, worlds: [{ id, title, blurb, thumb: { draw, alt, x }, saved, cover }], failed }, newest first.
+    // Draw the list: data = { lang, pack, worlds: [{ id, title, blurb, made, model, minutes, thumb: { draw, alt, x }, boxart, saved, cover }], failed },
+    // newest first. (made, model, minutes: the popup's foot; minutes may be null, for worlds built before it was kept.)
     // failed: a game's files didn't load: a short line says so above the list.
     update({ lang, pack, worlds, failed = false }) {
       const t = pack.home;
@@ -116,17 +210,19 @@ export function mount(root, on) {
       version.textContent = "v" + VERSION;
       version.setAttribute("aria-label", `${t.version} ${VERSION}`);
       subtitle.textContent = t.subtitle;
+      about.firstChild.textContent = t.about + " ";                 // "AI generated stories…", then the link to the public repository
+      about.querySelector("a").textContent = t.aboutLink;
       looks.clear();                                                // (the canvases of the last drawing are gone)
       if (!worlds.length) { column.replaceChildren(el("p", "none text-story", t.none)); return; }
       const list = el("ul", "list boxes"), queue = [], run = ++drawing;
       list.setAttribute("role", "list");                           // (a list with no bullets loses its role in Safari)
       for (const w of worlds) {
         // The box art alone in the card's square (its border and padding); a click opens the game's popup.
-        const card = el("li", "card box"), open = el("button", "box-open");
+        const card = el("li", "card box"), open = el("button", "box-open ring");
         open.type = "button"; open.setAttribute("aria-label", w.title); open.setAttribute("aria-haspopup", "dialog");
         // Painted one box a frame, the first at once: the grid shows straight away and fills in (17 November 2026: all of them first, a wait).
         queue.push(() => { const c = w.boxart ? paintBox(w.boxart, w.id, lang) : w.thumb ? paintPlain(w.thumb, w.title, w.id, lang) : null; if (c) { c.setAttribute("aria-hidden", "true"); open.append(c); } });
-        open.addEventListener("click", () => openPop(w, t, lang));
+        open.addEventListener("click", () => openPop(w, t, lang, open));
         card.append(open);
         list.append(card);
       }

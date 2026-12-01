@@ -25,63 +25,63 @@
 // A new world: `node tools/world.mjs add <id> <hand-in.en.json> [<hand-in.es.json>]` writes its folder, its imports and its WORLDS entry
 // here, and runs tools/cards.mjs and tools/pages.mjs (ARCHITECTURE.md §10, "A world in one command"); `remove <id>` undoes it.
 
-import tuesday, { bible as tuesdayBible } from "./tuesday/world.en.js?v=0.93.3";
-import sea, { bible as seaBible } from "./sea/world.en.js?v=0.93.3";
-import hartleys, { bible as hartleysBible } from "./hartleys/world.en.js?v=0.93.3";
-import lantern, { bible as lanternBible } from "./lantern/world.en.js?v=0.93.3";
-import tuesdayEs, { bible as tuesdayBibleEs } from "./tuesday/world.es.js?v=0.93.3";
-import seaEs, { bible as seaBibleEs } from "./sea/world.es.js?v=0.93.3";
-import hartleysEs, { bible as hartleysBibleEs } from "./hartleys/world.es.js?v=0.93.3";
-import lanternEs, { bible as lanternBibleEs } from "./lantern/world.es.js?v=0.93.3";
-import meridian, { bible as meridianBible } from "./meridian/world.en.js?v=0.93.3";
-import thirdglass, { bible as thirdglassBible } from "./thirdglass/world.en.js?v=0.93.3";
-import boathouse, { bible as boathouseBible } from "./boathouse/world.en.js?v=0.93.3";
-import noon, { bible as noonBible } from "./noon/world.en.js?v=0.93.3";
-import phare, { bible as phareBible } from "./phare/world.en.js?v=0.93.3";
-import testbed, { bible as testbedBible } from "./testbed/world.en.js?v=0.93.3";
-import testbedEs, { bible as testbedBibleEs } from "./testbed/world.es.js?v=0.93.3";
-import crust, { bible as crustBible } from "./crust/world.en.js?v=0.93.3";
-import crustEs, { bible as crustBibleEs } from "./crust/world.es.js?v=0.93.3";
-import ribbon, { bible as ribbonBible } from "./ribbon/world.en.js?v=0.93.3";
-import ferry, { bible as ferryBible } from "./ferry/world.en.js?v=0.93.3";
-import unspoken, { bible as unspokenBible } from "./unspoken/world.en.js?v=0.93.3";
-import pirate, { bible as pirateBible } from "./pirate/world.en.js?v=0.93.3";
-import hour2611291650, { bible as hour2611291650Bible } from "./hour2611291650/world.en.js?v=0.93.3";
-import thames2611292044, { bible as thames2611292044Bible } from "./thames2611292044/world.en.js?v=0.93.3";
-import dead2611292304, { bible as dead2611292304Bible } from "./dead2611292304/world.en.js?v=0.93.3";
-import long2611300607, { bible as long2611300607Bible } from "./long2611300607/world.en.js?v=0.93.3";
-import golden2611301723, { bible as golden2611301723Bible } from "./golden2611301723/world.en.js?v=0.93.3";
-import bad2611302144, { bible as bad2611302144Bible } from "./bad2611302144/world.en.js?v=0.93.3";
-import last2612010446, { bible as last2612010446Bible } from "./last2612010446/world.en.js?v=0.93.3";
-import blizzard2612011152, { bible as blizzard2612011152Bible } from "./blizzard2612011152/world.en.js?v=0.93.3";
-import state2612011627, { bible as state2612011627Bible } from "./state2612011627/world.en.js?v=0.93.3";
-import border2612011633, { bible as border2612011633Bible } from "./border2612011633/world.en.js?v=0.93.3";
-import { cover as boathouseCover, boxart as boathouseBoxart } from "./boathouse/pictures.js?v=0.93.3";
-import { cover as hartleysCover, boxart as hartleysBoxart } from "./hartleys/pictures.js?v=0.93.3";
-import { cover as lanternCover, boxart as lanternBoxart } from "./lantern/pictures.js?v=0.93.3";
-import { cover as meridianCover, boxart as meridianBoxart } from "./meridian/pictures.js?v=0.93.3";
-import { cover as noonCover, boxart as noonBoxart } from "./noon/pictures.js?v=0.93.3";
-import { cover as phareCover, boxart as phareBoxart } from "./phare/pictures.js?v=0.93.3";
-import { cover as seaCover, boxart as seaBoxart } from "./sea/pictures.js?v=0.93.3";
-import { cover as thirdglassCover, boxart as thirdglassBoxart } from "./thirdglass/pictures.js?v=0.93.3";
-import { cover as tuesdayCover, boxart as tuesdayBoxart } from "./tuesday/pictures.js?v=0.93.3";
-import { cover as testbedCover, boxart as testbedBoxart, bg as testbedBg } from "./testbed/pictures.js?v=0.93.3";
-import { cover as crustCover, boxart as crustBoxart, bg as crustBg } from "./crust/pictures.js?v=0.93.3";
-import { cover as ribbonCover, boxart as ribbonBoxart, bg as ribbonBg } from "./ribbon/pictures.js?v=0.93.3";
-import { cover as ferryCover, boxart as ferryBoxart, bg as ferryBg } from "./ferry/pictures.js?v=0.93.3";
-import { cover as unspokenCover, boxart as unspokenBoxart, bg as unspokenBg } from "./unspoken/pictures.js?v=0.93.3";
-import { cover as pirateCover, boxart as pirateBoxart, bg as pirateBg } from "./pirate/pictures.js?v=0.93.3";
-import { cover as hour2611291650Cover, boxart as hour2611291650Boxart, bg as hour2611291650Bg } from "./hour2611291650/pictures.js?v=0.93.3";
-import { cover as thames2611292044Cover, boxart as thames2611292044Boxart, bg as thames2611292044Bg } from "./thames2611292044/pictures.js?v=0.93.3";
-import { cover as dead2611292304Cover, boxart as dead2611292304Boxart, bg as dead2611292304Bg } from "./dead2611292304/pictures.js?v=0.93.3";
-import { cover as long2611300607Cover, boxart as long2611300607Boxart, bg as long2611300607Bg } from "./long2611300607/pictures.js?v=0.93.3";
-import { cover as golden2611301723Cover, boxart as golden2611301723Boxart, bg as golden2611301723Bg } from "./golden2611301723/pictures.js?v=0.93.3";
-import { cover as bad2611302144Cover, boxart as bad2611302144Boxart, bg as bad2611302144Bg } from "./bad2611302144/pictures.js?v=0.93.3";
-import { cover as last2612010446Cover, boxart as last2612010446Boxart, bg as last2612010446Bg } from "./last2612010446/pictures.js?v=0.93.3";
-import { cover as blizzard2612011152Cover, boxart as blizzard2612011152Boxart, bg as blizzard2612011152Bg } from "./blizzard2612011152/pictures.js?v=0.93.3";
-import { cover as border2612011633Cover, boxart as border2612011633Boxart, bg as border2612011633Bg } from "./border2612011633/pictures.js?v=0.93.3";
-import { parseShapes, roomDraw } from "../js/picture.js?v=0.93.3";
-import { posterBackground } from "../js/hist.js?v=0.93.3";
+import tuesday, { bible as tuesdayBible } from "./tuesday/world.en.js?v=0.94.0";
+import sea, { bible as seaBible } from "./sea/world.en.js?v=0.94.0";
+import hartleys, { bible as hartleysBible } from "./hartleys/world.en.js?v=0.94.0";
+import lantern, { bible as lanternBible } from "./lantern/world.en.js?v=0.94.0";
+import tuesdayEs, { bible as tuesdayBibleEs } from "./tuesday/world.es.js?v=0.94.0";
+import seaEs, { bible as seaBibleEs } from "./sea/world.es.js?v=0.94.0";
+import hartleysEs, { bible as hartleysBibleEs } from "./hartleys/world.es.js?v=0.94.0";
+import lanternEs, { bible as lanternBibleEs } from "./lantern/world.es.js?v=0.94.0";
+import meridian, { bible as meridianBible } from "./meridian/world.en.js?v=0.94.0";
+import thirdglass, { bible as thirdglassBible } from "./thirdglass/world.en.js?v=0.94.0";
+import boathouse, { bible as boathouseBible } from "./boathouse/world.en.js?v=0.94.0";
+import noon, { bible as noonBible } from "./noon/world.en.js?v=0.94.0";
+import phare, { bible as phareBible } from "./phare/world.en.js?v=0.94.0";
+import testbed, { bible as testbedBible } from "./testbed/world.en.js?v=0.94.0";
+import testbedEs, { bible as testbedBibleEs } from "./testbed/world.es.js?v=0.94.0";
+import crust, { bible as crustBible } from "./crust/world.en.js?v=0.94.0";
+import crustEs, { bible as crustBibleEs } from "./crust/world.es.js?v=0.94.0";
+import ribbon, { bible as ribbonBible } from "./ribbon/world.en.js?v=0.94.0";
+import ferry, { bible as ferryBible } from "./ferry/world.en.js?v=0.94.0";
+import unspoken, { bible as unspokenBible } from "./unspoken/world.en.js?v=0.94.0";
+import pirate, { bible as pirateBible } from "./pirate/world.en.js?v=0.94.0";
+import hour2611291650, { bible as hour2611291650Bible } from "./hour2611291650/world.en.js?v=0.94.0";
+import thames2611292044, { bible as thames2611292044Bible } from "./thames2611292044/world.en.js?v=0.94.0";
+import dead2611292304, { bible as dead2611292304Bible } from "./dead2611292304/world.en.js?v=0.94.0";
+import long2611300607, { bible as long2611300607Bible } from "./long2611300607/world.en.js?v=0.94.0";
+import golden2611301723, { bible as golden2611301723Bible } from "./golden2611301723/world.en.js?v=0.94.0";
+import bad2611302144, { bible as bad2611302144Bible } from "./bad2611302144/world.en.js?v=0.94.0";
+import last2612010446, { bible as last2612010446Bible } from "./last2612010446/world.en.js?v=0.94.0";
+import blizzard2612011152, { bible as blizzard2612011152Bible } from "./blizzard2612011152/world.en.js?v=0.94.0";
+import state2612011627, { bible as state2612011627Bible } from "./state2612011627/world.en.js?v=0.94.0";
+import border2612011633, { bible as border2612011633Bible } from "./border2612011633/world.en.js?v=0.94.0";
+import { cover as boathouseCover, boxart as boathouseBoxart } from "./boathouse/pictures.js?v=0.94.0";
+import { cover as hartleysCover, boxart as hartleysBoxart } from "./hartleys/pictures.js?v=0.94.0";
+import { cover as lanternCover, boxart as lanternBoxart } from "./lantern/pictures.js?v=0.94.0";
+import { cover as meridianCover, boxart as meridianBoxart } from "./meridian/pictures.js?v=0.94.0";
+import { cover as noonCover, boxart as noonBoxart } from "./noon/pictures.js?v=0.94.0";
+import { cover as phareCover, boxart as phareBoxart } from "./phare/pictures.js?v=0.94.0";
+import { cover as seaCover, boxart as seaBoxart } from "./sea/pictures.js?v=0.94.0";
+import { cover as thirdglassCover, boxart as thirdglassBoxart } from "./thirdglass/pictures.js?v=0.94.0";
+import { cover as tuesdayCover, boxart as tuesdayBoxart } from "./tuesday/pictures.js?v=0.94.0";
+import { cover as testbedCover, boxart as testbedBoxart, bg as testbedBg } from "./testbed/pictures.js?v=0.94.0";
+import { cover as crustCover, boxart as crustBoxart, bg as crustBg } from "./crust/pictures.js?v=0.94.0";
+import { cover as ribbonCover, boxart as ribbonBoxart, bg as ribbonBg } from "./ribbon/pictures.js?v=0.94.0";
+import { cover as ferryCover, boxart as ferryBoxart, bg as ferryBg } from "./ferry/pictures.js?v=0.94.0";
+import { cover as unspokenCover, boxart as unspokenBoxart, bg as unspokenBg } from "./unspoken/pictures.js?v=0.94.0";
+import { cover as pirateCover, boxart as pirateBoxart, bg as pirateBg } from "./pirate/pictures.js?v=0.94.0";
+import { cover as hour2611291650Cover, boxart as hour2611291650Boxart, bg as hour2611291650Bg } from "./hour2611291650/pictures.js?v=0.94.0";
+import { cover as thames2611292044Cover, boxart as thames2611292044Boxart, bg as thames2611292044Bg } from "./thames2611292044/pictures.js?v=0.94.0";
+import { cover as dead2611292304Cover, boxart as dead2611292304Boxart, bg as dead2611292304Bg } from "./dead2611292304/pictures.js?v=0.94.0";
+import { cover as long2611300607Cover, boxart as long2611300607Boxart, bg as long2611300607Bg } from "./long2611300607/pictures.js?v=0.94.0";
+import { cover as golden2611301723Cover, boxart as golden2611301723Boxart, bg as golden2611301723Bg } from "./golden2611301723/pictures.js?v=0.94.0";
+import { cover as bad2611302144Cover, boxart as bad2611302144Boxart, bg as bad2611302144Bg } from "./bad2611302144/pictures.js?v=0.94.0";
+import { cover as last2612010446Cover, boxart as last2612010446Boxart, bg as last2612010446Bg } from "./last2612010446/pictures.js?v=0.94.0";
+import { cover as blizzard2612011152Cover, boxart as blizzard2612011152Boxart, bg as blizzard2612011152Bg } from "./blizzard2612011152/pictures.js?v=0.94.0";
+import { cover as border2612011633Cover, boxart as border2612011633Boxart, bg as border2612011633Bg } from "./border2612011633/pictures.js?v=0.94.0";
+import { parseShapes, roomDraw } from "../js/picture.js?v=0.94.0";
+import { posterBackground } from "../js/hist.js?v=0.94.0";
 
 export const WORLDS = {
   sea:     { title: seaBible.title, blurb: seaBible.blurb, thumbnail: seaBible.thumbnail,     made: "2026-10-22", model: "Claude Opus 5.5", effort: "medium", version: 21, minutes: null, bible: { es: seaBibleEs }, cover: seaCover, boxart: seaBoxart, text: { en: sea, es: seaEs } },      // "The Sea Is a Rumour"
@@ -125,7 +125,7 @@ export const worldFor = (lang, id = DEFAULT) => (Object.hasOwn(WORLDS, id) ? WOR
 // The worlds the landing page lists for a language: those written in it, newest first, the Testbed (a tool, not a story) always last.
 export const listFor = (lang) => Object.entries(WORLDS).filter(([, w]) => w.text[lang])
   .sort(([ia, a], [ib, b]) => (ia === "testbed") - (ib === "testbed") || b.made.localeCompare(a.made))
-  .map(([id, w]) => { const b = w.bible?.[lang] ?? w; return { id, title: b.title, blurb: b.blurb, thumbnail: w.thumbnail, cover: !!w.cover }; });
+  .map(([id, w]) => { const b = w.bible?.[lang] ?? w; return { id, title: b.title, blurb: b.blurb, thumbnail: w.thumbnail, cover: !!w.cover, made: w.made, model: w.model, minutes: w.minutes ?? null }; });
 
 // What a card's thumbnail is drawn from: the named room's drawing list (parsed if it is still the short notation), the room's
 // description for screen readers, and where the crop starts. null if the world or the room isn't there.

@@ -8,27 +8,27 @@
 <title>Please Remain Present · Unlikely Memories</title>
 <!-- Styles: tokens first (it declares the layer order), then base, typography, layout, the keys (every tile button) and
      utilities, then one file per interface piece. The text styles are the .text-* classes (css/typography.css). See ARCHITECTURE.md §7 "Styles". -->
-<link rel="stylesheet" href="../css/tokens.css?v=0.93.3">
-<link rel="stylesheet" href="../css/base.css?v=0.93.3">
-<link rel="stylesheet" href="../css/typography.css?v=0.93.3">
-<link rel="stylesheet" href="../css/layout.css?v=0.93.3">
-<link rel="stylesheet" href="../css/key.css?v=0.93.3">
-<link rel="stylesheet" href="../css/utilities.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/titlebar.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/scene.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/log.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/prompt.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/compass.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/inventory.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/tools.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/tabs.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/options.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/switch.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/soundpanel.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/map.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/home.css?v=0.93.3">
-<link rel="stylesheet" href="../ui/splash.css?v=0.93.3">
-<script type="module" src="../js/main.js?v=0.93.3"></script>
+<link rel="stylesheet" href="../css/tokens.css?v=0.94.0">
+<link rel="stylesheet" href="../css/base.css?v=0.94.0">
+<link rel="stylesheet" href="../css/typography.css?v=0.94.0">
+<link rel="stylesheet" href="../css/layout.css?v=0.94.0">
+<link rel="stylesheet" href="../css/key.css?v=0.94.0">
+<link rel="stylesheet" href="../css/utilities.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/titlebar.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/scene.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/log.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/prompt.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/compass.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/inventory.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/tools.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/tabs.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/options.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/switch.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/soundpanel.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/map.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/home.css?v=0.94.0">
+<link rel="stylesheet" href="../ui/splash.css?v=0.94.0">
+<script type="module" src="../js/main.js?v=0.94.0"></script>
 </head>
 <body>
 
@@ -39,7 +39,7 @@
   <!-- The bar at the top: the version left, the language switch right, as wide as the cards' column. -->
   <div class="bar">
     <a class="version text-label" id="home-version" href="https://github.com/reactivo/unlikely-memories" target="_blank" rel="noopener"></a>
-    <div class="lang text-label" role="group"><button type="button" data-lang="en">EN</button><span aria-hidden="true">·</span><button type="button" data-lang="es">ES</button></div>
+    <div class="lang text-label" role="group"><button type="button" data-lang="en" lang="en">English</button><span aria-hidden="true">·</span><button type="button" data-lang="es" lang="es">Español</button></div>
   </div>
   <header class="header">
     <h1 id="home-title"><svg class="logo" role="img" aria-label="Unlikely Memories" width="288" height="210" viewBox="0 0 288 210" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -100,7 +100,8 @@
       <path class="letter flicker" style="--blink-ms: 15561ms; --blink-delay: -12200ms" d="M235.875 141.875H242V148H235.875H229.75V141.875H235.875ZM242 141.875V135.75V129.625H235.875H229.75V123.5V117.375H235.875V123.5H242H248.125V129.625V135.75V141.875H242ZM242 111.25H248.125V117.375H242H235.875V111.25H242Z"/><!-- S -->
       </g>
     </svg></h1>
-    <p class="subtitle text-subtitle" id="home-subtitle"></p>
+    <p class="subtitle text-ui" id="home-subtitle"></p>
+    <p class="about text-label"><span></span><a href="https://github.com/reactivo/unlikely-memories" target="_blank" rel="noopener"></a></p>
   </header>
   <div class="column"></div>
 </main>
