@@ -1,11 +1,11 @@
 // Text and voice: the lengths of the texts, the narrator never hedges, no words of the other region, the words from the state written in a
 // text and the questions for words (BRIEF.md §6, §8, §11). Pure: reads the state and the pack, never changes either.
 
-import { normalise } from "../parser.js?v=0.89.0";
-import { isAction } from "../actions.js?v=0.89.0";
-import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.89.0";
-import { suggest, ownerOf } from "../fields.js?v=0.89.0";
-import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts } from "./shared.js?v=0.89.0";
+import { normalise } from "../parser.js?v=0.90.0";
+import { isAction } from "../actions.js?v=0.90.0";
+import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.90.0";
+import { suggest, ownerOf } from "../fields.js?v=0.90.0";
+import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts } from "./shared.js?v=0.90.0";
 
 // Speech (BRIEF.md §6, "Markup and typography"): what a person says is between quote marks, in English "..." or “...” (straight or
 // curly), in Spanish «...». A text cut into its parts, in order, each { text, speech }: the marks go with the speech, and a mark left
