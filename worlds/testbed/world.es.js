@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.88.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.88.0";
-import sprites from "./sprites.js?v=0.88.0";
-import plan from "./plan.js?v=0.88.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.89.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.89.0";
+import sprites from "./sprites.js?v=0.89.0";
+import plan from "./plan.js?v=0.89.0";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -143,12 +143,11 @@ const rooms = {
   "tb-office": {
     name: "DESPACHO",
     describe: [
-      "Un despacho pequeño con un escritorio alto. {La señora Oduya|oduya} se sienta detrás con un {libro mayor|ledger} y no levanta la vista.",
+      "Un despacho pequeño con un {escritorio|desk} alto. {La señora Oduya|oduya} se sienta detrás con un {libro mayor|ledger} y no levanta la vista.",
       "Un día de la semana está en un marco de la pared. El bar está al oeste, y una puerta al norte dice Archivo."
     ],
     exits: { w: "way", n: true },
     scenery: [
-      { words: ["escritorio", "mesa"], name: "el escritorio", says: "Un escritorio alto, demasiado ordenado." },
       { words: ["marco", "pared"], name: "el marco", says: "Un marco con una sola palabra y una fina línea de polvo en lo alto." }
     ],
     sleep: "En el despacho no. La señora Oduya lo apuntaría.",
@@ -583,6 +582,7 @@ const objects = {
     words: { nouns: ["oduya", "senora", "registradora"], adj: ["senora"], g: "f", proper: true },
     examine: "Una mujer con una rebeca gris, escribiendo en un libro mayor con una {pluma|pen} negra. Lleva escribiendo desde que se abrió el piso.",
     talk: "«¿Sí?», dice la señora Oduya, sin levantar la vista.",
+    actions: ["Dar sello a la señora Oduya"],
     give: "«Póngalo en el escritorio», dice la señora Oduya, y luego: «No. Lléveselo».",
     topics: {
       herself: { open: true, label: "ella", words: ["ella", "quien", "registradora"], says: "«Yo llevo el libro», dice la señora Oduya. «En él se apuntan nombres»." },
@@ -604,6 +604,23 @@ const objects = {
   monday: { at: "tb-office", unnoticed: true, name: "Lunes", note: "El día enmarcado.",
     words: { nouns: ["lunes"], proper: true, g: "m" },
     examine: "La palabra del marco es Lunes." },
+  // Lo que está al alcance se cuenta (BRIEF.md §6): lo que hay sobre el escritorio, que no es un recipiente, se cuenta con la sala: el sello
+  // con la línea de serie («Sobre el escritorio: un {sello}.»), la tarjeta con su propio `here`. «Dar sello a la señora Oduya» se ofrece solo
+  // mientras lo tienes, nunca antes de cogerlo ni después de que lo tenga ella (una oferta nombra solo lo que llevas). El cajón está cerrado
+  // con llave sin línea propia: Abrir se ofrece igual, y dice la línea de serie (la cerradura del cofre tiene la suya).
+  desk: { at: "tb-office", name: "Escritorio", note: "Alto, y ordenado.",
+    words: { nouns: ["escritorio", "mesa"], adj: ["alto"], g: "m" },
+    examine: "Un escritorio alto, demasiado ordenado. Tiene un cajón." },
+  drawer: { at: "desk", container: true, open: false, locked: true, material: "wood", name: "Cajón", note: "Cerrado con llave.",
+    words: { nouns: ["cajon", "cajón"], adj: [], g: "m" },
+    examine: "El único cajón del escritorio. Está cerrado con llave, y no se ve ninguna cerradura." },
+  stamp: { at: "desk", portable: true, material: "metal", name: "Sello", note: "De goma, y entintado.", sprite: sprites.tin,
+    words: { nouns: ["sello"], adj: ["goma"], g: "m" },
+    examine: "Un sello de goma, todavía húmedo. Dice PAGADO." },
+  card: { at: "desk", portable: true, material: "paper", name: "Tarjeta", note: "Apoyada.", sprite: sprites.slip,
+    words: { nouns: ["tarjeta"], adj: ["blanca"], g: "f" },
+    here: "Una {tarjeta} blanca está apoyada contra el libro mayor.",
+    examine: "Una tarjeta blanca: la señora Oduya querrá el sello." },
   poster: { at: "tb-office", name: "Cartel", note: "Muestra una moneda.", img: "coin",
     words: { nouns: ["cartel", "poster"], adj: ["pequeno", "pequeño"], g: "m" },
     examine: "Un cartel pequeño con una moneda, y la palabra Gasta debajo. Su imagen es la de la moneda." },
@@ -812,7 +829,9 @@ const rules = [
     do: [{ say: "La palanca está dura. El zócalo zumba, y la lámpara verde sobre la ranura está encendida." },
          { confirm: "¿La echas para siempre?", style: "sys", yes: [{ say: "Echas la palanca. El fusible destella, y todas las luces del piso se encienden a la vez." }, { end: true, picture: "lit" }],
            no: [{ say: "Sueltas la palanca, despacio, y se queda donde está." }] }] },
-  { id: "pull_lever_empty", match: { verb: "pull", obj: "lever" },
+  // Una regla marcada `generic`: su línea responde a TIRAR tecleado antes de que el fusible esté puesto, pero «Tirar de la palanca» solo se
+  // ofrece cuando respondería pull_lever_ready (solo se ofrece lo que pasaría).
+  { id: "pull_lever_empty", match: { verb: "pull", obj: "lever" }, generic: true,
     do: [{ say: "La palanca se mueve, y no pasa nada. El zócalo de al lado está vacío." }] },
   { id: "push_button", match: { verb: "push", obj: "button" }, do: [{ say: "El botón hace clic, y el suelo se te va de debajo, con educación." }, { travel: "tb-landing" }] },
   { id: "use_pole_hook", match: { verb: "use", obj: "pole", scenery: "annex_hook" }, if: [{ "player.at": "tb-annex" }],
@@ -900,6 +919,8 @@ const rules = [
   // El despacho: temas que abren temas, y la pregunta.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "«¿Cuyo nombre va en el libro?», dice la señora Oduya, con la pluma en alto." }, { ask: "verdict" }] },
+  { id: "give_stamp", match: { verb: "give", obj: "stamp", obj2: "oduya" }, if: [{ "stamp.place": "player" }],
+    do: [{ say: "La señora Oduya coge el sello, sella el libro una vez y se lo queda." }, { move: "stamp", to: "oduya" }] },
   { id: "ask_pen", match: { verb: "ask", obj: "oduya", topic: "pen" }, if: [{ "pen.holder": "oduya" }],
     do: [{ move: "pen", to: "tb-office" }, { say: "«¿Esto?», la señora Oduya levanta su pluma, la mira y la deja sobre el escritorio. «Llévesela. Y devuélvamela»." }] },
   { id: "verdict_right", match: { verb: "answer", question: "verdict" },

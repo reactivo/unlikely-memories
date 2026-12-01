@@ -2,11 +2,11 @@
 // (WRITING-DIRECTION.md for the voice, BRIEF.md §2 for the shape, ARCHITECTURE.md §3–6 for the data, ART-DIRECTION.md
 // for the pictures). One change set, all or nothing.
 
-import pictures, { endings } from "./pictures.js?v=0.88.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.88.0";
-import levels from "./levels.js?v=0.88.0";
-import sprites from "./sprites.js?v=0.88.0";
-import plan from "./plan.js?v=0.88.0";
+import pictures, { endings } from "./pictures.js?v=0.89.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.89.0";
+import levels from "./levels.js?v=0.89.0";
+import sprites from "./sprites.js?v=0.89.0";
+import plan from "./plan.js?v=0.89.0";
 
 // ---- The game bible -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -444,7 +444,8 @@ const objects = {
     words: { nouns: ["fountain", "basin", "water"], adj: ["stone"] },
     examine: "A stone basin, the water still. Coins lie on the bottom, a currency nobody uses now. A little lamp is set into the floor of the basin.",
     parts: [{ words: ["lamp", "bottom"], name: "the lamp under the water", says: "A brass lamp in the floor of the basin. Lit at eight, with the others." }] },
-  coin: { at: "fountain", portable: true, material: "metal", name: "Old coin", note: "The old currency.",
+  coin: { at: "fountain", portable: true, material: "metal", name: "Old coin", note: "The old currency.", unnoticed: true,   // not seen until the lamp under the water is lit (nightfall)
+    here: "On the bottom of the fountain, {old coins|coin} catch the light of the lamp under the water.",
     words: { nouns: ["coin", "coins", "money", "currency"], adj: ["old"] }, ...item("coin"),
     examine: "A heavy old coin. On one side, a profile with its eyes shut. On the other, the week, with all seven days." },
   statue: { at: "square", name: "Statue", note: "The Minister.",
@@ -582,7 +583,7 @@ const sky = (top, bottom, h = 60) => ({ fade: [top, bottom], from: [0, 0], to: [
 const skies = (top, bottom) => Object.entries(OUTDOOR_SKIES).map(([room, id]) => ({ draw: room, restyle: [{ id, fill: sky(top, bottom) }] }));
 const changes = {
   nightfall: [
-    { set: "square.describe", to: squareNight },
+    { set: "square.describe", to: squareNight }, { set: "coin.unnoticed", to: false },   // the lamp under the water shows the coins
     ...skies(0, 1),
     { draw: "pond", restyle: [{ id: "pond", fill: { fade: [0, 1], from: [0, 60], to: [0, 126] } }] },
     { draw: "station_hall", restyle: [{ id: "roof", fill: { mix: [1, 8], level: 0.6 } }] },
@@ -664,7 +665,7 @@ const rules = [
   // Night falls at eight, the day breaks at seven: the square's text and every outdoor sky.
   { id: "nightfall", when: "at", at: "20:00", do: [{ change: "nightfall" }] },
   { id: "nightfall_say", when: "at", at: "20:00", if: [at("square")],
-    do: [{ say: "A man with a pole goes from lamp to lamp. Last of all he leans over the fountain, and a light comes on under the water." }] },
+    do: [{ say: "A man with a pole goes from lamp to lamp. Last of all he leans over the fountain, and a light comes on under the water. On the bottom, old coins catch it." }] },
   { id: "nightfall_say_out", when: "at", at: "20:00", if: [at("high_street", "platform", "platform_end", "park", "pond")],
     do: [{ say: "Up and down the town, the lamps come on." }] },
   { id: "daybreak", when: "at", at: "07:00", do: [{ change: "daybreak" }] },

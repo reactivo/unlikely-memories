@@ -9,17 +9,17 @@
 // set even where the others only warn. A finding marked `warn` (an unknown field inside music: BRIEF.md §7b) only warns, even
 // where the others refuse: nothing about music is ever refused.
 
-import { ANSWERED } from "./verbs.js?v=0.88.0";
-import { ACTIONS } from "./actions.js?v=0.88.0";
-import { PARTS, LINES } from "./opening.js?v=0.88.0";
-import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.88.0";
-import { DIRECTIONS, FACINGS } from "./space.js?v=0.88.0";
-import { isObject, isLine } from "./shapes.js?v=0.88.0";
-import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.88.0";
-import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.88.0";
-import { PART_IDS } from "./time.js?v=0.88.0";
-import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.88.0";
-import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.88.0";
+import { ANSWERED } from "./verbs.js?v=0.89.0";
+import { ACTIONS } from "./actions.js?v=0.89.0";
+import { PARTS, LINES } from "./opening.js?v=0.89.0";
+import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.89.0";
+import { DIRECTIONS, FACINGS } from "./space.js?v=0.89.0";
+import { isObject, isLine } from "./shapes.js?v=0.89.0";
+import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.89.0";
+import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.89.0";
+import { PART_IDS } from "./time.js?v=0.89.0";
+import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.89.0";
+import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.89.0";
 
 // ---- The list ------------------------------------------------------------------------------------------------------
 // What each piece of a world may have. A thing may also answer a verb (a field named like the action: `take`, `talk`),
@@ -60,7 +60,9 @@ export const FIELDS = {
   music: MUSIC,
   phrase: MELODY_FIELDS.phrase,
   roomMusic: MELODY_FIELDS.room,
-  rule: ["id", "match", "if", "do", "when", "every", "at", "chance", "then", "once", "again"],
+  // (`generic: true`: a refusal that answers when typed but is never offered while it is the rule that would answer, as the standard
+  // rules' stock replies: a "not yet" line; js/engine.js `answers`)
+  rule: ["id", "match", "if", "do", "when", "every", "at", "chance", "then", "once", "again", "generic"],
   every: ["seconds", "turns"],
   match: ["verb", "obj", "obj2", "dir", "topic", "text", "scenery", "absent", "question", "value", "blank"],
   puzzle: PUZZLE,

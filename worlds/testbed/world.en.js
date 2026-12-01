@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.88.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.88.0";
-import sprites from "./sprites.js?v=0.88.0";
-import plan from "./plan.js?v=0.88.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.89.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.89.0";
+import sprites from "./sprites.js?v=0.89.0";
+import plan from "./plan.js?v=0.89.0";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -148,12 +148,11 @@ const rooms = {
   "tb-office": {
     name: "OFFICE",
     describe: [
-      "A small office with a high desk. {Mrs Oduya|oduya} sits behind it with a {ledger}, and does not look up.",
+      "A small office with a high {desk}. {Mrs Oduya|oduya} sits behind it with a {ledger}, and does not look up.",
       "A day of the week sits in a frame on the wall. The bar is west, and a door north says Archive."
     ],
     exits: { w: "way", n: true },
     scenery: [
-      { words: ["desk", "desks"], name: "the desk", says: "A high desk, far too tidy." },
       { words: ["frame", "wall"], name: "the frame", says: "A frame with one word in it, and a thin line of dust along the top." }
     ],
     sleep: "Not in the office. Mrs Oduya would write it down.",
@@ -588,6 +587,7 @@ const objects = {
     words: { nouns: ["oduya", "mrs", "registrar"], adj: ["mrs"], g: "f", proper: true },
     examine: "A woman in a grey cardigan, writing in a ledger with a black {pen}. She has been writing since the floor opened.",
     talk: "\"Yes?\" says Mrs Oduya, without looking up.",
+    actions: ["Give stamp to Mrs Oduya"],
     give: "\"Put it on the desk,\" says Mrs Oduya, and then, \"No. Take it back.\"",
     topics: {
       herself: { open: true, label: "herself", words: ["herself", "who", "registrar"], says: "\"I keep the book,\" says Mrs Oduya. \"Names go in it.\"" },
@@ -609,6 +609,23 @@ const objects = {
   monday: { at: "tb-office", unnoticed: true, name: "Monday", note: "The framed day.",
     words: { nouns: ["monday"], proper: true },
     examine: "The word in the frame is Monday." },
+  // What is in reach is told (BRIEF.md §6): things on the desk, which is no container, are told with the room: the stamp by the stock line
+  // ("On the desk: a {stamp}."), the card by its own `here`. The stamp's "Give stamp to Mrs Oduya" is offered only while it is in your hands,
+  // never before it is taken nor after she has it (an offer names only what you hold). The drawer is locked with no line of its own: Open is
+  // still offered, and says the stock line (the chest's lock has its own).
+  desk: { at: "tb-office", name: "Desk", note: "High, and tidy.",
+    words: { nouns: ["desk"], adj: ["high"] },
+    examine: "A high desk, far too tidy. It has one drawer." },
+  drawer: { at: "desk", container: true, open: false, locked: true, material: "wood", name: "Drawer", note: "Locked.",
+    words: { nouns: ["drawer"], adj: ["desk"] },
+    examine: "The desk's one drawer. It is locked, and there is no keyhole you can see." },
+  stamp: { at: "desk", portable: true, material: "metal", name: "Stamp", note: "Rubber, and inked.", sprite: sprites.tin,
+    words: { nouns: ["stamp"], adj: ["rubber"] },
+    examine: "A rubber stamp, still wet. It says PAID." },
+  card: { at: "desk", portable: true, material: "paper", name: "Card", note: "Propped up.", sprite: sprites.slip,
+    words: { nouns: ["card"], adj: ["white"] },
+    here: "A white {card} stands propped against the ledger.",
+    examine: "A white card: Mrs Oduya will want the stamp." },
   poster: { at: "tb-office", name: "Poster", note: "Shows a coin.", img: "coin",
     words: { nouns: ["poster"], adj: ["small"] },
     examine: "A small poster of a coin, with the word Spend under it. Its picture is the coin's." },
@@ -817,7 +834,9 @@ const rules = [
     do: [{ say: "The lever is stiff. The socket hums, and the green lamp over the slot is lit." },
          { confirm: "Throw it for good?", style: "sys", yes: [{ say: "You throw the lever. The fuse flashes, and every light on the floor comes on at once." }, { end: true, picture: "lit" }],
            no: [{ say: "You let the lever go, slowly, and it stays where it is." }] }] },
-  { id: "pull_lever_empty", match: { verb: "pull", obj: "lever" },
+  // A rule marked `generic`: its line answers PULL typed before the fuse is in, but "Pull lever" is offered only once pull_lever_ready would
+  // answer (an offer is made only when it would happen).
+  { id: "pull_lever_empty", match: { verb: "pull", obj: "lever" }, generic: true,
     do: [{ say: "The lever moves, and nothing happens. The socket beside it is empty." }] },
   { id: "push_button", match: { verb: "push", obj: "button" }, do: [{ say: "The button clicks, and the floor goes out from under you, politely." }, { travel: "tb-landing" }] },
   { id: "use_pole_hook", match: { verb: "use", obj: "pole", scenery: "annex_hook" }, if: [{ "player.at": "tb-annex" }],
@@ -905,6 +924,8 @@ const rules = [
   // The office: topics that open topics, and the question.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "\"Whose name goes in the book?\" says Mrs Oduya, pen up." }, { ask: "verdict" }] },
+  { id: "give_stamp", match: { verb: "give", obj: "stamp", obj2: "oduya" }, if: [{ "stamp.place": "player" }],
+    do: [{ say: "Mrs Oduya takes the stamp, stamps the ledger once, and keeps it by her." }, { move: "stamp", to: "oduya" }] },
   { id: "ask_pen", match: { verb: "ask", obj: "oduya", topic: "pen" }, if: [{ "pen.holder": "oduya" }],
     do: [{ move: "pen", to: "tb-office" }, { say: "\"This?\" Mrs Oduya holds up her pen, considers it, and lays it down on the desk. \"Borrow it. Bring it back.\"" }] },
   { id: "verdict_right", match: { verb: "answer", question: "verdict" },

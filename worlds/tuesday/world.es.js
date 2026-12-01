@@ -3,11 +3,11 @@
 // conjunto de cambios, con su sala del comienzo, todo o nada (WRITING-DIRECTION.md, BRIEF.md, ARCHITECTURE.md §3–6).
 // Las imágenes y los sprites son los del mundo inglés; aquí solo se reescribe el texto que describe imágenes (alt).
 
-import pictures, { endings } from "./pictures.js?v=0.88.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.88.0";
-import levels from "./levels.js?v=0.88.0";
-import sprites from "./sprites.js?v=0.88.0";
-import plan from "./plan.js?v=0.88.0";
+import pictures, { endings } from "./pictures.js?v=0.89.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.89.0";
+import levels from "./levels.js?v=0.89.0";
+import sprites from "./sprites.js?v=0.89.0";
+import plan from "./plan.js?v=0.89.0";
 
 // ---- La biblia del juego -------------------------------------------------------------------------------------------
 export const bible = {
@@ -447,7 +447,8 @@ const objects = {
     words: { nouns: ["fuente", "pilón", "pilon", "agua"], adj: ["piedra"], g: "f" },
     examine: "Un pilón de piedra con el agua quieta. En el fondo hay monedas, de una moneda que ya nadie usa. En el suelo del pilón hay empotrada una lamparita.",
     parts: [{ words: ["lámpara", "lampara", "lamparita", "fondo"], name: "la lámpara bajo el agua", says: "Una lámpara de latón en el fondo del pilón. Se enciende a las ocho, con las demás." }] },
-  coin: { at: "fountain", portable: true, material: "metal", name: "Moneda antigua", note: "La moneda de antes.",
+  coin: { at: "fountain", portable: true, material: "metal", name: "Moneda antigua", note: "La moneda de antes.", unnoticed: true,   // no se ve hasta que se enciende la lámpara bajo el agua (nightfall)
+    here: "En el fondo de la fuente brillan {monedas|coin} antiguas, a la luz de la lamparita bajo el agua.",
     words: { nouns: ["moneda", "monedas", "dinero", "pieza"], adj: ["antigua", "vieja", "pesada"], g: "f" }, ...item("coin"),
     examine: "Una moneda antigua y pesada. Por una cara, un perfil con los ojos cerrados. Por la otra, la semana, con sus siete días." },
   statue: { at: "square", name: "Estatua", note: "El Ministro.",
@@ -585,7 +586,7 @@ const sky = (top, bottom, h = 60) => ({ fade: [top, bottom], from: [0, 0], to: [
 const skies = (top, bottom) => Object.entries(OUTDOOR_SKIES).map(([room, id]) => ({ draw: room, restyle: [{ id, fill: sky(top, bottom) }] }));
 const changes = {
   nightfall: [
-    { set: "square.describe", to: squareNight },
+    { set: "square.describe", to: squareNight }, { set: "coin.unnoticed", to: false },   // la lámpara bajo el agua enseña las monedas
     ...skies(0, 1),
     { draw: "pond", restyle: [{ id: "pond", fill: { fade: [0, 1], from: [0, 60], to: [0, 126] } }] },
     { draw: "station_hall", restyle: [{ id: "roof", fill: { mix: [1, 8], level: 0.6 } }] },
@@ -673,7 +674,7 @@ const rules = [
   // Anochece a las ocho, amanece a las siete: el texto de la plaza y todos los cielos de fuera.
   { id: "nightfall", when: "at", at: "20:00", do: [{ change: "nightfall" }] },
   { id: "nightfall_say", when: "at", at: "20:00", if: [at("square")],
-    do: [{ say: "Un hombre con una pértiga va de farola en farola. Al final se inclina sobre la fuente, y bajo el agua se enciende una luz." }] },
+    do: [{ say: "Un hombre con una pértiga va de farola en farola. Al final se inclina sobre la fuente, y bajo el agua se enciende una luz. En el fondo brillan monedas antiguas." }] },
   { id: "nightfall_say_out", when: "at", at: "20:00", if: [at("high_street", "platform", "platform_end", "park", "pond")],
     do: [{ say: "Por todo el pueblo se encienden las farolas." }] },
   { id: "daybreak", when: "at", at: "07:00", do: [{ change: "daybreak" }] },

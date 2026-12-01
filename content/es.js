@@ -278,6 +278,11 @@ export default {
   lacking: (n, w) => `Te haría falta ${el(n[0], w[0])}.`,
   // Lo que guarda un recipiente al abrirlo, cada cosa marcada (js/engine.js, `inside`): n = sus nombres, w = su género, número y marca.
   inside: (n, w) => `Dentro: ${listOf(n.map((x, i) => un(x, w[i])), " y ")}.`,
+  // Lo que está al alcance sobre o dentro de otra cosa de la sala (js/narrator.js, `inReachLines`), una línea por cada cosa sobre la que o
+  // dentro de la que está, cada una marcada: «Sobre el carrito de toallas: una {moneda}.», «Dentro de la caja: una {llave} y unos {remos}.»
+  // (`inIt`: un recipiente, o algo en lo que se entra). n = [el nombre de lo que las tiene, luego los suyos], w = su género, número y marca.
+  onIt: (n, w) => `Sobre ${el(n[0], w[0])}: ${yList(n.slice(1).map((x, i) => un(x, w[i + 1])))}.`,
+  inIt: (n, w) => `Dentro ${de(n[0], w[0])}: ${yList(n.slice(1).map((x, i) => un(x, w[i + 1])))}.`,
   // Lo que se puede coger y está en una sala sin una línea `here` en vigor, cada cosa marcada (js/narrator.js, `lyingLine`), una línea tras
   // los párrafos de la sala: «Aquí hay una {moneda}.», «Aquí hay una {moneda} y unos {remos}.». Un nombre propio va en una frase suya:
   // «Aquí está {Dot}.», y tras lo demás «También está {Dot}.». n = sus nombres, w = su género, número y marca.

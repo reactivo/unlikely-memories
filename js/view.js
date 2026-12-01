@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.88.0";
-import { grammarOf } from "./words.js?v=0.88.0";
-import { parse } from "./parser.js?v=0.88.0";
-import { answers } from "./engine.js?v=0.88.0";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.88.0";
-import { ACTIONS } from "./actions.js?v=0.88.0";
-import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.88.0";
-import { receives } from "./use.js?v=0.88.0";
-import { spellings, called } from "./names.js?v=0.88.0";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.88.0";
-import { openness } from "./picture.js?v=0.88.0";
-import { LISTEN } from "./opening.js?v=0.88.0";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.88.0";
+import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.89.0";
+import { grammarOf } from "./words.js?v=0.89.0";
+import { parse } from "./parser.js?v=0.89.0";
+import { answers } from "./engine.js?v=0.89.0";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.89.0";
+import { ACTIONS } from "./actions.js?v=0.89.0";
+import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.89.0";
+import { receives } from "./use.js?v=0.89.0";
+import { spellings, called } from "./names.js?v=0.89.0";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.89.0";
+import { openness } from "./picture.js?v=0.89.0";
+import { LISTEN } from "./opening.js?v=0.89.0";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.89.0";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -33,12 +33,20 @@ const look = (memo, state, t, command) => {
 };
 const answered = (x, state) => (x.a ??= answers(state, x.r.actions));
 
+// Does a command name only what you hold (rule of what is offered: an offer names only what you hold)? A command about two things, one of which
+// can be taken and is not on you ("Give chocolate bar to bouncer" once the bar is his, "Unlock door with key" before the key is found), is
+// never offered; typed, it is answered as ever. Taking a thing (from where it lies) and what comes from someone (Order, Buy, asking for it)
+// name the thing you would get: they stay. A command about one thing is never held back by this.
+const GETS = new Set(["take", "order", "buy", "ask"]);
+const inHand = (state, actions) => actions.every(a => !a.obj || !a.obj2 || GETS.has(a.verb)
+  || [a.obj, a.obj2].every(id => state.world.objects[id]?.portable !== true || carried(state, id)));
+
 // Is this command worth offering now: would it be read, accepted, and answered by a rule or the thing itself (not a
 // verb's stock reply)? A command that names someone who isn't here, or does nothing, isn't shown.
 function worthOffering(command, state, t, memo) {
   const x = look(memo, state, t, command), r = x.r;
   if (r.error?.scenery) return scenic(r);
-  return !!r.actions && answered(x, state).meaningful;
+  return !!r.actions && inHand(state, r.actions) && answered(x, state).meaningful;
 }
 
 // Which commands to offer for a thing: those worth offering (worthOffering), but never one the game would answer with
@@ -51,7 +59,7 @@ function offering(state, t, id, memo) {
   return (command) => {
     const x = look(memo, state, t, command), r = x.r;
     if (r.error?.scenery) return scenic(r);
-    if (!r.actions) return false;
+    if (!r.actions || !inHand(state, r.actions)) return false;
     const a = answered(x, state);
     if (!a.meaningful) return false;
     const repeats = r.actions.length === 1 && r.actions[0].obj === id && EXAMINED.has(a.rules[0]);
@@ -205,7 +213,7 @@ function pairCommand(state, t, verb, a, b, memo) {
   if (!A.length || !B.length || !t.useWith?.[verb]) return null;
   const worth = (command) => {
     const l = look(memo, state, t, command), r = l.r, x = r.actions?.length === 1 && r.actions[0];
-    if (!x || !(x.verb === verb || (verb === "unlock" && x.verb === "open")) || x.obj !== a || x.obj2 !== b) return false;
+    if (!x || !(x.verb === verb || (verb === "unlock" && x.verb === "open")) || x.obj !== a || x.obj2 !== b || !inHand(state, r.actions)) return false;
     const got = answered(l, state);
     return got.meaningful && !(verb === "put" && got.rules[0] === "std_put_in" && !carried(state, b));
   };
@@ -227,13 +235,14 @@ function unlockActions(state, t, id, memo) {
 // and where you are, worded by the pack (`basic`) and the thing's name. Never Examine (a click examines already) and never Drop. Every
 // command passes `offering`: read, and answered by a rule or the thing, never a stock reply or what is so already; a refusal in the
 // world's own words is offered (a lock's `says`, a shut way's line, what a thing costs: js/verbs.js, GENERIC).
-// So the list below says what is tried, and `offering` decides. [] for a thing out of reach.
+// So the list below says what is tried, and `offering` decides (a command naming a second thing that can be carried, only while it is
+// on you: `inHand`), but for a locked thing's Open, which needs only to be accepted. [] for a thing out of reach.
 //   portable, in reach, no one holds it, not what you are on ......... Take
 //   a person (`topics` or `talk`) ..................................... Talk to
 //   `enterable`, in the room, not a way, you not in it ................ Enter / Sit on        (in it: Get out of / Get off)
 //   a closed container ................................................ Open               (carried, open: Close)
 //   locked, its key on you; a key for a lock here ..................... Unlock X with key
-//   locked, its key not on you ........................................ Open (the lock says what it wants)
+//   locked, its key not on you ........................................ Open, always (the lock's line or the stock one; the picture shakes)
 //   `door`, in the room ............................................... Go through            (OPEN, ENTER and the direction go too)
 //   `leads`, in the room .............................................. Enter / Climb / Climb down  (OPEN goes that way too)
 //   a line for a verb (listen, push, smell, read…) .................... that verb, but not take, drop, put, give, throw, attack
@@ -257,7 +266,11 @@ export function basicActions(state, t, id, held = inHands(state, id), memo = new
   if (o.container && o.open === true && carried(state, id)) add(b.close, is("close"));
   const unlocks = unlockActions(state, t, id, memo);
   out.push(...unlocks);
-  if (o.locked && !unlocks.length) add(b.open, is("open"));
+  // A locked thing whose key is not in hand always offers Open, a line of its own or not (Diego, 30 November 2026: "The clue needs to stay
+  // for locked doors and other locked things"): trying it shakes the picture and says the lock's line, else the stock one. Kept apart from
+  // `offering`, which would drop the stock answer; it needs only to be read as opening it and accepted.
+  let tryLock = null;
+  if (o.locked && !unlocks.length && b.open && (tryLock = wording(state, t, id, b.open, is("open"), memo))) out.push(tryLock);
   // (a door is gone through, whichever way it faces; stairs and the like are climbed or entered by the way they go: each of
   // their ways, for stairs both up and down. Open, or shut with a line of its own: locked, out of hours, wanting something)
   if (way && here) for (const [phrase, dir] of wayPhrases(o, b)) add(phrase, goes(dir));
@@ -275,7 +288,8 @@ export function basicActions(state, t, id, held = inHands(state, id), memo = new
     if (c) out.push(c);
   }
   if (op && id === op.hints) add(b.listen, is(...LISTEN));
-  return out.filter(offering(state, t, id, memo));
+  const ok = offering(state, t, id, memo);
+  return out.filter(c => c === tryLock ? answered(look(memo, state, t, c), state).works : ok(c));
 }
 
 // ---- A step of a puzzle, worded --------------------------------------------------------------------------------------------------

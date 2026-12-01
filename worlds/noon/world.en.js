@@ -1,11 +1,11 @@
 // "The River Turns at Noon": a world after the opening, in English, written the way the AI is asked to write a world
 // (BRIEF.md only). One change set, all or nothing; plain data, no shortcuts.
 
-import pictures, { endings } from "./pictures.js?v=0.88.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.88.0";
-import levels from "./levels.js?v=0.88.0";
-import sprites from "./sprites.js?v=0.88.0";
-import plan from "./plan.js?v=0.88.0";
+import pictures, { endings } from "./pictures.js?v=0.89.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.89.0";
+import levels from "./levels.js?v=0.89.0";
+import sprites from "./sprites.js?v=0.89.0";
+import plan from "./plan.js?v=0.89.0";
 
 // ---- The game bible -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -289,7 +289,7 @@ const objects = {
     words: { nouns: ["crate", "box", "case"], adj: ["society's", "packing"] },
     examine: "A packing crate stencilled STORES - THIS WAY UP, lying on its side, so that the stencil is hopeful. The lid is not nailed. A list pasted inside says {hooks} and {salt}, in that order of use." },
   hooks: { at: "crate", portable: true, material: "metal", name: "Fishhooks", note: "Brass, forty of them.",
-    words: { nouns: ["hooks", "hook", "fishhooks"], adj: ["brass", "fish"] },
+    words: { nouns: ["hooks", "hook", "fishhooks"], adj: ["brass", "fish"], pl: true },
     examine: "Forty brass fishhooks in oiled paper, the kind the Society sends to people who have fish. Brass, in this valley, is better than bone, and everyone knows it.",
     ...item("hooks") },
   salt: { at: "crate", portable: true, material: "soft", name: "Salt", note: "A cloth bag.",

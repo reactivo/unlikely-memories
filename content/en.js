@@ -245,6 +245,11 @@ export default {
   lacking: (n, w) => `You would need ${theW(n[0], w[0])}.`,
   // What an opened container holds, each thing marked (js/engine.js, `inside`): n = their names, w = their gender, number and mark.
   inside: (n, w) => `Inside: ${listOf(n.map((x, i) => a(x, w[i])), " and ")}.`,
+  // What is in reach on or in another thing in the room (js/narrator.js, `inReachLines`), one line for each thing they lie on or in, each
+  // marked: "On the towel cart: a {shiny quarter}.", "In the box: a {pantry key} and some {oars}." (`inIt`: a container, or a thing you get in).
+  // n = [the holder's name, then theirs], w = their gender, number and mark, the same way.
+  onIt: (n, w) => `On ${theW(n[0], w[0])}: ${listOf(n.slice(1).map((x, i) => a(x, w[i + 1])), " and ")}.`,
+  inIt: (n, w) => `In ${theW(n[0], w[0])}: ${listOf(n.slice(1).map((x, i) => a(x, w[i + 1])), " and ")}.`,
   // What can be taken and lies in a room with no `here` line in force, each thing marked (js/narrator.js, `lyingLine`), one line after
   // the room's paragraphs: "There is a {coin} here.", "There is a {coin} and some {oars} here." (the verb agrees with the first). A
   // proper name has a sentence of its own: "{Dot} is here.", and after the rest "{Dot} is here too.". n = their names, w = their marks.

@@ -3,15 +3,15 @@
 // without words of their own (a move, a set) say nothing: the rule that caused them says what happened.
 // Pure: never touches the page or the state.
 
-import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.88.0";
-import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.88.0";
-import { activeIds, conditionTone } from "./conditions.js?v=0.88.0";
-import { placeOf, noticed } from "./place.js?v=0.88.0";
-import { isMover } from "./movers.js?v=0.88.0";
-import { clean } from "./shapes.js?v=0.88.0";
-import { commandFor } from "./view.js?v=0.88.0";
-import { normalise } from "./parser.js?v=0.88.0";
-import { thingsOf } from "./picture.js?v=0.88.0";
+import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.89.0";
+import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.89.0";
+import { activeIds, conditionTone } from "./conditions.js?v=0.89.0";
+import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.89.0";
+import { isMover } from "./movers.js?v=0.89.0";
+import { clean } from "./shapes.js?v=0.89.0";
+import { commandFor } from "./view.js?v=0.89.0";
+import { normalise } from "./parser.js?v=0.89.0";
+import { thingsOf } from "./picture.js?v=0.89.0";
 
 // Story paragraphs for these applied effects: [{ text, style?, img? }]. state = the state after them.
 export function tell(applied, state, pack) {
@@ -193,6 +193,7 @@ export function describe(state, roomId, pack, without = []) {
     lines.push({ text: isMover(o) && hereNow(state, id) ? markedLine(o.here, id, state, pack, roomId) : said(hereNow(state, id) ? o.here : o.lies) });
   const loose = lyingIn(state, roomId);
   if (loose.length) lines.push({ text: lyingLine(loose, state, pack) });
+  lines.push(...inReachLines(state, roomId, pack, lines, without));
   const inside = state.player.in && state.world.objects[state.player.in];        // you're in or on something here
   if (inside && roomId === state.player.at)
     lines.push({ text: text(inside.enterable === "on" ? "@youAreOn" : "@youAreIn", pack, listName(state.player.in, state, pack), undefined, undefined, whoOf(inside)) });
@@ -235,6 +236,32 @@ function lyingIn(state, roomId) {
 // unos {remos}." (the pack's `lying`, with each thing's gender, number and proper-name mark, as the `inside` line has them).
 function lyingLine(ids, state, pack) {
   return text("@lying", pack, ids.map(id => `{${listName(id, state, pack)}|${id}}`), undefined, undefined, ids.map(id => whoOf(state.world.objects[id])));
+}
+
+// What is in reach in a room but not in it directly (on or in another thing: a coin on a cart, a key in an open box), told after the room's
+// own lines and its stock line: each thing that is in this room through other things, not shut away in a closed container, noticed (it and
+// all that holds it), not the thing you are in or on, not held by a person (holderOf), and not marked by a line already told (lines). One with
+// its own line in force (`here`, or `lies` once taken: hereNow, liesNow) is told by it, marked if the world didn't mark it; any other that can
+// be taken is named in one stock line for each thing it lies on or in, in the world's order ("On the towel cart: a {shiny quarter}.";
+// "In the box: a {pantry key}." for a container, a thing you get in or one you can carry: mints in a tin), the pack's `onIt` and `inIt`. What can't be taken and has no line
+// of its own is the world's text's to tell, as in the room itself. [{ text }]
+function inReachLines(state, roomId, pack, lines, without = []) {
+  const objects = state.world.objects, out = [], groups = new Map();
+  const told = (id) => [...lines, ...out].some(l => marks(l.text, id));
+  for (const [id, o] of Object.entries(objects)) {
+    if (o.at === roomId || !objects[o.at] || without.includes(id) || id === state.player.in || placeOf(state, id) !== roomId) continue;
+    if (shut(state, id) || holderOf(state, id) || !chainOf(state, id).every(x => noticed(state, x)) || told(id)) continue;
+    if (hereNow(state, id) || liesNow(state, id)) out.push({ text: markedLine(hereNow(state, id) ? o.here : o.lies, id, state, pack, roomId) });
+    else if (o.portable === true) groups.set(o.at, [...(groups.get(o.at) || []), id]);
+  }
+  for (const [at, ids] of groups) {
+    const still = ids.filter(id => !told(id)), h = objects[at];
+    if (!still.length) continue;
+    const key = h.container || h.enterable === "in" || h.portable === true ? "@inIt" : "@onIt";   // (a thing you can carry holds things in it: mints in a tin)
+    out.push({ text: text(key, pack, [listName(at, state, pack), ...still.map(id => `{${listName(id, state, pack)}|${id}}`)], undefined, undefined,
+      [whoOf(h), ...still.map(id => whoOf(objects[id]))]) });
+  }
+  return out;
 }
 
 // A list in a sentence: "A, B or C" (`last` is the pack's " or " or " and ").
