@@ -18,7 +18,6 @@
     --about:          var(--color-text-dim);    /* the line under it, and its link… */
     --about-on:       var(--color-text);        /* …under the pointer */
     --tile-ring:      var(--color-highlight);   /* the line round a box art under the pointer, and round the open popup */
-    --card-line:      var(--color-surface);     /* the popup's rule under the title */
     --card-bg:        var(--color-bg);
     --tile-bg:        var(--color-surface);     /* behind a thumbnail */
     --card-title:     var(--color-text);
@@ -362,9 +361,7 @@
     }
 
     & .title {
-      margin: 0;
-      padding-bottom: var(--space-m);
-      border-bottom: 1px solid var(--card-line);
+      margin: 0;                                 /* (no rule under it since 2 Dec 2026: the card's own gap, as between the rest) */
       color: var(--card-title);
     }
     & .blurb { color: var(--color-text); }
