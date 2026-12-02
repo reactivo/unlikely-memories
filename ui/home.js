@@ -4,11 +4,11 @@
 // on.play(id), NEW GAME on.play(id, true) when there is a saved game it replaces (else on.play(id)). A world with a cover has a page of its own
 // (/<id>/, ui/splash.js: CONTINUE and NEW GAME are there), so its card has one button, LOAD GAME, on.open(id).
 
-import { VERSION } from "../js/version.js?v=0.94.1";
-import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.94.1";
-import art from "../content/art.js?v=0.94.1";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.94.1";
-import { thumbnails } from "./crt.js?v=0.94.1";
+import { VERSION } from "../js/version.js?v=0.94.2";
+import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.94.2";
+import art from "../content/art.js?v=0.94.2";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.94.2";
+import { thumbnails } from "./crt.js?v=0.94.2";
 
 // The buttons on a card, left to right: CONTINUE (continues the saved game) when the world has one, then NEW GAME, which starts
 // from scratch and drops the saved game (fresh: true; Diego, 27 Oct 2026: no question, choosing NEW GAME is the answer).
@@ -77,17 +77,19 @@ export function mount(root, on) {
   // goes, and its back is the game's details: title, blurb, screenshot, the button(s), when it was made and by which model. Its slot
   // in the grid stays empty while it is open (the box art's own canvas travels with it). Esc or a click outside turns it back and
   // puts it home. The page behind darkens and lightens with the turn.
-  // One movement in two halves (moving, growing and turning at once from the click on: Diego, 1 Dec 2026). The first half is the
-  // box art at the tile's size, from the tile to halfway, turning to 90°; at 90° it is edge-on, unseen, and the card becomes the
-  // details at their own size, from halfway to the middle, turning on to 180°. Sizes are a scale, not a width and height, so
-  // nothing reflows as it moves (ui/home.css: .flip.moving is fixed at its place, the transform does the rest). Halfway: the
-  // middle of the two places, and the height between the two. Its two faces have hidden backs, so nothing is swapped by hand.
+  // One movement, moving, growing and turning at once from the click on (Diego, 1 Dec 2026). The two faces go along one path, each
+  // by its own animation, both started in the same frame and lasting the whole turn: the box art at the tile's size, the details at
+  // their own, each scaled to the card's size of the moment, so nothing reflows or redraws as it moves (ui/home.css: .moving). The
+  // card's centre goes in a straight line from the tile to the middle of the window and its height from the tile's to the
+  // details'; the box art turns 0° to 180° and the details -180° to 0°, so the box art shows until 90°, edge-on, and the details
+  // after. (Until 2 Dec it was two animations one after the other, the card swapped at 90°: the second could only start a frame
+  // after the first ended, so the card stood still at its fastest; and the swap redrew the screenshot. Diego: "a small stop".)
   // At rest the card sits in the middle by CSS (.flip.open). With reduce motion, no movement: the details appear at once.
   const dialog = document.createElement("dialog");
   dialog.className = "game-pop";
-  dialog.innerHTML = '<div class="flip ring"><div class="face front"></div><div class="face back pop" tabindex="-1"></div></div>';
+  dialog.innerHTML = '<div class="flip"><div class="face front ring"></div><div class="face back ring"><div class="pop" tabindex="-1"></div></div></div>';
   root.append(dialog);
-  const flip = dialog.querySelector(".flip"), front = dialog.querySelector(".front"), back = dialog.querySelector(".back");
+  const flip = dialog.querySelector(".flip"), front = dialog.querySelector(".front"), back = dialog.querySelector(".back"), pop = dialog.querySelector(".pop");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let shown = null, moving = Promise.resolve();                   // shown: { tile, canvas } while open; moving: the animation now
   // The whole turn's length, in ms (css/tokens.css --duration-pop; each half is half of it).
@@ -99,27 +101,42 @@ export function mount(root, on) {
 
   const px = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
   const pose = (dx, dy, k, deg) => `translate(${dx}px, ${dy}px) scale(${k}) rotateY(${deg}deg)`;
-  // One half of the turn: the card at `rect`, its transform from `from` to `to`.
-  async function half(rect, from, to, easing) {
-    Object.assign(flip.style, px(rect), { transform: to });
-    await flip.animate([{ transform: from }, { transform: to }], { duration: ms() / 2, easing }).finished;
-  }
   // The page behind, darkening (in) or lightening (out) over the whole turn. (A browser that can't animate the backdrop just shows it.)
   let fade = null;
   function shade(into) {
     fade?.cancel();
     try { fade = dialog.animate({ opacity: into ? [0, 1] : [1, 0] }, { duration: ms(), easing: "ease-in-out", pseudoElement: "::backdrop", fill: "forwards" }); } catch { }
   }
-  // Where the card goes: the tile's place, the details' own place in the middle (their width, and their height up to the window's),
-  // and halfway between: the offset from each to the middle of the two, and the height there as a scale of each.
-  function places(tile) {
-    const vw = document.documentElement.clientWidth, vh = innerHeight;
-    flip.classList.add("measure");                                // (the back at its own width and height, unseen: ui/home.css)
-    const W = back.offsetWidth, H = back.offsetHeight;
-    flip.classList.remove("measure");
-    const r = tile.getBoundingClientRect(), done = { left: (vw - W) / 2, top: (vh - H) / 2, width: W, height: H };
-    const dx = (done.left + W / 2) - (r.left + r.width / 2), dy = (done.top + H / 2) - (r.top + r.height / 2), h = (r.height + H) / 2;
-    return { tile: r, done, dx, dy, kTile: h / r.height, kDone: h / H };
+  // Where the card goes: from the tile's place to the details' own place in the middle (their width, and their height up to the
+  // window's), or the one given (closing: where it is). dx, dy: from the tile's centre to the middle's.
+  function places(tile, done) {
+    if (!done) {
+      const vw = document.documentElement.clientWidth, vh = innerHeight;
+      flip.classList.add("measure");                              // (the details at their own width and height, unseen: ui/home.css)
+      const W = back.offsetWidth, H = back.offsetHeight;
+      flip.classList.remove("measure");
+      done = { left: (vw - W) / 2, top: (vh - H) / 2, width: W, height: H };
+    }
+    const r = tile.getBoundingClientRect();
+    return { tile: r, done, dx: (done.left + done.width / 2) - (r.left + r.width / 2), dy: (done.top + done.height / 2) - (r.top + r.height / 2) };
+  }
+  // The turn, opening (or backwards, closing): both faces placed at their own places and sizes, and animated together on one path.
+  // Each face's poses, from the tile to the middle: start, halfway (the centre between, the height between), end. The keyframes
+  // are straight lines (the halfway pose is on them), and the whole turn eases in and out.
+  function turn(p, backwards) {
+    flip.classList.add("moving");
+    Object.assign(front.style, px(p.tile)); Object.assign(back.style, px(p.done));
+    const a = p.tile.height, b = p.done.height, { dx, dy } = p;
+    const timing = { duration: ms(), easing: "ease-in-out", fill: "both", direction: backwards ? "reverse" : "normal" };
+    const one = front.animate([{ transform: pose(0, 0, 1, 0) }, { transform: pose(dx / 2, dy / 2, (a + b) / 2 / a, 90) }, { transform: pose(dx, dy, b / a, 180) }], timing);
+    const two = back.animate([{ transform: pose(-dx, -dy, a / b, -180) }, { transform: pose(-dx / 2, -dy / 2, (a + b) / 2 / b, -90) }, { transform: pose(0, 0, 1, 0) }], timing);
+    shade(!backwards);
+    return Promise.all([one.finished, two.finished]);
+  }
+  // The card at rest, in the middle, or not shown: the faces' places and turns gone.
+  function rest(open) {
+    for (const f of [front, back]) { f.getAnimations().forEach(a => a.cancel()); f.removeAttribute("style"); }
+    flip.className = open ? "flip open" : "flip";
   }
 
   async function openPop(w, t, lang, tile) {
@@ -133,26 +150,20 @@ export function mount(root, on) {
     for (const b of buttonsFor(saved, t, w.cover)) buttons.append(button(b.label, w.title, () => { dialog.close(); b.open ? on.open(w.id) : on.play(w.id, b.fresh); }));
     const meta = el("p", "meta text-label");
     meta.append(el("span", "", madeOn(w.made)), el("span", "", t.madeBy(String(w.model || "").replace(/^Claude /, ""), w.minutes)));
-    back.replaceChildren(el("h2", "title text-ui", w.title), el("p", "blurb text-story", w.blurb), shot, buttons, meta);
-    back.setAttribute("aria-label", w.title);
+    pop.replaceChildren(el("h2", "title text-ui", w.title), el("p", "blurb text-story", w.blurb), shot, buttons, meta);
+    pop.setAttribute("aria-label", w.title);
 
     const canvas = tile.querySelector("canvas");
     shown = { tile, canvas };
-    flip.className = "flip ring"; flip.removeAttribute("style");
+    rest(false);
     if (canvas) front.replaceChildren(canvas);                    // the box art itself leaves its slot…
     tile.style.visibility = "hidden";                              // …and the slot stays empty while it is out
     dialog.showModal();
-    back.focus({ preventScroll: true, focusVisible: false });     // the card takes the focus, not its button: no ring on anything
+    pop.focus({ preventScroll: true, focusVisible: false });     // the card takes the focus, not its button: no ring on anything
 
-    if (still.matches) { flip.classList.add("open"); return; }
+    if (still.matches) { rest(true); return; }
     const p = places(tile);
-    moving = (async () => {
-      flip.classList.add("moving");
-      shade(true);
-      await half(p.tile, pose(0, 0, 1, 0), pose(p.dx / 2, p.dy / 2, p.kTile, 90), "ease-in");        // the box art, out to halfway: edge-on…
-      await half(p.done, pose(-p.dx / 2, -p.dy / 2, p.kDone, 90), pose(0, 0, 1, 180), "ease-out");   // …the details, on to the middle
-      flip.removeAttribute("style"); flip.classList.remove("moving"); flip.classList.add("open");
-    })();
+    moving = turn(p, false).then(() => rest(true));
   }
 
   // Turned back and home: the same movement backwards, to the tile's place now (the page may have scrolled under the dialog).
@@ -160,16 +171,12 @@ export function mount(root, on) {
     await moving;
     if (!dialog.open || !shown) return;
     if (still.matches) { dialog.close(); return; }
-    const p = places(shown.tile);
-    p.done = back.getBoundingClientRect();                          // (where it is: its height may be less than measured, scrolled)
-    moving = (async () => {
-      flip.classList.remove("open"); flip.classList.add("moving");
-      shade(false);
-      await half(p.done, pose(0, 0, 1, 180), pose(-p.dx / 2, -p.dy / 2, p.kDone, 90), "ease-in");
-      await half(p.tile, pose(p.dx / 2, p.dy / 2, p.kTile, 90), pose(0, 0, 1, 0), "ease-out");
+    const p = places(shown.tile, back.getBoundingClientRect());   // (from where it is)
+    flip.classList.remove("open");
+    moving = turn(p, true).then(() => {
       putBack();                                                   // (first: the focus goes back to the tile, which must be shown)
       dialog.close();
-    })();
+    });
     await moving;
   }
 
@@ -179,8 +186,7 @@ export function mount(root, on) {
     const { tile, canvas } = shown; shown = null;
     if (canvas) tile.append(canvas);
     tile.style.visibility = "";
-    flip.getAnimations().forEach(a => a.cancel());
-    flip.className = "flip ring"; flip.removeAttribute("style");
+    rest(false);
   }
 
   // The day a world was made, as on the popup's foot: 22/10/2026 in both languages.

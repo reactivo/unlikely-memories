@@ -295,10 +295,9 @@
   }
 
   /* The game's popup (ui/home.js): the box art that came forward and turned over, over the darker page. The dialog covers the
-     window; the card (.flip) is placed on it by home.js while it moves (.moving: fixed, its place and size in its own style, the
-     movement a transform) and
-     sits in its middle at rest (.open). Its two faces: the box art (.front) and the details (.back, turned half round to begin
-     with), both with hidden backs. The line round it is the box art's hover line, kept. */
+     window; the card (.flip) sits in its middle at rest (.open). Its two faces, the box art (.front) and the details (.back, the
+     popup itself: .pop), have hidden backs; while the card moves (.moving) each is placed on the window by home.js (fixed, its
+     place and size in its own style) and turned by its own animation, the two on one path. Each wears the box art's hover line. */
   .home .game-pop {
     position: fixed;
     inset: 0;
@@ -319,9 +318,13 @@
     &:focus, & .pop:focus { outline: none; }
 
     & .flip {
-      --key-ring: var(--tile-ring);
       position: relative;
-      transform-style: preserve-3d;
+      transform-style: preserve-3d;              /* (the window's perspective reaches the faces) */
+    }
+    & .face {
+      --key-ring: var(--tile-ring);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       &::before {
         content: "";
         position: absolute;
@@ -330,22 +333,14 @@
         background: var(--ring-paint);
       }
     }
-    & .flip.moving {
-      position: fixed;
-      margin: 0;
-    }
-    & .face {
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
-    & .front {
-      position: absolute;
-      inset: 0;
-    }
-    & .back {
-      position: absolute;
-      inset: 0;
-      transform: rotateY(180deg);
+    & .front { position: absolute; inset: 0; }
+    & .back { position: relative; }
+    /* Moving, the card covers the window, so its faces' places (home.js) are the window's: the card holds them (a 3D card is
+       where fixed and absolute places start from). */
+    & .flip.moving { position: absolute; inset: 0; }
+    & .flip.moving .face { position: absolute; margin: 0; }
+    & .flip.open .front { display: none; }
+    & .pop {
       width: var(--pop-width);
       max-height: calc(100dvh - 2 * var(--space-m));
       box-sizing: border-box;
@@ -357,18 +352,12 @@
       background: var(--card-bg);
       clip-path: var(--corners);
     }
-    & .flip.moving .back { width: auto; }
-    /* At rest: no turn, no box art; the details in their own height (scrolling if taller than the window). */
-    & .flip.open {
-      & .front { display: none; }
-      & .back { position: relative; transform: none; overflow: auto; }
-    }
+    & .flip.open .pop { overflow: auto; }   /* (at rest it scrolls if taller than the window) */
     /* Unseen, for home.js to read the details' own size before the card moves. */
     & .flip.measure .back {
       position: fixed;
       inset: auto;
-      height: auto;
-      width: var(--pop-width);
+      transform: none;
       visibility: hidden;
     }
 
