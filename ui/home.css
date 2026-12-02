@@ -340,6 +340,7 @@
     & .flip.moving .face { position: absolute; margin: 0; }
     & .flip.open .front { display: none; }
     & .pop {
+      text-wrap: pretty;                         /* no word alone on a line (Diego, 2 Dec 2026) */
       width: var(--pop-width);
       max-height: calc(100dvh - 2 * var(--space-m));
       box-sizing: border-box;
