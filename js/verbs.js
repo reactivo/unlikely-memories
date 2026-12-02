@@ -4,7 +4,7 @@
 // A few actions are handled here in full (look, take…); every other action (js/actions.js) answers with its
 // standard reply from the pack (replies.<action>, varied).
 
-import { ACTIONS, BUILT_IN } from "./actions.js?v=0.94.4";
+import { ACTIONS, BUILT_IN } from "./actions.js?v=0.94.5";
 
 const reachable = { "$obj.place": { in: ["$here", "player"] } };   // in the room or carried (or inside those)
 const reachable2 = { "$obj2.place": { in: ["$here", "player"] } };  // the same for the action's second object
@@ -212,6 +212,10 @@ const rules = [
   { id: "std_go", match: { verb: "go" }, do: [{ travel: "$exit" }] },
 
   // Searching or looking in something with no answer of its own: what you see when you examine it.
+  // A container says its state after that, as it is now (js/engine.js, `contents`): "It is closed.", "Inside: a {key}.", "It is empty."; with no
+  // `examine`, the state line alone.
+  { id: "std_search_container_examine", match: { verb: "search" }, if: [...describes, { "$obj.container": true }], do: [...examined, { contents: "$obj" }] },
+  { id: "std_search_container", match: { verb: "search" }, if: [reachable, { "$obj.container": true }], do: [{ contents: "$obj" }] },
   { id: "std_search", match: { verb: "search" }, if: describes, do: examined },
 
   // Giving or showing to a person who has nothing to say about it: not "there's no one to give it to".

@@ -245,6 +245,10 @@ export default {
   lacking: (n, w) => `You would need ${theW(n[0], w[0])}.`,
   // What an opened container holds, each thing marked (js/engine.js, `inside`): n = their names, w = their gender, number and mark.
   inside: (n, w) => `Inside: ${listOf(n.map((x, i) => a(x, w[i])), " and ")}.`,
+  // An opened container that holds nothing (js/engine.js, `emptyLine`): n = [the container], w = [its gender, number and mark].
+  empty: (n, w) => w[0]?.pl ? "They are empty." : "It is empty.",
+  // A container's state, said after its own text when it is searched or looked in (js/engine.js, `contents`): n = [the container], w = [its gender, number and mark].
+  isClosed: (n, w) => w[0]?.pl ? "They are closed." : "It is closed.",
   // What is in reach on or in another thing in the room (js/narrator.js, `inReachLines`), one line for each thing they lie on or in, each
   // marked: "On the towel cart: a {shiny quarter}.", "In the box: a {pantry key} and some {oars}." (`inIt`: a container, or a thing you get in).
   // n = [the holder's name, then theirs], w = their gender, number and mark, the same way.

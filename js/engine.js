@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.94.4";
-import standardVerbs from "./verbs.js?v=0.94.4";
-import { DIRECTIONS, BACK } from "./space.js?v=0.94.4";
-import { compilePlan, roomBeside } from "./plan.js?v=0.94.4";
-import { clean, isLine } from "./shapes.js?v=0.94.4";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.94.4";
-import { readPicture, editPicture } from "./picture.js?v=0.94.4";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.94.4";
-import * as opening from "./opening.js?v=0.94.4";
-import { PRACTICE } from "./practice.js?v=0.94.4";
-import { translate as translateUse } from "./use.js?v=0.94.4";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.94.4";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.94.4";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.94.4";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.94.4";
-import { ACTIONS, isAction } from "./actions.js?v=0.94.4";
-import { makeSleeping } from "./sleeping.js?v=0.94.4";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.94.4";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.94.4";
-import { answerLine } from "./speech.js?v=0.94.4";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.94.4";
-import { hintSteps, hintRun } from "./walkthrough.js?v=0.94.4";
+import { random, between } from "./random.js?v=0.94.5";
+import standardVerbs from "./verbs.js?v=0.94.5";
+import { DIRECTIONS, BACK } from "./space.js?v=0.94.5";
+import { compilePlan, roomBeside } from "./plan.js?v=0.94.5";
+import { clean, isLine } from "./shapes.js?v=0.94.5";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.94.5";
+import { readPicture, editPicture } from "./picture.js?v=0.94.5";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.94.5";
+import * as opening from "./opening.js?v=0.94.5";
+import { PRACTICE } from "./practice.js?v=0.94.5";
+import { translate as translateUse } from "./use.js?v=0.94.5";
+import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.94.5";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.94.5";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.94.5";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.94.5";
+import { ACTIONS, isAction } from "./actions.js?v=0.94.5";
+import { makeSleeping } from "./sleeping.js?v=0.94.5";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.94.5";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.94.5";
+import { answerLine } from "./speech.js?v=0.94.5";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.94.5";
+import { hintSteps, hintRun } from "./walkthrough.js?v=0.94.5";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -827,6 +827,30 @@ function apply(g, e, action, out, key) {
 // `out.applied` / `out.refused` (`outcome`). The keys are the names of FIELDS.effect (js/fields.js), and their ORDER is the order that
 // list has, the one an effect with two main keys is read in (`effectKind`): the one place the order lives. `apply` looks the handler up.
 // (A handler may call `apply` again for the effects it is made of: a `start` says its line, a `bring` moves a thing.)
+// A container the engine opened (the standard OPEN's `inside`, or a key in `unlock`) that holds nothing says so, in the pack's line agreeing with it
+// ("It is empty." / "They are empty.", *Está vacía.*): the player is told they looked. Not when it holds a thing not yet noticed (it is there to be
+// found: "empty" would be a lie), nor after a line of the world's own said this turn (a lock's `opens`, a rule's text before the standard one):
+// that text tells what the opening found, and the turn says one line about it.
+function emptyLine(g, id, action, out, key) {
+  if (Object.values(g.world.objects).some(x => x.at === id)) return;
+  if (out.applied.some(x => typeof x.say === "string" && !x.say.startsWith("@"))) return;
+  apply(g, { say: "@empty", things: [id] }, action, out, key + ":empty");
+}
+// What an opened container holds, said after it opens: each thing in it that has been noticed, marked ("Inside: a {fuse} and a {vault key|vault_key}.",
+// the pack's `inside`), or the empty line (emptyLine) when it holds nothing. The one code for the standard OPEN's `inside` and for a key in `unlock`.
+// `byKey`: opened by its key, after the lock's line; not when a line of the world's own said this turn already names one of those things (the lock's
+// `opens` telling what it found: no second telling).
+function insideLine(g, id, action, out, key, byKey = false) {
+  const held = Object.keys(g.world.objects).filter(x => g.world.objects[x].at === id && !g.world.objects[x].unnoticed);
+  if (!held.length) return emptyLine(g, id, action, out, key);
+  if (byKey && out.applied.some(x => typeof x.say === "string" && !x.say.startsWith("@") && held.some(h => namesThing(x.say, h, g.world.objects[h])))) return;
+  apply(g, { say: "@inside", things: held, marked: true }, action, out, key + ":inside");
+}
+// Does a world's text name this thing: a mark of it ({label|id}, {id}), or its name or one of its nouns as a word, marked or not (the narrator marks
+// the first mention: "A green scarf lies folded inside."), case and accents aside?
+const fold = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const namesThing = (t, id, o) => t.includes("|" + id + "}") || t.includes("{" + id + "}")
+  || [o.name, ...(o.words?.nouns || [])].filter(Boolean).some(n => new RegExp("(^|[^\\p{L}])" + fold(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "u").test(fold(t)));
 const outcome = (e, out) => ({ refuse: (reason) => out.refused.push({ effect: e, reason }), done: (x) => out.applied.push(x) });
 // What a price is held as: the thing a price `requires`, or the one it has become (a thing may have `remains`, the id of what is left of it
 // when it is spent: a pile of three coins, `remains` the pile of two, `remains` the one coin), whichever you hold; null if you hold none.
@@ -1030,10 +1054,20 @@ const EFFECTS = {
   },
   inside(g, e, action, out, key) {  // say what a container holds, each thing marked ("Inside: a {crank}."): the
     const { refuse } = outcome(e, out);
-    const id = fill(g, e.inside, action);            // standard OPEN's second line. Nothing if it holds nothing (or nothing unnoticed)
+    const id = fill(g, e.inside, action);            // standard OPEN's second line (insideLine). Holding nothing at all: "It is empty."
     if (!g.world.objects[id]) return refuse("no such object: " + id);
-    const held = Object.keys(g.world.objects).filter(x => g.world.objects[x].at === id && !g.world.objects[x].unnoticed);
-    if (held.length) apply(g, { say: "@inside", things: held, marked: true }, action, out, key + ":inside");
+    insideLine(g, id, action, out, key);
+  },
+  contents(g, e, action, out, key) {  // SEARCH / LOOK IN a container (std_search_container): its state now, after its own `examine`. Shut
+    const { refuse } = outcome(e, out);               // (locked too): "It is closed.", never what it holds. Open: what the player may see in
+    const id = fill(g, e.contents, action), o = g.world.objects[id];   // it, marked ("Inside: …", insideLine's line), or "It is empty."
+    if (!o) return refuse("no such object: " + id);    // when it holds nothing at all; only things not yet noticed: no state line
+    const things = Object.keys(g.world.objects).filter(x => g.world.objects[x].at === id);
+    const held = things.filter(x => !g.world.objects[x].unnoticed);
+    if (o.open === false) apply(g, { say: "@isClosed", things: [id] }, action, out, key + ":closed");
+    else if (held.length) apply(g, { say: "@inside", things: held, marked: true }, action, out, key + ":inside");
+    else if (!things.length) apply(g, { say: "@empty", things: [id] }, action, out, key + ":empty");
+    else if (o.examine == null) apply(g, { say: "@replies.search", vary: true }, action, out, key + ":nothing");   // no line of its own either: the stock reply
   },
   unlock(g, e, action, out, key) {  // try to open a locked thing: with its key, it opens (its `opens`
     const { refuse, done } = outcome(e, out);
@@ -1048,6 +1082,7 @@ const EFFECTS = {
       done({ unlock: id });
       apply(g, { say: lock.opens || "@unlocked" }, action, out, key + ":opens");
       if (lock.then) apply(g, { change: lock.then }, action, out, key + ":then");
+      if (o.container) insideLine(g, id, action, out, key, true);   // a container the key opened: what it holds, as by hand (insideLine)
     } else {                                         // (a refusal in the lock's own words is offered; the stock "locked" is generic)
       apply(g, { rattle: id }, action, out, key + ":rattle");
       apply(g, { say: lock.says || "@locked" }, action, out, key + ":says");

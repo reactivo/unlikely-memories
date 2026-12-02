@@ -278,6 +278,10 @@ export default {
   lacking: (n, w) => `Te haría falta ${el(n[0], w[0])}.`,
   // Lo que guarda un recipiente al abrirlo, cada cosa marcada (js/engine.js, `inside`): n = sus nombres, w = su género, número y marca.
   inside: (n, w) => `Dentro: ${listOf(n.map((x, i) => un(x, w[i])), " y ")}.`,
+  // Un recipiente abierto que no guarda nada (js/engine.js, `emptyLine`): n = [el recipiente], w = [su género, número y marca].
+  empty: (n, w) => `${num(w[0], "Está", "Están")} vací${ending(w[0])}.`,
+  // El estado de un recipiente, dicho tras su propio texto al registrarlo o mirar dentro (js/engine.js, `contents`): n = [el recipiente], w = [su género, número y marca].
+  isClosed: (n, w) => `${num(w[0], "Está", "Están")} cerrad${ending(w[0])}.`,
   // Lo que está al alcance sobre o dentro de otra cosa de la sala (js/narrator.js, `inReachLines`), una línea por cada cosa sobre la que o
   // dentro de la que está, cada una marcada: «Sobre el carrito de toallas: una {moneda}.», «Dentro de la caja: una {llave} y unos {remos}.»
   // (`inIt`: un recipiente, o algo en lo que se entra). n = [el nombre de lo que las tiene, luego los suyos], w = su género, número y marca.

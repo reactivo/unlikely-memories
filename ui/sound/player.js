@@ -18,14 +18,14 @@
 //   restingAt(now, start, C) — comes and goes: whether the music rests now.
 // And openAudio(ctx): the AudioContext made or woken inside a tap (the rules browsers set: MUSIC.md, "The browser's rules").
 
-import { INSTRUMENTS, DEFAULTS, accompanimentOf, mannerOf, orderOf, eventsOf, keyOf } from "../../js/melody.js?v=0.94.4";
-import { makeKit, playEvent, gain, filt, chain } from "./synth.js?v=0.94.4";
-import { makeTone } from "./tones.js?v=0.94.4";
-import { makeColour } from "./colours.js?v=0.94.4";
-import { playSounds } from "./sounds.js?v=0.94.4";
-import { createLevels } from "./loudness.js?v=0.94.4";
-import { instrumentPart, tonePart, soundParts, soundId, soundOf, underOf, octavesOf } from "./parts.js?v=0.94.4";
-import SHARED from "../../content/levels.js?v=0.94.4";
+import { INSTRUMENTS, DEFAULTS, accompanimentOf, mannerOf, orderOf, eventsOf, keyOf } from "../../js/melody.js?v=0.94.5";
+import { makeKit, playEvent, gain, filt, chain } from "./synth.js?v=0.94.5";
+import { makeTone } from "./tones.js?v=0.94.5";
+import { makeColour } from "./colours.js?v=0.94.5";
+import { playSounds } from "./sounds.js?v=0.94.5";
+import { createLevels } from "./loudness.js?v=0.94.5";
+import { instrumentPart, tonePart, soundParts, soundId, soundOf, underOf, octavesOf } from "./parts.js?v=0.94.5";
+import SHARED from "../../content/levels.js?v=0.94.5";
 
 // ---- The clockwork: what plays when ------------------------------------------------------------------------------------------
 

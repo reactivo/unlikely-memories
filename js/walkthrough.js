@@ -20,14 +20,14 @@
 //                                                   the takes of what it gives; never the walk
 // Also the walks it needs, which the checks read too (js/checks/space.js): route, lockOn, opensByWaiting, atHour, ruleMoves.
 
-import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.94.4";
-import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.94.4";
-import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.94.4";
-import { moveTo, worldTime, parts } from "./time.js?v=0.94.4";
-import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.94.4";
-import { DIRECTIONS } from "./space.js?v=0.94.4";
-import { ACTIONS } from "./actions.js?v=0.94.4";
-import { FIELDS } from "./fields.js?v=0.94.4";
+import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.94.5";
+import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.94.5";
+import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.94.5";
+import { moveTo, worldTime, parts } from "./time.js?v=0.94.5";
+import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.94.5";
+import { DIRECTIONS } from "./space.js?v=0.94.5";
+import { ACTIONS } from "./actions.js?v=0.94.5";
+import { FIELDS } from "./fields.js?v=0.94.5";
 
 // ---- A step of a solve ---------------------------------------------------------------------------------------------------------------
 // The fields an action of a solve may have (the engine's own: js/parser.js gives them, js/engine.js step reads them; the list is js/fields.js's
@@ -266,8 +266,8 @@ export class Run {
 
   // A thing a step names (its thing or its second) that can be carried and is out of reach where the step is played (the step's own test:
   // actionOf's `lost`) is fetched first, the way a needed thing is taken (pick: go where it lies, open what holds it, take it), and the walk comes
-  // back. Only where the step would fail otherwise; no puzzle that gives it is solved for it (the walk there takes the keys on its way, as any walk
-  // does). A thing that can't be got so (not in the world yet, behind a way or a lid nothing done has opened) is left, and the step fails as it
+  // back (a step that takes the thing itself, lying here in a closed container, only has the container opened). Only where the step would fail
+  // otherwise; no puzzle that gives it is solved for it (the walk there takes the keys on its way, as any walk does). A thing that can't be got so (not in the world yet, behind a way or a lid nothing done has opened) is left, and the step fails as it
   // would have: the run is put back as it was before the try.
   fetch(s, puzzle) {
     const room = this.state.player.at;
@@ -275,6 +275,14 @@ export class Run {
       const { lost } = actionOf(this.state, s);
       if (!lost || this.state.world.objects[lost].portable !== true) return;
       const before = { state: this.state, steps: this.steps.length, clock: this.clock, skipped: this.skipped, solved: new Set(this.solved) };
+      // The step is the taking of that thing, and it lies here in a closed container: only the container is opened (openAround); the step takes it,
+      // so the hints list the take once ("Open apron pocket", "Take locker key").
+      if (s.verb === "take" && s.obj === lost && placeOf(this.state, lost) === room) {
+        this.openAround(lost);
+        if (!this.problem && inScope(this.state, lost)) return;
+        Object.assign(this, { state: before.state, clock: before.clock, skipped: before.skipped, solved: before.solved, problem: null, problemId: null });
+        this.steps.length = before.steps;
+      }
       this.pick(lost, puzzle);
       this.go(room);
       if (this.problem || !this.state.player.carrying.includes(lost) || this.state.player.at !== room) {

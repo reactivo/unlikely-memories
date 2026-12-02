@@ -9,17 +9,17 @@
 // set even where the others only warn. A finding marked `warn` (an unknown field inside music: BRIEF.md §7b) only warns, even
 // where the others refuse: nothing about music is ever refused.
 
-import { ANSWERED } from "./verbs.js?v=0.94.4";
-import { ACTIONS } from "./actions.js?v=0.94.4";
-import { PARTS, LINES } from "./opening.js?v=0.94.4";
-import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.94.4";
-import { DIRECTIONS, FACINGS } from "./space.js?v=0.94.4";
-import { isObject, isLine } from "./shapes.js?v=0.94.4";
-import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.94.4";
-import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.94.4";
-import { PART_IDS } from "./time.js?v=0.94.4";
-import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.94.4";
-import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.94.4";
+import { ANSWERED } from "./verbs.js?v=0.94.5";
+import { ACTIONS } from "./actions.js?v=0.94.5";
+import { PARTS, LINES } from "./opening.js?v=0.94.5";
+import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.94.5";
+import { DIRECTIONS, FACINGS } from "./space.js?v=0.94.5";
+import { isObject, isLine } from "./shapes.js?v=0.94.5";
+import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.94.5";
+import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.94.5";
+import { PART_IDS } from "./time.js?v=0.94.5";
+import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.94.5";
+import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.94.5";
 
 // ---- The list ------------------------------------------------------------------------------------------------------
 // What each piece of a world may have. A thing may also answer a verb (a field named like the action: `take`, `talk`),
@@ -89,7 +89,7 @@ export const FIELDS = {
     travel: ["travel"],
     connect: ["connect", "dir", "to", "oneWay", ...CONNECT_FIELDS],   // and the exit's own: in, out (marks), if, closed
     disconnect: ["disconnect", "dir"],
-    inside: ["inside"], unlock: ["unlock"], rattle: ["rattle"],   // rattle: a locked thing refusing (the engine's own: the picture shakes lightly)
+    inside: ["inside"], contents: ["contents"], unlock: ["unlock"], rattle: ["rattle"],   // rattle: a locked thing refusing (the engine's own: the picture shakes lightly)
     change: ["change", "optional"],
     draw: ["draw", "add", "remove", "replace", "restyle", "cycles", "overlays", "loops"],
     time: ["time", "weekday"],
@@ -117,10 +117,10 @@ export const FIELDS = {
   any: ["place", "chain", "person", "holder"]   // read on any thing: where it really is, what it is in, whether it is a person, who has it
 };
 
-// The engine's own effects: the standard verbs' (`unlock`, `rattle`, `inside`, `useAs`, `useHow`, `listenFor`), the opening's (`hint`) and the
+// The engine's own effects: the standard verbs' (`unlock`, `rattle`, `inside`, `contents`, `useAs`, `useHow`, `listenFor`), the opening's (`hint`) and the
 // session's (`restart`, `session`). They are on the list above because the engine's own rules use them, which never pass
 // this check; a world or an AI change set that writes one is refused.
-export const ENGINE_ONLY = ["unlock", "rattle", "inside", "hint", "listenFor", "useAs", "useHow", "restart", "session", "consume", "bring"];
+export const ENGINE_ONLY = ["unlock", "rattle", "inside", "contents", "hint", "listenFor", "useAs", "useHow", "restart", "session", "consume", "bring"];
 // Fields the engine accepts that a world has no use for: a standard line's own (`arg`, `vary`, `things`, `marked`: the pack's lines that the
 // game's rules say, js/verbs.js, js/sleeping.js), and a match's `value` (a yes or no goes to its `confirm`, before any rule: js/engine.js). Left
 // out of BRIEF.md §11 (tools/brief-lists.js) and of what the Testbed must use (tools/golden/census.mjs); a world that writes one is warned.

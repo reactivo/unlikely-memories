@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.94.4";
-import music, { rooms as roomMusic } from "./music.js?v=0.94.4";
-import sprites from "./sprites.js?v=0.94.4";
-import plan from "./plan.js?v=0.94.4";
+import pictures, { endings, visions } from "./pictures.js?v=0.94.5";
+import music, { rooms as roomMusic } from "./music.js?v=0.94.5";
+import sprites from "./sprites.js?v=0.94.5";
+import plan from "./plan.js?v=0.94.5";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -394,7 +394,7 @@ const rooms = {
   "tb-pantry": {
     name: "THE PANTRY",
     describe: [
-      "A narrow pantry of wooden shelves, lit by a slit in the wall. A {jar} sits among cobwebs.",
+      "A narrow pantry of wooden shelves, lit by a slit in the wall. A {jar} sits among cobwebs, beside two flour {sacks}, an iron {strongbox}, a tin bread {bin|breadbin} and a flat key {case}.",
       "The cellar is east."
     ],
     exits: { e: "way" },
@@ -756,7 +756,7 @@ const objects = {
     examine: "A long brass key, tagged: Vault." },
   box: { at: "tb-cellar", container: true, open: true, material: "wood", name: "Box", note: "Open, with a lid.",
     words: { nouns: ["box"], adj: ["small", "tin"] },
-    examine: "A small open box with a lid that closes." },
+    examine: "A small box with a lid that closes." },
   pantry_key: { at: "box", portable: true, material: "metal", name: "Pantry key", note: "Tiny.",
     words: { nouns: ["key"], adj: ["pantry", "tiny"] }, ...item("pantry_key"),
     examine: "A tiny key, tagged: Pantry." },
@@ -776,6 +776,31 @@ const objects = {
   // Hints give (BRIEF.md §4): open_jar opens the jar and leaves the sweet in it, to hand; its hints end with the take.
   sweet: { at: "jar", portable: true, material: "paper", name: "Sweet", note: "Green, wrapped.", words: { nouns: ["sweet", "candy"], adj: ["green"] }, ...item("pill"),
     examine: "A green boiled sweet in a twist of paper." },
+  // An opened container that holds nothing says so (ARCHITECTURE.md §4, "Containers"): the sacks opened by hand ("They are empty."), the strongbox
+  // by its key ("It opens. It is empty."), and the case, which holds the strongbox key, as before ("Inside: a strongbox key."). take_strongbox_key is
+  // the taking of a thing in a closed container: its hints list the take once ("Open case", "Take strongbox key").
+  sacks: { at: "tb-pantry", container: true, open: false, material: "soft", name: "Sacks", note: "Tied, and empty.",
+    words: { nouns: ["sacks", "sack"], adj: ["flour", "two"], pl: true },
+    examine: "Two flour sacks, tied at the neck." },
+  strongbox: { at: "tb-pantry", container: true, open: false, locked: true, material: "metal", name: "Strongbox", note: "Locked, and empty.",
+    lock: { key: "strongbox_key", says: "The strongbox is locked." },
+    words: { nouns: ["strongbox"], adj: ["iron", "small"] },
+    examine: "A small iron strongbox with a keyhole." },
+  case: { at: "tb-pantry", container: true, open: false, material: "wood", name: "Case", note: "Holds the strongbox key.",
+    words: { nouns: ["case"], adj: ["flat", "key"] },
+    examine: "A flat wooden key case, shut." },
+  // A key that opens a container tells what is in it, as opening by hand does (ARCHITECTURE.md §4, "Containers"): the cellar's chest, by its key,
+  // "It opens. Inside: a fuse and a vault key." The bread bin's lock has its own `opens`, which marks the crust: no second telling.
+  breadbin: { at: "tb-pantry", container: true, open: false, locked: true, material: "metal", name: "Bread bin", note: "Locked, with a crust in it.",
+    lock: { key: "strongbox_key", says: "The bread bin is locked.", opens: "The strongbox key fits this lock too. The lid lifts on a stale {crust}." },
+    words: { nouns: ["bin", "bread bin"], adj: ["bread", "tin"] },
+    examine: "A tin bread bin with a keyhole in its lid." },
+  crust: { at: "breadbin", portable: true, material: "soft", name: "Crust", note: "Stale.",
+    words: { nouns: ["crust", "heel"], adj: ["stale"] }, ...item("pill"),
+    examine: "The heel of a loaf, hard as wood." },
+  strongbox_key: { at: "case", portable: true, material: "metal", name: "Strongbox key", note: "Iron.",
+    words: { nouns: ["key"], adj: ["strongbox", "iron"] }, ...item("pantry_key"),
+    examine: "A small iron key, tagged: Strongbox." },
   tin: { at: "tb-vault", portable: true, material: "metal", name: "Tin", note: "Rattles.",
     heldActions: ["Shake tin"],
     words: { nouns: ["tin"], adj: ["dented"] }, ...item("tin"),
@@ -1014,7 +1039,10 @@ const puzzles = {
   shake_tin_hub: { where: "tb-hub", needs: ["open_vault"], solve: [{ verb: "shake", obj: "tin" }], sets: "tin.shaken", clues: ["tin"],
     hints: ["The tin rattles just as well out in the hub.", "Bring the tin from the vault to the hub, and shake it."] },
   dig_pit: { where: "tb-ways", needs: [], solve: [{ verb: "turn", obj: "wheel" }, "s"], gives: ["pit_steps"], clues: ["wheel"],
-    hints: ["The wheel in the ways digs a pit, with steps up out of it.", "Turn the wheel, and go south into the pit."] }
+    hints: ["The wheel in the ways digs a pit, with steps up out of it.", "Turn the wheel, and go south into the pit."] },
+  // A taking hinted once: the strongbox key lies in the closed case; the walk opens the case, and the solve's own step takes the key.
+  take_strongbox_key: { where: "tb-pantry", needs: [], solve: [{ verb: "take", obj: "strongbox_key" }], gives: ["strongbox_key"], clues: ["case", "strongbox_key"],
+    hints: ["The key case in the pantry is not for show.", "Open the key case in the pantry, and take the strongbox key."] }
 };
 
 // ---- The opening, declared: the start room (BRIEF.md §3) ---------------------------------------------------------------------

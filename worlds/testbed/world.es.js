@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.94.4";
-import music, { rooms as roomMusic } from "./music.js?v=0.94.4";
-import sprites from "./sprites.js?v=0.94.4";
-import plan from "./plan.js?v=0.94.4";
+import pictures, { endings, visions } from "./pictures.js?v=0.94.5";
+import music, { rooms as roomMusic } from "./music.js?v=0.94.5";
+import sprites from "./sprites.js?v=0.94.5";
+import plan from "./plan.js?v=0.94.5";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -389,7 +389,7 @@ const rooms = {
   "tb-pantry": {
     name: "LA DESPENSA",
     describe: [
-      "Una despensa estrecha de estantes de madera, iluminada por una rendija en la pared. Un {tarro|jar} está entre telarañas.",
+      "Una despensa estrecha de estantes de madera, iluminada por una rendija en la pared. Un {tarro|jar} está entre telarañas, junto a dos {sacos|sacks} de harina, una {arqueta|strongbox} de hierro, una {panera|breadbin} de lata y un {estuche|case} plano de llaves.",
       "El sótano está al este."
     ],
     exits: { e: "way" },
@@ -752,7 +752,7 @@ const objects = {
     examine: "Una llave larga de latón, con una etiqueta: Cámara." },
   box: { at: "tb-cellar", container: true, open: true, material: "wood", name: "Caja", note: "Abierta, con tapa.",
     words: { nouns: ["caja"], adj: ["pequena", "pequeña", "lata"], g: "f" },
-    examine: "Una caja pequeña abierta, con una tapa que cierra." },
+    examine: "Una caja pequeña, con una tapa que cierra." },
   pantry_key: { at: "box", portable: true, material: "metal", name: "Llave de la despensa", note: "Diminuta.",
     words: { nouns: ["llave"], adj: ["despensa", "diminuta"], g: "f" }, ...item("pantry_key"),
     examine: "Una llave diminuta, con una etiqueta: Despensa." },
@@ -772,6 +772,31 @@ const objects = {
   // Las pistas dan (BRIEF.md §4): open_jar abre el tarro y deja el caramelo dentro, a mano; sus pistas acaban con cogerlo.
   sweet: { at: "jar", portable: true, material: "paper", name: "Caramelo", note: "Verde, envuelto.", words: { nouns: ["caramelo"], adj: ["verde"], g: "m" }, ...item("pill"),
     examine: "Un caramelo verde en un papel retorcido." },
+  // Un recipiente abierto que no guarda nada lo dice (ARCHITECTURE.md §4, "Containers"): los sacos, abiertos a mano («Están vacíos.»), la arqueta,
+  // con su llave («Se abre. Está vacía.»), y el estuche, que guarda la llave de la arqueta, como antes («Dentro: una llave de la arqueta.»).
+  // take_strongbox_key es coger algo de un recipiente cerrado: sus pistas dicen cogerlo una vez («Abrir estuche», «Coger llave de la arqueta»).
+  sacks: { at: "tb-pantry", container: true, open: false, material: "soft", name: "Sacos", note: "Atados, y vacíos.",
+    words: { nouns: ["sacos", "saco"], adj: ["harina", "dos"], g: "m", pl: true },
+    examine: "Dos sacos de harina, atados por la boca." },
+  strongbox: { at: "tb-pantry", container: true, open: false, locked: true, material: "metal", name: "Arqueta", note: "Cerrada con llave, y vacía.",
+    lock: { key: "strongbox_key", says: "La arqueta está cerrada con llave." },
+    words: { nouns: ["arqueta"], adj: ["hierro", "pequeña"], g: "f" },
+    examine: "Una arqueta pequeña de hierro, con una cerradura." },
+  case: { at: "tb-pantry", container: true, open: false, material: "wood", name: "Estuche", note: "Guarda la llave de la arqueta.",
+    words: { nouns: ["estuche"], adj: ["plano", "llaves"], g: "m" },
+    examine: "Un estuche plano de madera para llaves, cerrado." },
+  // Una llave que abre un recipiente dice lo que guarda, como al abrirlo a mano (ARCHITECTURE.md §4, "Containers"): el cofre del sótano, con su
+  // llave, «Se abre. Dentro: un fusible y una llave de la cámara.». La cerradura de la panera tiene su propio `opens`, que marca el mendrugo: no se dice dos veces.
+  breadbin: { at: "tb-pantry", container: true, open: false, locked: true, material: "metal", name: "Panera", note: "Cerrada con llave, con un mendrugo dentro.",
+    lock: { key: "strongbox_key", says: "La panera está cerrada con llave.", opens: "La llave de la arqueta abre también esta cerradura. La tapa se levanta sobre un {mendrugo|crust} duro." },
+    words: { nouns: ["panera"], adj: ["lata", "pan"], g: "f" },
+    examine: "Una panera de lata con una cerradura en la tapa." },
+  crust: { at: "breadbin", portable: true, material: "soft", name: "Mendrugo", note: "Duro.",
+    words: { nouns: ["mendrugo"], adj: ["duro"], g: "m" }, ...item("pill"),
+    examine: "La punta de una barra, dura como la madera." },
+  strongbox_key: { at: "case", portable: true, material: "metal", name: "Llave de la arqueta", note: "De hierro.",
+    words: { nouns: ["llave"], adj: ["arqueta", "hierro"], g: "f" }, ...item("pantry_key"),
+    examine: "Una llave pequeña de hierro, con una etiqueta: Arqueta." },
   tin: { at: "tb-vault", portable: true, material: "metal", name: "Lata", note: "Suena.",
     heldActions: ["Agitar la lata"],
     words: { nouns: ["lata"], adj: ["abollada"], g: "f" }, ...item("tin"),
@@ -1009,7 +1034,10 @@ const puzzles = {
   shake_tin_hub: { where: "tb-hub", needs: ["open_vault"], solve: [{ verb: "shake", obj: "tin" }], sets: "tin.shaken", clues: ["tin"],
     hints: ["La lata suena igual de bien en el centro.", "Trae la lata de la cámara al centro, y agítala."] },
   dig_pit: { where: "tb-ways", needs: [], solve: [{ verb: "turn", obj: "wheel" }, "s"], gives: ["pit_steps"], clues: ["wheel"],
-    hints: ["La rueda de los accesos cava un foso, con escalones para salir.", "Gira la rueda, y baja al foso por el sur."] }
+    hints: ["La rueda de los accesos cava un foso, con escalones para salir.", "Gira la rueda, y baja al foso por el sur."] },
+  // Coger algo se aconseja una vez: la llave de la arqueta está en el estuche cerrado; el camino abre el estuche, y el paso de la solución coge la llave.
+  take_strongbox_key: { where: "tb-pantry", needs: [], solve: [{ verb: "take", obj: "strongbox_key" }], gives: ["strongbox_key"], clues: ["case", "strongbox_key"],
+    hints: ["El estuche de llaves de la despensa no es de adorno.", "Abre el estuche de llaves de la despensa, y coge la llave de la arqueta."] }
 };
 
 // ---- La apertura, declarada: la sala de inicio (BRIEF.md §3) -------------------------------------------------------------------
