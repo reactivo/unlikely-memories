@@ -168,10 +168,11 @@
     --duration-pop:         460ms;   /* a game's box art comes forward, turning over into its details (ui/home.js)… */
     --duration-pop-close:   400ms;   /* …and back into its slot (600ms both ways until 3 Dec 2026: Diego, "a bit faster") */
     /* Their easings (ui/home.js reads these four; Diego, 3 Dec 2026: "more natural and interesting, without overdoing it"). The
-       card's place and size and its turn ease apart: opening, it sets off at once and settles with a touch of overshoot (about 4%)
-       while the turn starts a little late, swings through edge-on and slows into place; closing, no overshoot, and the turn
-       leads, so the card faces front before it lands. */
-    --ease-pop-move:        cubic-bezier(0.2, 1.2, 0.35, 1.06);
+       card's place and size and its turn ease apart: opening, it sets off at once and glides into place, slowing to a stop with
+       no overshoot (an overshoot of about 4% was tried, 3 Dec: going past the middle and back read as the card correcting itself
+       at the end), while the turn starts a little late, swings through edge-on and slows into place; closing, the turn leads, so
+       the card faces front before it lands. */
+    --ease-pop-move:        cubic-bezier(0.16, 1, 0.3, 1);
     --ease-pop-turn:        cubic-bezier(0.55, 0, 0.25, 1);
     --ease-pop-move-close:  cubic-bezier(0.45, 0, 0.3, 1);
     --ease-pop-turn-close:  cubic-bezier(0.3, 0, 0.2, 1);

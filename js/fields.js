@@ -9,17 +9,17 @@
 // set even where the others only warn. A finding marked `warn` (an unknown field inside music: BRIEF.md §7b) only warns, even
 // where the others refuse: nothing about music is ever refused.
 
-import { ANSWERED } from "./verbs.js?v=0.97.3";
-import { ACTIONS } from "./actions.js?v=0.97.3";
-import { PARTS, LINES } from "./opening.js?v=0.97.3";
-import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.97.3";
-import { DIRECTIONS, FACINGS } from "./space.js?v=0.97.3";
-import { isObject, isLine } from "./shapes.js?v=0.97.3";
-import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.97.3";
-import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.97.3";
-import { PART_IDS } from "./time.js?v=0.97.3";
-import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.97.3";
-import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.97.3";
+import { ANSWERED } from "./verbs.js?v=0.97.4";
+import { ACTIONS } from "./actions.js?v=0.97.4";
+import { PARTS, LINES } from "./opening.js?v=0.97.4";
+import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.97.4";
+import { DIRECTIONS, FACINGS } from "./space.js?v=0.97.4";
+import { isObject, isLine } from "./shapes.js?v=0.97.4";
+import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.97.4";
+import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.97.4";
+import { PART_IDS } from "./time.js?v=0.97.4";
+import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.97.4";
+import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.97.4";
 
 // ---- The list ------------------------------------------------------------------------------------------------------
 // What each piece of a world may have. A thing may also answer a verb (a field named like the action: `take`, `talk`),
