@@ -14,13 +14,13 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.97.1";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.97.1";
-import { inScope, person } from "./place.js?v=0.97.1";
-import { receives } from "./use.js?v=0.97.1";
-import { ACTIONS, isAction } from "./actions.js?v=0.97.1";
-import { distance } from "./fields.js?v=0.97.1";
-import { PRACTICE, VERB } from "./practice.js?v=0.97.1";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.97.2";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.97.2";
+import { inScope, person } from "./place.js?v=0.97.2";
+import { receives } from "./use.js?v=0.97.2";
+import { ACTIONS, isAction } from "./actions.js?v=0.97.2";
+import { distance } from "./fields.js?v=0.97.2";
+import { PRACTICE, VERB } from "./practice.js?v=0.97.2";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -151,6 +151,10 @@ function withLateJoin(words) {
   return w;
 }
 function read(text, state, words, seen = "", which = null, picks = []) {
+  const r = readJoining(text, state, words, seen, which, picks);
+  return r.error ? answerFirst(r, text, state, words, seen, which, picks) : r;
+}
+function readJoining(text, state, words, seen = "", which = null, picks = []) {
   const r = readOnce(text, state, words, seen, which, picks), full = r.error ? withLateJoin(words) : null;
   if (!full) return r;
   const g = words.words.grammar, late = new Set((g.lateJoin || []).map(x => normalise(x, g)));
@@ -170,6 +174,29 @@ function byJoin(e, tokens, late, g) {
   const named = new Set(name);
   return name.length > 1 && tokens.some((t, i) => late.has(t) && tokens.slice(0, i).some(x => named.has(x)) && tokens.slice(i + 1).some(x => named.has(x)));
 }
+
+// An answer word (the pack's yes and no words) is never part of a thing's name: a line that starts with one when no question waits
+// ("no, look", "no detrás del mostrador"), and failed because of it (a thing not here whose name starts with it, or unsure about it),
+// is read without it. The rest read as a command is the reading; else a reply about another word in it stands (unsure about "once");
+// else the reply to the answer word alone. Only failed lines, so every command understood before reads the same; never a word that
+// starts a verb, a direction or a session command, or that a thing of the world has among its own words.
+function answerFirst(r, text, state, words, seen, which, picks) {
+  if (state.pending?.question || state.ended) return r;
+  const g = words.words.grammar, W = vocabulary(withWorld(words, state)), e = r.error;
+  const tokens = normalise(text, g).split(" ").filter(Boolean), first = tokens[0];
+  if (!(W.yes.has(first) || W.no.has(first)) || ownWord(first, W)) return r;
+  if (matchPhrase(tokens, 0, W.verbs) || matchPhrase(tokens, 0, W.dirs) || matchPhrase(tokens, 0, W.meta)) return r;
+  const named = ["@notHere", "@onlyMentioned"].includes(e.say) && typeof e.arg === "string" && normalise(e.arg, g).split(" ")[0] === first;
+  if (!named && !(e.say === "@unsure" && e.word && normalise(e.word, g) === first)) return r;
+  const cut = text.match(/^\s*(\S+)(.*)$/s), chunk = cut ? normalise(cut[1], g).split(" ").filter(Boolean) : [];
+  const rest = chunk[0] === first && chunk.slice(1).every(t => W.punct.has(t)) ? cut[2] : tokens.slice(1).join(" ");
+  if (!normalise(rest, g).split(" ").some(t => t && !W.punct.has(t))) return r;
+  const again = read(rest, state, words, seen, which, picks);
+  if (again.actions || again.meta || (again.error?.say === "@unsure" && again.error.word)) return again;
+  return { error: { say: "@unsure" } };
+}
+const ownWord = (word, W) => Object.values(W.names).some(n => [...(n.nouns || []), ...(n.adj || []), ...(n.multi || []).flat()].some(x => x.split(" ").includes(word)))
+  || [...Object.values(W.scenery).flat(), ...Object.values(W.parts).flat()].some(s => (s.words || []).some(x => x.split(" ").includes(word)));
 
 // The reading itself (parse() adds the "did you mean"): layer 0 (an answer, the end, "which do you mean"), session
 // commands, then each command in turn. picks: things already chosen in answer to "Which do you mean…?".
