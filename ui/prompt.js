@@ -4,8 +4,8 @@
 // after the cursor, and the whole line is faint; typing, it is yellow and the ↵ at its right end (a send button) is bright.
 // The form's data-empty says which (ui/prompt.css).
 
-import { makeHistory } from "./history.js?v=0.98.0";
-import { touch } from "./media.js?v=0.98.0";
+import { makeHistory } from "./history.js?v=0.98.1";
+import { touch } from "./media.js?v=0.98.1";
 
 // Earlier commands (↑ / ↓): the commands run, typed or clicked (js/turn.js runCommand calls remember()), kept for this visit to the page (ui/history.js). This module
 // is created once, so they carry across a new game and a loaded one; they are never saved.
@@ -62,10 +62,14 @@ export function mount(root, on) {
     if (!root.contains(e.target) && !e.target.closest("[popover], dialog")) chosen = false;
   });
   // A click with the mouse on a button leaves no focus on it: Enter, meant for the line, must not press it again. (Tab and
-  // Enter or Space on a button keep the focus there, as they should: e.detail is 0 for those.)
+  // Enter or Space on a button keep the focus there, as they should: e.detail is 0 for those.) Not inside an open popover
+  // or a dialog, which keep their focus. The directions and the inventory are popovers too, but on a wide window they are
+  // shown in the strip, not open: there a button is like any other. (Diego, 3 Dec 2026: after a click on an inventory item,
+  // typing went nowhere and only lit the item's focus ring.)
+  const opened = "[popover]:popover-open, dialog";
   document.addEventListener("click", (e) => {
     const b = e.detail && e.target.closest("button, [role=button]");
-    if (b && document.activeElement === b && !b.closest("[popover], dialog")) b.blur();
+    if (b && document.activeElement === b && !b.closest(opened)) b.blur();
   });
   // A click or tap anywhere on the box (the ">", the empty space, the placeholder) takes the line; on the text itself the
   // input lies on top and takes the click, placing the cursor. A tap on ↵ sends (the form's submit) instead.
@@ -84,7 +88,7 @@ export function mount(root, on) {
   });
   document.addEventListener("keydown", (e) => {
     if (e.target === cmd || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest && e.target.closest("[popover]")) return;
+    if (e.target.closest && e.target.closest(opened)) return;      // (an open panel keeps its keys: above)
     if (e.target.closest && e.target.closest("button, [role=button], select") && (e.key === "Enter" || e.key === " " || e.key === "Tab")) return;
     // A letter (or an accent key, which starts one: ´ then e) typed with focus elsewhere goes to the line, and chooses it.
     if (e.key.length === 1 || e.key === "Dead" || e.key === "Backspace" || e.key === "Enter") { chosen = true; focus(); }
