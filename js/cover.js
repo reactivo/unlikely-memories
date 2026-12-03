@@ -1,6 +1,6 @@
 // A cover's timing and crop, pure (docs/splash/PLAN.md, third build; INTERFACE.md §13a): ui/splash.js and the Node tests use it.
 
-import art from "../content/art.js?v=0.97.5";
+import art from "../content/art.js?v=0.98.0";
 
 // How many of a cover's `count` shapes are shown `t` ms after the splash opened: the first at once (t = 0: 1, the background), the last at
 // `ms`, in between as the fraction of the time to the power `ease` (> 1: slow at first, quicker at the end), so the whole takes `ms`
