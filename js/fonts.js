@@ -1,4 +1,4 @@
-// The fonts the game can be shown in (ARCHITECTURE.md §7 "Styles", css/fonts/). m5x7 is the game's own font and the default:
+// The fonts the game can be shown in (ARCHITECTURE.md §7 "Styles", css/fonts/). Glossapix is the game's own font and the default:
 // it is css/typography.css's, needs no file and no attribute. Every other font is one CSS file in css/fonts/ with its @font-face
 // rules and a :root[data-font="<id>"] block that overrides the font tokens (--font-game, --letter-spacing, the --text-* sizes,
 // the --line-* heights, the nudges, and the story's own --log-text and --log-line if it wants). Choosing one sets data-font on
@@ -7,7 +7,8 @@
 //
 // `em`: the font's grid, font pixels to the em (sharp at multiples of em px; the debug panel's − and + step through them).
 // To add a font: its files in fonts/, its CSS file in css/fonts/ (copy pixel-code.css), and one line below. `family`: the font's family
-// when it differs from the name shown; a font may set only the story's (--font-log) and leave the rest in m5x7 (dosage-story.css).
+// when it differs from the name shown. Each file serves the story (data-font-log) and the interface (data-font), chosen apart (useFont's `part`),
+// so the story may be in one font and the rest in Glossapix.
 // `rev`: bump it whenever the font's CSS file changes, so browsers fetch the new file instead of the one they keep (the
 // file's address gets ?v=<rev>; Diego's browser kept showing an earlier font file, 4 Nov 2026).
 // Used by the debug panel (ui/debug.js, Typography) today; the Options menu could offer the same list later.

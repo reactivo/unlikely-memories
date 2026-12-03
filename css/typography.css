@@ -4,12 +4,12 @@
    --text-* and --line-* values in tokens.css. Each style is used by putting its class on the element (in index.html or
    in the script that makes it); the pieces (ui/*.css) never set a font size, line height or capitals themselves. */
 
-/* The game's font: m5x7 by Daniel Linssen (CC0), a proportional pixel font. Other fonts can be tried in its place, each with
+/* The game's font: Glossapix (fonts/Glossapix-LICENSE.txt), a proportional pixel font. Other fonts can be tried in its place, each with
    its own file in css/fonts/ (loaded only when chosen: js/fonts.js), which overrides the tokens below and tokens.css's sizes
-   and line heights under :root[data-font="<id>"]. The old computers' fonts in fonts/ are not declared. The buttons' symbols are icons, not text (img/icons/, .icon in utilities.css). */
+   and line heights under :root[data-font="<id>"]. The buttons' symbols are icons, not text (img/icons/, .icon in utilities.css). */
 @font-face {
   font-family: "Glossapix";
-  src: url("../fonts/Glossapix.woff?v=0.97.0") format("woff");   /* the game's font since 29 Nov 2026 (Diego); m5x7 before it, now css/fonts/m5x7.css */
+  src: url("../fonts/Glossapix.woff?v=0.97.1") format("woff");   /* the game's font since 29 Nov 2026 (Diego); m5x7 before it, now css/fonts/m5x7.css */
 }
 
 @layer typography {
@@ -32,11 +32,11 @@
     --object-sign-left: .05em;
 
     /* How far the picture of an object (ui/log.css) moves down, so its top lines up with the top of the capitals
-       beside it: the space m5x7 leaves above its capitals on a story line. */
+       beside it: the space Glossapix leaves above its capitals on a story line. */
     --figure-nudge: 0.25em;
 
-    /* The story's own size and line height (.text-log and .text-echo, below; the fade above the prompt, css/layout.css): m5x7's
-       (--log-text: tokens.css, as M; the line as --line-xxs), their own tokens so that the story's font and the interface's are
+    /* The story's own size and line height (.text-log and .text-echo, below; the fade above the prompt, css/layout.css): Glossapix's
+       (--log-text: tokens.css, as M on phones; the line as --line-xxs), their own tokens so that the story's font and the interface's are
        chosen apart (css/fonts/: data-font-log and data-font) and the debug panel can tune each. The panel sets them inline on <html>. */
     --log-line: 1.0833;   /* 13 of Glossapix's 12 pixels to the em: every line ends on a whole screen pixel on a phone */
   }
@@ -47,8 +47,8 @@
   }
 
   /* Letter spacing on every element, not once on the body: an em is turned into pixels where it is set, and the pixels are what
-     is inherited, so set on the body (16px) every text got 0.16px whatever its size. Set on each element, it is .01em of that
-     element's own size: 0.28px in the 28px story (Diego, 5 Nov 2026). Zero specificity: any piece may still set its own. */
+     is inherited, so set on the body (16px) every text got 0.16px whatever its size. Set on each element, it is that share of the
+     element's own size (at .01em, 0.28px in the 28px story: Diego, 5 Nov 2026). Zero specificity: any piece may still set its own. */
   :where(body, body *, body *::before, body *::after) {
     letter-spacing: var(--letter-spacing);
   }

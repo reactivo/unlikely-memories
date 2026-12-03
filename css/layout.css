@@ -1,8 +1,9 @@
-/* LAYOUT: the shape of the page, and the one place the breakpoints live (with tokens.css, for the text sizes).
+/* LAYOUT: the shape of the page, and its breakpoints (the text sizes' are in tokens.css).
 
    The numbers that shape the page are in the first blocks below. Then the page itself. Then, last, the pieces that look
    different on phones and on bigger windows: this file sets a few variables on them, and each piece's own CSS
-   (ui/*.css) uses them. A piece never positions itself on the page and never has its own media query. */
+   (ui/*.css) uses them. A piece never positions itself on the page; it may add a breakpoint of its own (the list of
+   games' grid gains a column on a very wide window: ui/home.css). */
 @layer layout {
   :root {
     /* The page's side padding. */
@@ -46,8 +47,9 @@
     /* The two lines of fade above the prompt, and the same space left empty after the newest text. */
     --fade: calc(var(--log-text) * var(--log-line) * 2);   /* (two lines of the story: typography.css) */
 
-    /* The four breakpoints, always written exactly like this (CSS variables can't be used inside media queries), only in
-       this file and tokens.css; the scripts ui/map.js and ui/tabs.js ask the same question as the second:
+    /* The four breakpoints, written where they are used (CSS variables can't be used inside media queries): here, the other
+       shared sheets in css/, a font's file (css/fonts/), ui/home.css. The line between the phone and the strip layout (the
+       second) is one value everywhere it is written; scripts ask the same with matchMedia (ui/media.js, `wide`):
          (min-height: 560px)                         the title bar and the picture stick at the top of the window; below
                                                      that (a phone turned sideways) they scroll away with the story.
                                                      The prompt (and the tabs) always stick at the bottom.
@@ -102,7 +104,7 @@
       --strip: calc(3 * var(--tile) + 2 * var(--tile-gap));                   /* the strip's width: three tiles and their two gaps */
       --strip-gap: calc(var(--tile) * 4 / 3);                                 /* between the story and the strip: 64px at full size */
 
-      /* The rows that are not the picture, added up from what they are made of (at full size: 16 + 25.5 + 3 × 8 + 37.5 + 32). */
+      /* The rows that are not the picture, added up from what they are made of (at full size: 16 + 26 + 3 × 8 + 30 + 2 × 8 + 32). */
       --fixed-rows: calc(
         var(--page-top)                          /* the padding above the title bar */
         + var(--text-m) * var(--line-xxs)        /* the title bar: one line of .text-title (typography.css) */
@@ -386,7 +388,7 @@
   @media (min-width: 760px) and (min-height: 560px) {
 
     /* Tools ≡ (ui/tools.css): shown here only, in the strip, under the inventory: one row as high as a compass tile and the whole
-       strip wide, its name (SETTINGS) alone at the buttons' size (--text-button: S here), no icon (until 14 November 2026 one tile at the top of the strip, at its right end). */
+       strip wide, its name (SETTINGS) alone at the buttons' size (--text-button), no icon (until 14 November 2026 one tile at the top of the strip, at its right end). */
     .tools {
       --tools-display: grid;
       --tools-columns: 1fr;
@@ -416,12 +418,9 @@
       --figure-direction: row;
     }
 
-    /* Landing page (ui/home.css): the column as wide as the game's at most; each card's picture on the left (3/7) and
-       its text on the right (4/7); the buttons at the bottom of the card. */
+    /* Landing page (ui/home.css): the column as wide as the game's at most; the buttons at the bottom of the card. */
     .home {
       --home-column-max: var(--column-max);
-      --card-columns: minmax(0, 3fr) minmax(0, 4fr);
-      --card-column-gap: var(--space-l);
       --buttons-margin-top: auto;
       --play-height: var(--tile-max);   /* its buttons as SETTINGS in the strip at full size */
     }

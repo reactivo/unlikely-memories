@@ -136,7 +136,7 @@ export default {
         "................"
       ]
     } },
-  // A world's cover (docs/splash/PLAN.md; INTERFACE.md §13a): its own page's poster, 320 x 400, with the world's title drawn into its pixels by the
+  // A world's cover (docs/splash/PLAN.md; INTERFACE.md §13a): its own page's poster, 480 x 560, with the world's title drawn into its pixels by the
   // engine (js/title.js) in a band of plain colour: `bands` are the rows [from, to) of the top band and the bottom one (a cover's `titleAt`); the title
   // is set in capitals in `titleFont` (a name in content/titlefonts/, made by tools/titlefont.mjs from a pixel TTF; the debug panel's Typography
   // section tries the others), one line when it fits at a scale of `titleScale.min` or more within `titleWidth` pixels, else two balanced lines, at the
@@ -151,7 +151,7 @@ export default {
     // The cover draws itself when the splash opens (js/cover.js, shownAt; ui/splash.js): its drawing list painted shape by shape, in its own order,
     // the first (the background) at once, in `ms` in all whatever the number of shapes; `ease` > 1 makes the first shapes slower than the last
     // (the shapes shown go as the time's fraction to the power `ease`). Then the title, then the cycles and loops. A tap or key skips it; reduced motion
-    // shows the finished poster at once. The cover's size on screen: the crop on an upright phone at whole device pixels per cover pixel (js/cover.js, fitWidth), the whole poster fitted to the window's height elsewhere.
+    // shows the finished poster at once. The cover's size on screen: the crop on an upright phone as wide as the screen, all 480 columns on a wide window as wide as the column, at any scale (ui/splash.js, fit; css/layout.css).
     drawIn: { ms: 2500, ease: 1.4 } },
   palette: {
     name: "EGA",
@@ -163,7 +163,7 @@ export default {
     shapes: ["rect", "poly", "ellipse", "line", "dots"],
     fills: ["color", "mix", "fade", "stripes", "null"],
     maxShapes: 250,                                // every picture, in either style (BRIEF.md §7)
-    // The shapes a picture is drawn in, by style (BRIEF.md §7, "Enough to look at"), and with the haze modifier (`haze`): [fewest, most]. Fewer than
+    // The shapes a picture is drawn in, by style (BRIEF.md §7, "Counts"), and with the haze modifier (`haze`): [fewest, most]. Fewer than
     // the lowest is warned of by the checker (only for a world whose shots plan their motion); more than `maxShapes` is a problem.
     // An ending's picture has a lower floor than a room's (the same upper limits): `endings`; with haze, the lower of the two floors.
     ranges: { dithered: [60, 120], flat: [80, 160], haze: { dithered: [30, 60], flat: [65, 120] }, endings: { dithered: [40, 120], flat: [55, 160] } },

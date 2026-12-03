@@ -8,27 +8,27 @@
 <title>Please Remain Present · Unlikely Memories</title>
 <!-- Styles: tokens first (it declares the layer order), then base, typography, layout, the keys (every tile button) and
      utilities, then one file per interface piece. The text styles are the .text-* classes (css/typography.css). See ARCHITECTURE.md §7 "Styles". -->
-<link rel="stylesheet" href="../css/tokens.css?v=0.97.0">
-<link rel="stylesheet" href="../css/base.css?v=0.97.0">
-<link rel="stylesheet" href="../css/typography.css?v=0.97.0">
-<link rel="stylesheet" href="../css/layout.css?v=0.97.0">
-<link rel="stylesheet" href="../css/key.css?v=0.97.0">
-<link rel="stylesheet" href="../css/utilities.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/titlebar.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/scene.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/log.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/prompt.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/compass.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/inventory.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/tools.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/tabs.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/options.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/switch.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/soundpanel.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/map.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/home.css?v=0.97.0">
-<link rel="stylesheet" href="../ui/splash.css?v=0.97.0">
-<script type="module" src="../js/main.js?v=0.97.0"></script>
+<link rel="stylesheet" href="../css/tokens.css?v=0.97.1">
+<link rel="stylesheet" href="../css/base.css?v=0.97.1">
+<link rel="stylesheet" href="../css/typography.css?v=0.97.1">
+<link rel="stylesheet" href="../css/layout.css?v=0.97.1">
+<link rel="stylesheet" href="../css/key.css?v=0.97.1">
+<link rel="stylesheet" href="../css/utilities.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/titlebar.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/scene.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/log.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/prompt.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/compass.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/inventory.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/tools.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/tabs.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/options.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/switch.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/soundpanel.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/map.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/home.css?v=0.97.1">
+<link rel="stylesheet" href="../ui/splash.css?v=0.97.1">
+<script type="module" src="../js/main.js?v=0.97.1"></script>
 </head>
 <body>
 
@@ -108,7 +108,7 @@
 
 <!-- A world's own page (/<id>/: generated from this file by tools/pages.mjs, which marks the page <html data-world="<id>">): its cover and the
      keys. The third view of this page (css/layout.css shows one at a time; ui/splash.js fills it in); on the list's page and in the game it is
-     never shown. The cover's picture is the canvas, drawn from the world's pictures.js `cover` (320 x 400), with the world's title drawn into
+     never shown. The cover's picture is the canvas, drawn from the world's pictures.js `cover` (480 x 560), with the world's title drawn into
      its pixels by the engine (js/title.js); the canvas's label and the heading (visually hidden) carry the title for a screen reader. -->
 <main class="splash text-ui" id="splash" aria-labelledby="splash-title">
   <div class="poster">
@@ -170,8 +170,8 @@
 </main>
 
 <!-- Options: a popover (HTML popover API) opened by the ≡ button. Non-modal: it closes with Esc, by clicking
-     outside, or with the button again; it sits in the browser's top layer, above everything else. No title of its own: two
-     blocks, SOUND (the three sliders: ui/soundpanel.js), GRAPHICS (the CRT effect and Reflections switches: ui/graphicspanel.js) and GAME (Restart game, Quit: ui/options.js). SOUND's heading line holds the on/off switch (ui/soundpanel.js). -->
+     outside, or with the button again; it sits in the browser's top layer, above everything else. No title of its own: three
+     blocks, SOUND (the Sound on/off switch and the three sliders: ui/soundpanel.js), GRAPHICS (the CRT effect and Reflections switches: ui/graphicspanel.js) and GAME (Restart game, Quit: ui/options.js). -->
 <div id="options-panel" class="options text-ui" popover role="dialog" aria-label="Settings" tabindex="-1">
   <section class="sound" aria-labelledby="sound-title">
     <h2 id="sound-title">SOUND</h2>

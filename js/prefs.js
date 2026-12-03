@@ -1,4 +1,4 @@
-// What this device remembers (the language, the music switch).
+// What this device remembers (the language, the sound's switch and sliders, the graphics switches).
 // Browser storage can be blocked (private windows, previews), so failures are ignored and the game still works.
 
 // Remember a value.

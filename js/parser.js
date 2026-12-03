@@ -14,13 +14,13 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.97.0";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.97.0";
-import { inScope, person } from "./place.js?v=0.97.0";
-import { receives } from "./use.js?v=0.97.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.97.0";
-import { distance } from "./fields.js?v=0.97.0";
-import { PRACTICE, VERB } from "./practice.js?v=0.97.0";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.97.1";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.97.1";
+import { inScope, person } from "./place.js?v=0.97.1";
+import { receives } from "./use.js?v=0.97.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.97.1";
+import { distance } from "./fields.js?v=0.97.1";
+import { PRACTICE, VERB } from "./practice.js?v=0.97.1";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -137,7 +137,10 @@ function compoundFix(text, state, words, seen) {
 // A pack's `grammar.lateJoin` words ("behind", "onto", *detrás*, *junto*) join two things only when the command is not understood without
 // them: it is read first as the pack's other lists have it, so anything understood (or answered, even by an error) before the words were
 // added is read and answered the same, a thing whose own name holds one still found by its name. Only a command that failed, and says one
-// of them, is read again with them as prepositions that bring in a second thing; if that reads, it is the reading, else the first error stands.
+// of them, is read again with them as prepositions that bring in a second thing; if that reads, it is the reading. If it fails too, the first
+// reading's error stands unless it comes from a joining word (`byJoin`): then the player wrote two things, and the joined reading's error is
+// the reply ("put pill under the box": the box is not here, not a "pill box"). An error about another word ("the bell over the door rings":
+// unsure about "rings") is the better reply and stands.
 const joined = new WeakMap();
 function withLateJoin(words) {
   if (joined.has(words)) return joined.get(words);
@@ -153,7 +156,19 @@ function read(text, state, words, seen = "", which = null, picks = []) {
   const g = words.words.grammar, late = new Set((g.lateJoin || []).map(x => normalise(x, g)));
   if (!normalise(text, g).split(" ").some(t => late.has(t))) return r;
   const again = readOnce(text, state, full, seen, which, picks);
-  return again.actions ? again : r;
+  return again.actions || (again.error && byJoin(r.error, normalise(text, g).split(" "), late, g)) ? again : r;
+}
+// Does the first reading's error come from a joining word? Unsure about the joining word itself ("put the lamp AGAINST the wall"), or a
+// name not found that holds one ("pastilla debajo caja") or runs across one, its words on both sides of it ("put PILL under the BOX").
+// A reply of the room's own scenery answered, and stands.
+function byJoin(e, tokens, late, g) {
+  if (e.scenery) return false;
+  if (e.say === "@unsure") return !!e.word && normalise(e.word, g).split(" ").some(t => late.has(t));
+  if (!["@notHere", "@onlyMentioned"].includes(e.say) || typeof e.arg !== "string") return false;
+  const name = normalise(e.arg, g).split(" ");
+  if (name.some(t => late.has(t))) return true;
+  const named = new Set(name);
+  return name.length > 1 && tokens.some((t, i) => late.has(t) && tokens.slice(0, i).some(x => named.has(x)) && tokens.slice(i + 1).some(x => named.has(x)));
 }
 
 // The reading itself (parse() adds the "did you mean"): layer 0 (an answer, the end, "which do you mean"), session

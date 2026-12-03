@@ -1,12 +1,12 @@
-// A world's own page, /<id>/ (docs/splash/PLAN.md; INTERFACE.md §13a): its cover (a 480 × 400 picture, painted by the game's painter and
+// A world's own page, /<id>/ (docs/splash/PLAN.md; INTERFACE.md §13a): its cover (a 480 × 560 picture, painted by the game's painter and
 // animated by its cycles and loops, as the room's picture is: ui/scene.js) with the world's title drawn into its pixels, and the buttons: CONTINUE
 // (only with a saved game), NEW GAME, and the way back to the list of games. Drawn from what the controller hands it (js/screens.js,
 // showSplash), never from the game's state; it decides nothing about which game is saved or what starting one does (the buttons are
 // on.play(id), on.play(id, true), as on a card of the list: ui/home.js). The music is the controller's too (ui/sound.js).
-// The canvas is the cover's own 480 × 400 pixels; CSS stretches it with hard edges (ui/splash.css). On an upright phone the box shows only the
-// crop (columns 80-399: css/layout.css's own test for the room's picture crop, `--splash-cols` 320; asked of the CSS here) at a width of whole device
-// pixels per cover pixel (js/cover.js, fitWidth: the poster's width is set here from what the CSS leaves, `--splash-width`, asked of a probe); on a
-// wide window the whole 480 × 400 shows at the width the CSS gives (fitted to the window's height, any scale: the CRT look hides the unevenness).
+// The canvas is the cover's 480 columns and ROWS rows (the poster's box: mount, below); CSS stretches it with hard edges (ui/splash.css). On an
+// upright phone the box shows only the crop (columns 80-399: css/layout.css's own test for the room's picture crop, `--splash-cols` 320; asked of
+// the CSS here); on a wide window all 480 columns. Either way at the width the CSS gives (`--splash-width`), any scale (fit: the CRT look hides
+// the unevenness).
 // The cover draws itself when the page opens, as Sierra's pictures did: its drawing list painted shape by shape (js/paint.js, painter: one more
 // shape onto the grid as it is) in art.cover.drawIn.ms in all (js/cover.js, shownAt), under the title (there from the start), then the cycles and loops begin. A tap,
 // click or key skips to the finished poster (it only finishes: a button pressed then does its own action as always); reduced motion shows the
@@ -17,16 +17,16 @@
 // drawn from the finished pixels each frame drawn, as the room's picture has it; a cover with clear pixels (transparent) gets none, as the
 // look is an opaque rectangle.
 
-import art from "../content/art.js?v=0.97.0";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.0";
-import { putPixels, compileLoop, underMask, RGB, CLEAR_PIXEL } from "./draw.js?v=0.97.0";
-import { painter } from "../js/paint.js?v=0.97.0";
-import { shownAt, fitWidth, liveCycles } from "../js/cover.js?v=0.97.0";
-import { screen, settings as lookSettings } from "./crt.js?v=0.97.0";
-import { prepareCycles, motionInto, stepsOf } from "./effects.js?v=0.97.0";
-import { reducedMotion, calm } from "./media.js?v=0.97.0";
+import art from "../content/art.js?v=0.97.1";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.1";
+import { putPixels, compileLoop, underMask, RGB, CLEAR_PIXEL } from "./draw.js?v=0.97.1";
+import { painter } from "../js/paint.js?v=0.97.1";
+import { shownAt, liveCycles } from "../js/cover.js?v=0.97.1";
+import { screen, settings as lookSettings } from "./crt.js?v=0.97.1";
+import { prepareCycles, motionInto, stepsOf } from "./effects.js?v=0.97.1";
+import { reducedMotion, calm } from "./media.js?v=0.97.1";
 
-// The cover's size (art.cover): 480 wide, 400 tall.
+// The cover's size (art.cover): 480 wide, 560 tall.
 export const COVER = { width: art.cover.width, height: art.cover.height };
 
 // The buttons, in order, for a world: CONTINUE only with a saved game; NEW GAME drops the saved game (fresh) when there is one (as on a
@@ -139,7 +139,7 @@ export function mount(root, on) {
     stackKeys();
     if (o !== off || art !== artRows) { off = o; artRows = art; match = true; if (frame) render(performance.now()); }
   }
-  window.addEventListener("resize", fit);                // (a zoom changes the ratio; the probe's own size is watched too: it has none while the page is hidden)
+  window.addEventListener("resize", fit);                // (a zoom changes the ratio; the poster's own size is watched too: it has none while the page is hidden)
   if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(poster);
 
   // The draw-in: `build` the painter that shows the poster growing (and, painted to its end, the finished poster: one painting in all, so the page

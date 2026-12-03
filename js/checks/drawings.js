@@ -2,10 +2,10 @@
 // shapes its style asks for (BRIEF.md §7). A picture is { version, draw: [shapes], cycles?, overlays?, loops? }, a room's or an ending's.
 // Pure: reads the picture, never changes it.
 
-import art from "../../content/art.js?v=0.97.0";
-import { isGroup, isShapeOf, areaPixels, shownDraw, openDrawingProblems } from "../picture.js?v=0.97.0";
-import { paintPicture } from "../paint.js?v=0.97.0";
-import { Report, collect } from "./registry.js?v=0.97.0";
+import art from "../../content/art.js?v=0.97.1";
+import { isGroup, isShapeOf, areaPixels, shownDraw, openDrawingProblems } from "../picture.js?v=0.97.1";
+import { paintPicture } from "../paint.js?v=0.97.1";
+import { Report, collect } from "./registry.js?v=0.97.1";
 
 // What is wrong with one picture ({ version, draw: [shapes], cycles?, overlays?, loops? }), a room's or an ending's: only the shapes
 // and fills of the art spec, colours 0–15, at most `maxShapes`, unique ids, at most 3 cycles that point at real shapes (and sweep, rest and the scroll's area right), and at most 1 loop.
@@ -80,7 +80,7 @@ function emptyAreas(why, picture, objects, only, away) {
     if (typeof a === "string" && !seen.some(areas => areas[a]?.length)) why.add("cycle.area-empty", `cycle "${c.name ?? "?"}": its area "${a}" paints nothing (later shapes cover all of it), so the cycle has nothing of it to move: draw that shape later so it shows, or point the cycle at a shape that shows`);
 }
 
-// A scroll's area is never also another cycle's (ART-DIRECTION.md §6.1): the pixels the scroll's areas show, and those another cycle's do.
+// A scroll's area is never also another cycle's (BRIEF.md §7, "Cycles"): the pixels the scroll's areas show, and those another cycle's do.
 function scrollOverlaps(why, picture, objects, only, away) {
   const cycles = picture.cycles || [];
   if (!cycles.some(c => c?.style === "scroll") || cycles.length < 2) return;

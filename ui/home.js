@@ -2,17 +2,17 @@
 // the world has a saved game), under the logo. Drawn from the list the controller hands it, not from the game's state.
 // Never decides which games exist or what a saved game is (js/session.js and js/screens.js read them; worlds/index.js, js/saves.js); CONTINUE is the intent
 // on.play(id), NEW GAME on.play(id, true) when there is a saved game it replaces (else on.play(id)). A world with a cover has a page of its own
-// (/<id>/, ui/splash.js: CONTINUE and NEW GAME are there), so its card has one button, LOAD GAME, on.open(id).
+// (/<id>/, ui/splash.js: CONTINUE and NEW GAME are there), so its card has one button, PLAY GAME (the pack's `loadGame`), on.open(id).
 
-import { VERSION } from "../js/version.js?v=0.97.0";
-import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.97.0";
-import art from "../content/art.js?v=0.97.0";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.0";
-import { thumbnails } from "./crt.js?v=0.97.0";
+import { VERSION } from "../js/version.js?v=0.97.1";
+import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.97.1";
+import art from "../content/art.js?v=0.97.1";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.1";
+import { thumbnails } from "./crt.js?v=0.97.1";
 
 // The buttons on a card, left to right: CONTINUE (continues the saved game) when the world has one, then NEW GAME, which starts
 // from scratch and drops the saved game (fresh: true; Diego, 27 Oct 2026: no question, choosing NEW GAME is the answer).
-// A world with a cover (cover: true): one button, LOAD GAME, which goes to the world's page (open: true), saved game or not.
+// A world with a cover (cover: true): one button, PLAY GAME (`loadGame`), which goes to the world's page (open: true), saved game or not.
 // t: the language pack's home texts.
 export function buttonsFor(saved, t, cover = false) {
   if (cover) return [{ label: t.loadGame, open: true }];

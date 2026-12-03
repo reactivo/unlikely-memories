@@ -29,7 +29,7 @@
     --echo-gap:     var(--space-s);           /* between an echo and the line above it, whatever that line is */
     --object:       var(--color-text);        /* an object's name: looks like the story text… */
     --object-mark:  var(--color-highlight);   /* …with a small mark after it, in this colour… */
-    --object-sign:  "+";                      /* …this character (m5x7's own plus)… */
+    --object-sign:  "+";                      /* …this character (the font's own plus)… */
     /* …nudged to sit snugly after the word (--object-sign-top and --object-sign-left: typography.css). */
     --object-hover: var(--color-highlight);   /* the name under the pointer */
     --past:         var(--color-text-dim);    /* everything in rooms you've left: one grey, like your echoed commands */
@@ -162,20 +162,22 @@
       color: var(--echo-neutral);
     }
 
-    /* The five health bars before a health line, on m5x7's pixel grid (one font pixel = 1/16 em): each bar 2 × 7 font pixels,
-       2 apart, 5 before the phrase, standing on the baseline. The first `level` are filled in the line's colour, the rest
-       faint. In em, so they follow the text size. Rooms you've left: the line's colour is grey, so the filled bars are too. */
+    /* The five health bars before a health line, on the font's own pixel grid: twelfths of an em, Glossapix's pixel (its `em`
+       in js/fonts.js; no CSS value states a font's pixel, so twelfths are written here: a font with another grid leaves the bars
+       off its pixels). Each bar 2 × 7 pixels (as tall as the capitals), 2 apart, 5 before the phrase, standing on the baseline.
+       The first `level` are filled in the line's colour, the rest faint. In em, so they follow the text size. Rooms you've left:
+       the line's colour is grey, so the filled bars are too. */
     & .bars {
       display: inline-flex;
-      gap: 0.125em;
-      margin-right: 0.3125em;
+      gap: calc(2em / 12);
+      margin-right: calc(5em / 12);
       vertical-align: baseline;
     }
 
     & .bars i {
       display: block;
-      width: 0.125em;
-      height: 0.4375em;
+      width: calc(2em / 12);
+      height: calc(7em / 12);
       background: var(--bar-empty);
     }
 
@@ -183,11 +185,10 @@
       background: currentColor;
     }
 
-    /* The small inventory slot before the echo of a thing you gained or lost (log.js, `.held`), on m5x7's pixel grid: a box
-       1em square, so each of the sprite's 16 pixels is one font pixel (1/16 em), 5 font pixels before the phrase, like the
-       bars. It takes no height in the line (an inline-block of height 0 on the baseline; the box is drawn over it), so the line
+    /* The small inventory slot before the echo of a thing you gained or lost (log.js, `.held`), on the sprite's grid of sixteenths, not the
+       font's: a box 1em square, so each of the sprite's 16 pixels is 1/16 em, 5 sixteenths before the phrase. It takes no height in the line (an inline-block of height 0 on the baseline; the box is drawn over it), so the line
        is as tall as any other: the box runs from 0.25em below the baseline to 0.75em above it, the capitals in its middle.
-       Gained: a filled slot, with the sprite. Lost: an empty slot, its outline one font pixel wide, the sprite grey and faint.
+       Gained: a filled slot, with the sprite. Lost: an empty slot, its outline 1/16 em wide, the sprite grey and faint.
        Rooms you've left: the sprite goes grey too, like the pictures there. */
     & .held {
       display: inline-block;

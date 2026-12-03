@@ -1,4 +1,4 @@
-// The short way of writing pictures (ART-DIRECTION.md §5): one line per shape, which is what the AI writes,
+// The short way of writing pictures (BRIEF.md §7, "Notation and rules"; why: ART-DIRECTION.md §5): one line per shape, which is what the AI writes,
 // about 40% smaller than the same shapes in JSON. The engine turns it into the drawing list it stores and draws.
 //
 //   rect    sky   0,0,320,58          fade:0,1/0,0/0,58
@@ -22,8 +22,8 @@
 // the point itself, t = 0 the vanishing point:   vp 160,60   poly wall 40,120@1 40,120@0.5 ...   rect and ellipse take plain numbers.
 // Pure: no page; it reads a state (roomDraw, awayFrom), never changes it.
 
-import art from "../content/art.js?v=0.97.0";
-import { placeOf, shut } from "./place.js?v=0.97.0";
+import art from "../content/art.js?v=0.97.1";
+import { placeOf, shut } from "./place.js?v=0.97.1";
 
 const SHAPES = ["rect", "poly", "ellipse", "line", "dots"];
 const num = (s) => { const n = Number(s); if (s === "" || !Number.isFinite(n)) throw new Error(`"${s}" isn't a number`); return n; };
@@ -256,7 +256,7 @@ export function shapeSpan(shape) {
   return xs.length ? [Math.min(...xs), Math.max(...xs)] : null;
 }
 
-// ---- Open drawings: a thing that opens is drawn twice (BRIEF.md §7; ART-DIRECTION.md §5) -----------------------------------------------------
+// ---- Open drawings: a thing that opens is drawn twice (BRIEF.md §7, "A thing that opens"; ART-DIRECTION.md §6.2) -----------------------------------------------------
 // A thing that opens (a door, a gate, a hatch, a chest, a lid) is drawn in its room's picture twice, shut and open: its shut drawing is the shapes whose
 // id is the thing's id or starts with "<id>_" (a group), its open drawing the shapes whose id is "<id>_open" or starts with "<id>_open_". The picture
 // shows only the one that fits the thing now; nothing a world writes moves one for the other. A shape belongs to the longest thing id it starts with

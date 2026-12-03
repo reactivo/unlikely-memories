@@ -2,7 +2,7 @@
    css/layout.css (data-view), so this file never sets display on .home. The column is as wide as the game's at most (--column-max
    in layout.css; on phones the whole width inside the page's padding) and the page scrolls. The header is the logo, an
    SVG file (img/logo-unlikely-memories.svg, Diego's, 27 Oct 2026) shown --logo-width wide.
-   What changes on wider windows (the column's width, the card's two columns, the buttons' place) comes from variables set in
+   What changes on wider windows (the column's width, the buttons' place) comes from variables set in
    layout.css; phone values here. The text styles are classes (css/typography.css): .text-ui on the page, and on the
    version, language switch, title, subtitle, cards and buttons in index.html and ui/home.js. */
 @layer ui {
@@ -100,7 +100,7 @@
       height: auto;
     }
 
-    /* Each letter flickers now and then, like the gas lamps in Lantern Row (a cycle's "flicker", ART-DIRECTION.md §6.1): lit
+    /* Each letter flickers now and then, like the gas lamps in Lantern Row (a cycle's "flicker", BRIEF.md §7, "Cycles"): lit
        nearly all the time, then dim for a moment, no fade (the 8-bit feel). Each letter has its own period and start
        (--blink-ms, --blink-delay on it in index.html), so together they look random; .flicker-twice dims twice in a row.
        The keyframes are at the end of this file. */

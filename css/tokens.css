@@ -186,7 +186,8 @@
 
   /* Windows big enough for the strip beside the story: bigger text. The strip layout needs a window at least 760px wide
      AND 560px tall; anything smaller (a phone turned sideways too) gets the phone layout. The same query is written in
-     css/layout.css, ui/map.js and ui/tabs.js (CSS variables can't be used inside media queries). */
+     css/layout.css, css/base.css and a font's file, and scripts ask it through ui/media.js (CSS variables can't be used inside
+     media queries). */
   @media (min-width: 760px) and (min-height: 560px) {
     :root {
       --text-command: calc(1.625rem * var(--scale));  /* 26px: the story's <ACTIONS>, a little below it */

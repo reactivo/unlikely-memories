@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.97.0";
-import standardVerbs from "./verbs.js?v=0.97.0";
-import { DIRECTIONS, BACK } from "./space.js?v=0.97.0";
-import { compilePlan, roomBeside } from "./plan.js?v=0.97.0";
-import { clean, isLine } from "./shapes.js?v=0.97.0";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.97.0";
-import { readPicture, editPicture } from "./picture.js?v=0.97.0";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.97.0";
-import * as opening from "./opening.js?v=0.97.0";
-import { PRACTICE } from "./practice.js?v=0.97.0";
-import { translate as translateUse } from "./use.js?v=0.97.0";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.97.0";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.97.0";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.97.0";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.97.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.97.0";
-import { makeSleeping } from "./sleeping.js?v=0.97.0";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.97.0";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.97.0";
-import { answerLine } from "./speech.js?v=0.97.0";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.97.0";
-import { hintSteps, hintRun } from "./walkthrough.js?v=0.97.0";
+import { random, between } from "./random.js?v=0.97.1";
+import standardVerbs from "./verbs.js?v=0.97.1";
+import { DIRECTIONS, BACK } from "./space.js?v=0.97.1";
+import { compilePlan, roomBeside } from "./plan.js?v=0.97.1";
+import { clean, isLine } from "./shapes.js?v=0.97.1";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.97.1";
+import { readPicture, editPicture } from "./picture.js?v=0.97.1";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.97.1";
+import * as opening from "./opening.js?v=0.97.1";
+import { PRACTICE } from "./practice.js?v=0.97.1";
+import { translate as translateUse } from "./use.js?v=0.97.1";
+import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.97.1";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.97.1";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.97.1";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.97.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.97.1";
+import { makeSleeping } from "./sleeping.js?v=0.97.1";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.97.1";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.97.1";
+import { answerLine } from "./speech.js?v=0.97.1";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.97.1";
+import { hintSteps, hintRun } from "./walkthrough.js?v=0.97.1";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -38,7 +38,7 @@ const quietUntil = (g) => Math.max(g.lastCommand == null ? 0 : g.lastCommand + Q
                                    g.lastLine == null ? 0 : g.lastLine + QUIET_AFTER_LINE);
 const BEGIN_AGAIN = [{ say: "@againYes", style: "sys" }, { restart: true }];
 
-// Defaults for the core object flags: a missing flag counts as this (ARCHITECTURE.md §3).
+// Defaults for the core object flags: a missing flag counts as this (BRIEF.md §8, "Objects").
 const DEFAULTS = { portable: false, scenery: false, container: false, open: false, locked: false };
 
 // One step of the game. input: an action ({ verb, obj, dir, … }) or { tick: true }, both with `at` (game ms).
@@ -250,7 +250,7 @@ export function ask(state, effect) {
   return { next: g, ...out };
 }
 
-// Apply a change set (ARCHITECTURE.md §6): { because?, effects: [...], facts?: [...], opening?: {...} }. All or
+// Apply a change set (ARCHITECTURE.md §6; its keys: BRIEF.md §11): { because?, effects: [...], facts?: [...], opening?: {...} }. All or
 // nothing: if any effect is refused, the state comes back unchanged with the reasons. Used for a world, with its
 // opening, and, later, for the director's proposals. A world's `opening` is declared beside its effects and built
 // once they are all applied (js/opening.js); `protect: false` leaves it open to change (only for tests).
@@ -324,8 +324,9 @@ export const applyProposal = (state, set) => applyChangeSet(state, set, { fields
 
 // Build a world's opening from its declaration (js/opening.js): the player starts in the start room, and the hints thing gets its
 // rules (tried before the world's). The room is an ordinary room, and the way out is the world's own: the world's rules act in it from
-// the first turn. Only the hints thing is `fixed`: no later effect from a world may move, change or remove it, so the hints are always
-// there. The intro is a text, kept in the declaration: the controller shows it as a new game starts (js/narrator.js, introOf).
+// the first turn. The hints thing and the opening's rules are `fixed`: no later effect from a world may move, change or remove the thing,
+// remove one of the rules or put a rule ahead of one (fixedTarget, below), so the hints are always there. The intro is a text, kept in
+// the declaration: the controller shows it as a new game starts (js/narrator.js, introOf).
 function buildOpening(g, d, out, protect) {
   const refuse = (reason) => out.refused.push({ effect: { opening: d?.room ?? null }, reason });
   if (g.opening) return refuse("the world already has an opening");

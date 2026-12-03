@@ -22,13 +22,13 @@
 // sections are open, the CRT look's values (crt: null until one is changed). Closing it with × forgets all of that, the CRT look's
 // values too (art.js's come back); /debug opens it fresh.
 
-import * as debug from "../js/debug.js?v=0.97.0";
-import { parts, partAt, hhmm } from "../js/time.js?v=0.97.0";
-import { text } from "../js/narrator.js?v=0.97.0";
-import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts, fontById } from "../js/fonts.js?v=0.97.0";
-import { touch } from "./media.js?v=0.97.0";
-import { titleFonts } from "../js/title.js?v=0.97.0";
-import art from "../content/art.js?v=0.97.0";
+import * as debug from "../js/debug.js?v=0.97.1";
+import { parts, partAt, hhmm } from "../js/time.js?v=0.97.1";
+import { text } from "../js/narrator.js?v=0.97.1";
+import { FONTS, DEFAULT as DEFAULT_FONT, useFont, preloadFonts, fontById } from "../js/fonts.js?v=0.97.1";
+import { touch } from "./media.js?v=0.97.1";
+import { titleFonts } from "../js/title.js?v=0.97.1";
+import art from "../content/art.js?v=0.97.1";
 
 const KEY = "parser-debug";   // what this device remembers (js/main.js reads it too, to open the panel again on a reload)
 // font, logRem, logLine, letter, buttonRem, sRem, mRem, lRem: the Typography section's (null: the font's own value; the sizes in rem at
@@ -109,7 +109,7 @@ function sync(a, b) {
 
 // Build the panel (hidden) and add it to the page. Returns open(), update(), showsRules() and wholeMap().
 export function mount(dev) {
-  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.97.0", import.meta.url).href });
+  const css = el("link", "", undefined, { rel: "stylesheet", href: new URL("./debug.css?v=0.97.1", import.meta.url).href });
   document.head.append(css);
   const html = document.documentElement;
   let v = null;                                    // what it remembers while open (null: closed)
@@ -171,7 +171,7 @@ export function mount(dev) {
   // The Typography section, on the page: two fonts chosen apart, the story's (data-font-log) and the interface's, everything else
   // (data-font) (js/fonts.js: its CSS loaded once), and the story's size and
   // line height, inline on <html> (--log-text, --log-line: css/typography.css) when changed from the font's own. Closed (v null):
-  // m5x7 and its own values. Never part of the game or its saves.
+  // Glossapix and its own values. Never part of the game or its saves.
   function type() {
     const font = v?.font ?? DEFAULT_FONT, logFont = v?.logFont ?? DEFAULT_FONT;
     const rem = (n) => n != null ? "calc(" + n + "rem * var(--scale))" : null;   // a size at scale 1, growing on a big window (css/layout.css)
@@ -489,7 +489,7 @@ export function mount(dev) {
   }, undefined, "type-copy");
   parts$.typography.append(probe, ...Object.values(probes), row("Story font", logFontList), size.row, line.row,
     row("Interface font", fontList), letter.row, buttonSize.row, sSize.row, mSize.row, lSize.row, row("Cover title font", titleList), row("", reset, typeCopy), typeCopied,
-    el("p", "note", "Sizes at scale 1 (a big window grows them). Not saved with the game. × puts m5x7 back."));
+    el("p", "note", "Sizes at scale 1 (a big window grows them). Not saved with the game. × puts Glossapix, its own sizes and art.js's title font back."));
   // The CRT section (the look of ui/crt.js, art.js's effects.crt): made once like Typography; fields() keeps it in line. Every change
   // keeps all the values with the panel (v.crt) and draws at once. Reset: art.js's. Copy: the values now, as JSON.
   const crt = () => dev.crt();
