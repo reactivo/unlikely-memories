@@ -4,11 +4,11 @@
 // on.play(id), NEW GAME on.play(id, true) when there is a saved game it replaces (else on.play(id)). A world with a cover has a page of its own
 // (/<id>/, ui/splash.js: CONTINUE and NEW GAME are there), so its card has one button, PLAY GAME (the pack's `loadGame`), on.open(id).
 
-import { VERSION } from "../js/version.js?v=0.97.2";
-import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.97.2";
-import art from "../content/art.js?v=0.97.2";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.2";
-import { thumbnails } from "./crt.js?v=0.97.2";
+import { VERSION } from "../js/version.js?v=0.97.3";
+import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.97.3";
+import art from "../content/art.js?v=0.97.3";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.3";
+import { thumbnails } from "./crt.js?v=0.97.3";
 
 // The buttons on a card, left to right: CONTINUE (continues the saved game) when the world has one, then NEW GAME, which starts
 // from scratch and drops the saved game (fresh: true; Diego, 27 Oct 2026: no question, choosing NEW GAME is the answer).
@@ -93,19 +93,22 @@ export function mount(root, on) {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let shown = null, moving = Promise.resolve();                   // shown: { tile, canvas } while open; moving: the animation now
   // The whole turn's length, in ms (css/tokens.css --duration-pop; each half is half of it).
-  const ms = () => parseFloat(getComputedStyle(root).getPropertyValue("--duration-pop")) || 0;
+  // The turn's length and easings, opening or closing (css/tokens.css: --duration-pop, --ease-pop-move, --ease-pop-turn, and the
+  // same with -close).
+  const token = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  const ms = (closing) => parseFloat(token(closing ? "--duration-pop-close" : "--duration-pop")) || 0;
+  const ease = (what, closing) => token(`--ease-pop-${what}${closing ? "-close" : ""}`) || "ease-in-out";
 
   dialog.addEventListener("click", (e) => { if (e.target === dialog) closePop(); });   // (outside the card is the dialog itself)
   dialog.addEventListener("cancel", (e) => { e.preventDefault(); closePop(); });        // Esc: turned back, not just gone
   dialog.addEventListener("close", putBack);                      // however it closed (a button that leaves the page, too)
 
   const px = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
-  const pose = (dx, dy, k, deg) => `translate(${dx}px, ${dy}px) scale(${k}) rotateY(${deg}deg)`;
   // The page behind, darkening (in) or lightening (out) over the whole turn. (A browser that can't animate the backdrop just shows it.)
   let fade = null;
   function shade(into) {
     fade?.cancel();
-    try { fade = dialog.animate({ opacity: into ? [0, 1] : [1, 0] }, { duration: ms(), easing: "ease-in-out", pseudoElement: "::backdrop", fill: "forwards" }); } catch { }
+    try { fade = dialog.animate({ opacity: into ? [0, 1] : [1, 0] }, { duration: ms(!into), easing: into ? "ease-out" : "ease-in", pseudoElement: "::backdrop", fill: "forwards" }); } catch { }
   }
   // Where the card goes: from the tile's place to the details' own place in the middle (their width, and their height up to the
   // window's), or the one given (closing: where it is). dx, dy: from the tile's centre to the middle's.
@@ -121,17 +124,26 @@ export function mount(root, on) {
     return { tile: r, done, dx: (done.left + done.width / 2) - (r.left + r.width / 2), dy: (done.top + done.height / 2) - (r.top + r.height / 2) };
   }
   // The turn, opening (or backwards, closing): both faces placed at their own places and sizes, and animated together on one path.
-  // Each face's poses, from the tile to the middle: start, halfway (the centre between, the height between), end. The keyframes
-  // are straight lines (the halfway pose is on them), and the whole turn eases in and out.
+  // Each face has two animations: its place and size (translate, scale) and its turn (rotate), each with its own easing
+  // (--ease-pop-move and --ease-pop-turn), so the card can travel and turn at different paces. From the tile to the middle the
+  // card's centre goes in a straight line and its height from the tile's to the details'; the box art turns 0° to 180° and the
+  // details -180° to 0° (the box art shows until edge-on, the details after). Closing plays the same poses the other way, with the
+  // closing easings. (Separate properties, not one transform: the scale comes before the turn, so the card scales as a whole.)
   function turn(p, backwards) {
     flip.classList.add("moving");
     Object.assign(front.style, px(p.tile)); Object.assign(back.style, px(p.done));
     const a = p.tile.height, b = p.done.height, { dx, dy } = p;
-    const timing = { duration: ms(), easing: "ease-in-out", fill: "both", direction: backwards ? "reverse" : "normal" };
-    const one = front.animate([{ transform: pose(0, 0, 1, 0) }, { transform: pose(dx / 2, dy / 2, (a + b) / 2 / a, 90) }, { transform: pose(dx, dy, b / a, 180) }], timing);
-    const two = back.animate([{ transform: pose(-dx, -dy, a / b, -180) }, { transform: pose(-dx / 2, -dy / 2, (a + b) / 2 / b, -90) }, { transform: pose(0, 0, 1, 0) }], timing);
+    const way = (k) => backwards ? [...k].reverse() : k;
+    const go = (face, move, deg) => [
+      face.animate(way(move), { duration: ms(backwards), easing: ease("move", backwards), fill: "both" }),
+      face.animate(way(deg.map(d => ({ rotate: `y ${d}deg` }))), { duration: ms(backwards), easing: ease("turn", backwards), fill: "both" }),
+    ];
+    const all = [
+      ...go(front, [{ translate: "0px 0px", scale: 1 }, { translate: `${dx}px ${dy}px`, scale: b / a }], [0, 180]),
+      ...go(back, [{ translate: `${-dx}px ${-dy}px`, scale: a / b }, { translate: "0px 0px", scale: 1 }], [-180, 0]),
+    ];
     shade(!backwards);
-    return Promise.all([one.finished, two.finished]);
+    return Promise.all(all.map(x => x.finished));
   }
   // The card at rest, in the middle, or not shown: the faces' places and turns gone.
   function rest(open) {
