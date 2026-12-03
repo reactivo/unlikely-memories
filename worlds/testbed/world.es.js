@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.97.4";
-import music, { rooms as roomMusic } from "./music.js?v=0.97.4";
-import sprites from "./sprites.js?v=0.97.4";
-import plan from "./plan.js?v=0.97.4";
+import pictures, { endings, visions } from "./pictures.js?v=0.97.5";
+import music, { rooms as roomMusic } from "./music.js?v=0.97.5";
+import sprites from "./sprites.js?v=0.97.5";
+import plan from "./plan.js?v=0.97.5";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -160,14 +160,30 @@ const rooms = {
     name: "DORMITORIO",
     describe: [
       "Una sala en penumbra con una {litera|bunk} contra una pared y una {hamaca|hammock} tendida contra la otra. Una {lámpara|lamp} arde sobre una mesa, y un {reloj|clock} hace tictac encima.",
-      "El bar está al norte."
+      "El bar está al norte. Una puerta de cristal al este da a un balcón, de día."
     ],
-    exits: { n: "way" },
-    scenery: [{ words: ["mesa"], name: "la mesa", says: "Una mesa pequeña con sitio para una lámpara y poco más." }],
+    exits: { n: "way", e: true },
+    scenery: [{ words: ["mesa"], name: "la mesa", says: "Una mesa pequeña con sitio para una lámpara y poco más." },
+      { words: ["puerta", "cristal"], name: "la puerta del balcón", says: "Una puerta de cristal que da al balcón, al este. De noche está echado el cerrojo.", leads: "e" }],
     ambience: { lines: ["El reloj hace tictac, y tictac, y se le ocurre algo.", "La hamaca se mece, como si alguien acabara de bajarse."], every: [30, 70] },
     waitFor: { time: "next 07:00", says: "Te tumbas en la litera, despierto, hasta que se hace de día.", if: [hours(22, 7)] },
     dream: { says: "Sueñas con un piso vacío, con una luz encendida y una sola puerta abierta." },
     alt: "Una sala en penumbra: una litera baja a la izquierda, una hamaca tendida al fondo, una mesa pequeña en medio con una lámpara amarilla y un reloj redondo en la pared, encima.",
+    overlayAlt: {}
+  },
+
+  // El balcón, al este del dormitorio y al sur del despacho: un camino que responde una regla según la hora (la puerta este del dormitorio, una
+  // salida `true`: abierta de día, con el cerrojo echado de noche), y un camino que solo existe de noche (la escala del despacho, que se pone y se quita según la hora).
+  "tb-balcony": {
+    name: "BALCÓN",
+    describe: [
+      "Un balcón estrecho con una barandilla de hierro, sobre los tejados y muy arriba.",
+      "El dormitorio está al oeste. De noche baja hasta aquí una escala de cuerda desde la ventana del despacho, al norte, y vuelve a subir a las once."
+    ],
+    exits: { w: "way" },
+    scenery: [{ words: ["barandilla", "hierro"], name: "la barandilla", says: "Hierro frío, a la altura de la cintura, pintado muchas veces." },
+      { words: ["tejados", "tejado", "chimeneas"], name: "los tejados", says: "Pizarra y chimeneas, hasta el borde del piso." }],
+    alt: "Un balcón estrecho de noche: una barandilla de hierro verde pálido en el tercio de abajo, tejados oscuros y chimeneas detrás, y un cielo azul profundo encima.",
     overlayAlt: {}
   },
 
@@ -369,7 +385,9 @@ const rooms = {
       "El sótano está al oeste."
     ],
     exits: { w: "way" },
-    scenery: [{ words: ["sala", "acero", "paredes"], name: "las paredes", says: "Acero por todos lados, cepillado." }],
+    // La puerta de la cámara, desde dentro, es solo decorado (la puerta misma, una cosa que se cierra con llave, es del sótano): una llave que llevas nunca se ofrece para ella aquí.
+    scenery: [{ words: ["sala", "acero", "paredes"], name: "las paredes", says: "Acero por todos lados, cepillado." },
+      { words: ["puerta"], name: "la puerta", says: "La puerta redonda de la cámara, abierta, y el sótano detrás, al oeste.", leads: "w" }],
     alt: "Una sala pequeña y brillante de acero cepillado con una puerta redonda abierta a la izquierda, un suelo liso y nada en las paredes.",
     overlayAlt: { tin: "Una lata abollada está en el suelo." }
   },
@@ -626,6 +644,11 @@ const objects = {
     examine: "Un cartel pequeño con una moneda, y la palabra Gasta debajo. Su imagen es la de la moneda." },
 
   // El dormitorio
+  // Un camino que solo existe de noche (los cambios ladder_down y ladder_up): el camino sur del despacho, al balcón, mientras cuelga.
+  rope_ladder: { at: null, leads: "s", name: "Escala", note: "Baja al balcón.",
+    words: { nouns: ["escala"], adj: ["cuerda"], g: "f" },
+    examine: "Una escala de cuerda enganchada a la ventana trasera del despacho, que cuelga hasta el balcón, al sur. Baja a las nueve y sube a las once.",
+    here: "Una {escala|rope_ladder} de cuerda cuelga de la ventana trasera, hasta el balcón, al sur." },
   bunk: { at: "tb-bedroom", enterable: "on", name: "Litera", note: "Para dormir.",
     words: { nouns: ["litera", "cama"], adj: ["baja"], g: "f" },
     enter: "Subes a la litera y te tumbas.",
@@ -825,6 +848,12 @@ const objects = {
 
 // ---- Cambios con nombre ------------------------------------------------------------------------------------------------------
 const changes = {
+  // Cosas que van y vienen con la hora (reglas a una hora, abajo): la escala de cuerda, el camino sur del despacho al balcón y el del balcón de vuelta
+  // al norte, dibujada en el balcón mientras cuelga.
+  ladder_down: [{ move: "rope_ladder", to: "tb-office" }, { connect: "tb-office", dir: "s" }, { connect: "tb-balcony", dir: "n" },
+    { draw: "tb-balcony", add: "rect rope_left 150,0,3,100 6\nrect rope_right 167,0,3,100 6\nrect rope_rung_a 150,30,20,2 6\nrect rope_rung_b 150,60,20,2 6\nrect rope_rung_c 150,90,20,2 6" }],
+  ladder_up: [{ move: "rope_ladder", to: null }, { disconnect: "tb-office", dir: "s" }, { disconnect: "tb-balcony", dir: "n" },
+    { draw: "tb-balcony", remove: ["rope_left", "rope_right", "rope_rung_a", "rope_rung_b", "rope_rung_c"] }],
   vault_open: [{ say: "La puerta de la cámara se abre del todo, y sale de ella una luz fresca y brillante." }],
   nap: [
     { say: "Te tumbas, y la sala se queda en silencio." },
@@ -959,6 +988,15 @@ const rules = [
   // Un camino que responde una regla (una salida `true`): el archivo, al norte del despacho, nunca se pisa.
   { id: "office_archive", match: { verb: "go", dir: "n" }, if: [{ "player.at": "tb-office" }],
     do: [{ say: "La señora Oduya levanta la vista por primera vez. «El archivo no», dice, y te quedas donde estás." }] },
+  // Un camino que responde una regla según la hora (una salida `true`): la puerta este del dormitorio da al balcón de día y tiene el cerrojo echado de
+  // noche. El mapa dibuja el balcón junto al dormitorio en cuanto has estado (su camino oeste lleva de vuelta), y un paseo hasta él deja contestar a la regla.
+  { id: "balcony_by_day", match: { verb: "go", dir: "e" }, if: [{ "player.at": "tb-bedroom" }, hours(8, 20)],
+    do: [{ travel: "tb-balcony" }] },   // (sin frase propia: el balcón es la respuesta, así que un paseo hasta él llega)
+  { id: "balcony_at_night", match: { verb: "go", dir: "e" }, if: [{ "player.at": "tb-bedroom" }],
+    do: [{ say: "La puerta del balcón está cerrada por esta noche, con el cerrojo echado." }] },
+  // Cosas que van y vienen con la hora: la escala de cuerda baja a las nueve de la noche y sube a las once (los cambios ladder_down, ladder_up).
+  { id: "ladder_comes", when: "at", at: "21:00", do: [{ change: "ladder_down" }] },
+  { id: "ladder_goes", when: "at", at: "23:00", do: [{ change: "ladder_up" }] },
   { id: "think_ledger", match: { verb: "think", obj: "ledger" }, do: [{ say: "Piensas en el libro mayor, y te viene a la cabeza una deuda.", style: "sys" }, { know: "debt" }] },
   { id: "think_absent", match: { verb: "think", absent: "wire" }, do: [{ say: "Piensas en el alambre, pero no está aquí." }] },
   { id: "ask_default", match: { verb: "ask", obj: "dot" }, if: [{ "$topic": null }], do: [{ say: "Dot espera a que le preguntes por algo." }] },

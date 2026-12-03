@@ -1,10 +1,10 @@
 // "The Dead Captain's Straw": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.97.4";
-import music, { rooms as roomMusic } from "./music.js?v=0.97.4";
-import sprites from "./sprites.js?v=0.97.4";
-import plan from "./plan.js?v=0.97.4";
+import pictures, { endings } from "./pictures.js?v=0.97.5";
+import music, { rooms as roomMusic } from "./music.js?v=0.97.5";
+import sprites from "./sprites.js?v=0.97.5";
+import plan from "./plan.js?v=0.97.5";
 
 export const bible = {
   title: "The Dead Captain's Straw",

@@ -11,7 +11,7 @@ export default {
   "0": [   // the ground floor
     ".        .          tb-clinic  tb-lab",
     "tb-lane  tb-yard    tb-hub     tb-bar      tb-office",
-    ".        tb-shed    tb-start   tb-bedroom",
+    ".        tb-shed    tb-start   tb-bedroom  tb-balcony",
     ".        tb-store",
   ],
   "1": [

@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.97.4";
-import music, { rooms as roomMusic } from "./music.js?v=0.97.4";
-import sprites from "./sprites.js?v=0.97.4";
-import plan from "./plan.js?v=0.97.4";
+import pictures, { endings, visions } from "./pictures.js?v=0.97.5";
+import music, { rooms as roomMusic } from "./music.js?v=0.97.5";
+import sprites from "./sprites.js?v=0.97.5";
+import plan from "./plan.js?v=0.97.5";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -165,14 +165,30 @@ const rooms = {
     name: "BEDROOM",
     describe: [
       "A dim room with a {bunk} against one wall and a {hammock} slung across the other. A {lamp} burns on a table, and a {clock} ticks over it.",
-      "The bar is north."
+      "The bar is north. A glass door east opens onto a balcony, by day."
     ],
-    exits: { n: "way" },
-    scenery: [{ words: ["table"], name: "the table", says: "A small table with room for a lamp and not much else." }],
+    exits: { n: "way", e: true },
+    scenery: [{ words: ["table"], name: "the table", says: "A small table with room for a lamp and not much else." },
+      { words: ["door", "glass"], name: "the balcony door", says: "A glass door onto the balcony, east. It is bolted at night.", leads: "e" }],
     ambience: { lines: ["The clock ticks, and ticks, and has an idea.", "The hammock sways, as if someone had just got out."], every: [30, 70] },
     waitFor: { time: "next 07:00", says: "You lie on the bunk, awake, until it is morning.", if: [hours(22, 7)] },
     dream: { says: "You dream of an empty floor, with a light on, and one door open." },
     alt: "A dim room: a low bunk on the left, a hammock slung across the back, a small table in the middle with a yellow lamp on it and a round clock on the wall above.",
+    overlayAlt: {}
+  },
+
+  // The balcony, east of the bedroom and south of the office: a way a rule answers by the hour (the bedroom's door east, an exit `true`:
+  // open by day, bolted at night), and a way that is there only at night (the office's rope ladder, put up and taken down by the hour).
+  "tb-balcony": {
+    name: "BALCONY",
+    describe: [
+      "A narrow balcony with an iron railing, over roofs and a long way down.",
+      "The bedroom is west. At night a rope ladder comes down here from the office window, north, and goes up again at eleven."
+    ],
+    exits: { w: "way" },
+    scenery: [{ words: ["railing", "rail", "iron"], name: "the railing", says: "Cold iron, waist high, painted many times." },
+      { words: ["roofs", "roof", "chimneys"], name: "the roofs", says: "Slate and chimneys, all the way to the edge of the floor." }],
+    alt: "A narrow balcony at night: an iron railing across the lower third in pale green, dark roofs and chimneys beyond it, and a sky of deep blue over them.",
     overlayAlt: {}
   },
 
@@ -374,7 +390,9 @@ const rooms = {
       "The cellar is west."
     ],
     exits: { w: "way" },
-    scenery: [{ words: ["room", "steel", "walls"], name: "the walls", says: "Steel on every side, brushed." }],
+    // The vault's door, from inside, is only scenery (the door itself, a thing that locks, is the cellar's): a key you hold is never offered for it here.
+    scenery: [{ words: ["room", "steel", "walls"], name: "the walls", says: "Steel on every side, brushed." },
+      { words: ["door"], name: "the door", says: "The round vault door, open, and the cellar beyond it, west.", leads: "w" }],
     alt: "A small bright room of brushed steel with a round open door at the left, a smooth floor, and nothing on the walls.",
     overlayAlt: { tin: "A dented tin sits on the floor." }
   },
@@ -631,6 +649,11 @@ const objects = {
     examine: "A small poster of a coin, with the word Spend under it. Its picture is the coin's." },
 
   // The bedroom
+  // A way that is there only at night (the changes ladder_down and ladder_up): the office's way south, onto the balcony, while it hangs.
+  rope_ladder: { at: null, leads: "s", name: "Rope ladder", note: "Down to the balcony.",
+    words: { nouns: ["ladder"], adj: ["rope"] },
+    examine: "A rope ladder hooked over the office's back window, hanging down to the balcony south. It comes down at nine and goes up at eleven.",
+    here: "A {rope ladder|rope_ladder} hangs from the back window, down to the balcony south." },
   bunk: { at: "tb-bedroom", enterable: "on", name: "Bunk", note: "To sleep on.",
     words: { nouns: ["bunk", "bed"], adj: ["low"] },
     enter: "You climb onto the bunk and lie down.",
@@ -829,6 +852,12 @@ const objects = {
 
 // ---- Named changes -----------------------------------------------------------------------------------------------------------
 const changes = {
+  // Things that come and go with the hour (rules at a time, below): the rope ladder, the office's way south onto the balcony and the balcony's way back
+  // north, drawn on the balcony while it hangs.
+  ladder_down: [{ move: "rope_ladder", to: "tb-office" }, { connect: "tb-office", dir: "s" }, { connect: "tb-balcony", dir: "n" },
+    { draw: "tb-balcony", add: "rect rope_left 150,0,3,100 6\nrect rope_right 167,0,3,100 6\nrect rope_rung_a 150,30,20,2 6\nrect rope_rung_b 150,60,20,2 6\nrect rope_rung_c 150,90,20,2 6" }],
+  ladder_up: [{ move: "rope_ladder", to: null }, { disconnect: "tb-office", dir: "s" }, { disconnect: "tb-balcony", dir: "n" },
+    { draw: "tb-balcony", remove: ["rope_left", "rope_right", "rope_rung_a", "rope_rung_b", "rope_rung_c"] }],
   vault_open: [{ say: "The vault door swings wide, and a cool bright light comes out of it." }],
   nap: [
     { say: "You lie down, and the room goes quiet." },
@@ -964,6 +993,15 @@ const rules = [
   // A way a rule answers (an exit `true`): the archive, north of the office, is never gone into.
   { id: "office_archive", match: { verb: "go", dir: "n" }, if: [{ "player.at": "tb-office" }],
     do: [{ say: "Mrs Oduya looks up for the first time. \"Not the archive,\" she says, and you stay where you are." }] },
+  // A way a rule answers by the hour (an exit `true`): the bedroom's door east opens onto the balcony by day and is bolted at night. The map draws
+  // the balcony beside the bedroom once you have been there (its own way west leads back), and a walk to it lets the rule answer.
+  { id: "balcony_by_day", match: { verb: "go", dir: "e" }, if: [{ "player.at": "tb-bedroom" }, hours(8, 20)],
+    do: [{ travel: "tb-balcony" }] },   // (no line of its own: the balcony is the answer, so a walk there arrives)
+  { id: "balcony_at_night", match: { verb: "go", dir: "e" }, if: [{ "player.at": "tb-bedroom" }],
+    do: [{ say: "The balcony door is shut for the night, and bolted." }] },
+  // Things that come and go with the hour: the rope ladder comes down at nine at night and goes up at eleven (the changes ladder_down, ladder_up).
+  { id: "ladder_comes", when: "at", at: "21:00", do: [{ change: "ladder_down" }] },
+  { id: "ladder_goes", when: "at", at: "23:00", do: [{ change: "ladder_up" }] },
   { id: "think_ledger", match: { verb: "think", obj: "ledger" }, do: [{ say: "You think about the ledger, and a debt comes to mind.", style: "sys" }, { know: "debt" }] },
   { id: "think_absent", match: { verb: "think", absent: "wire" }, do: [{ say: "You think about the wire, but it is not here to be thought about." }] },
   { id: "ask_default", match: { verb: "ask", obj: "dot" }, if: [{ "$topic": null }], do: [{ say: "Dot waits to be asked about something." }] },

@@ -14,13 +14,13 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.97.4";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.97.4";
-import { inScope, person } from "./place.js?v=0.97.4";
-import { receives } from "./use.js?v=0.97.4";
-import { ACTIONS, isAction } from "./actions.js?v=0.97.4";
-import { distance } from "./fields.js?v=0.97.4";
-import { PRACTICE, VERB } from "./practice.js?v=0.97.4";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.97.5";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.97.5";
+import { inScope, person } from "./place.js?v=0.97.5";
+import { receives } from "./use.js?v=0.97.5";
+import { ACTIONS, isAction } from "./actions.js?v=0.97.5";
+import { distance } from "./fields.js?v=0.97.5";
+import { PRACTICE, VERB } from "./practice.js?v=0.97.5";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -175,19 +175,23 @@ function byJoin(e, tokens, late, g) {
   return name.length > 1 && tokens.some((t, i) => late.has(t) && tokens.slice(0, i).some(x => named.has(x)) && tokens.slice(i + 1).some(x => named.has(x)));
 }
 
-// An answer word (the pack's yes and no words) is never part of a thing's name: a line that starts with one when no question waits
-// ("no, look", "no detrás del mostrador"), and failed because of it (a thing not here whose name starts with it, or unsure about it),
-// is read without it. The rest read as a command is the reading; else a reply about another word in it stands (unsure about "once");
-// else the reply to the answer word alone. Only failed lines, so every command understood before reads the same; never a word that
-// starts a verb, a direction or a session command, or that a thing of the world has among its own words.
+// An answer word (the pack's yes and no words) is never part of a thing's name. A line that starts with one and failed because of it
+// (a thing not here whose name starts with it, or unsure about it): while a yes/no question waits ("no thanks", "sí, por favor"), it
+// answers the question with that word, as the word alone does, and the rest is not acted on (one line, one act); when no question
+// waits ("no, look", "no detrás del mostrador"), it is read without it: the rest read as a command is the reading; else a reply about
+// another word in it stands (unsure about "once"); else the reply to the answer word alone. Only failed lines, so every command
+// understood before reads the same; never a word that starts a verb, a direction or a session command, or that a thing of the world
+// has among its own words. (Any other question waiting reads the line as it does: a question for words takes any words.)
 function answerFirst(r, text, state, words, seen, which, picks) {
-  if (state.pending?.question || state.ended) return r;
+  const q = state.pending?.question;
+  if ((q && !q.yesNo) || state.ended) return r;
   const g = words.words.grammar, W = vocabulary(withWorld(words, state)), e = r.error;
   const tokens = normalise(text, g).split(" ").filter(Boolean), first = tokens[0];
   if (!(W.yes.has(first) || W.no.has(first)) || ownWord(first, W)) return r;
   if (matchPhrase(tokens, 0, W.verbs) || matchPhrase(tokens, 0, W.dirs) || matchPhrase(tokens, 0, W.meta)) return r;
   const named = ["@notHere", "@onlyMentioned"].includes(e.say) && typeof e.arg === "string" && normalise(e.arg, g).split(" ")[0] === first;
   if (!named && !(e.say === "@unsure" && e.word && normalise(e.word, g) === first)) return r;
+  if (q) return { actions: [{ verb: "answer", question: q.ask, value: W.yes.has(first) ? "yes" : "no" }] };
   const cut = text.match(/^\s*(\S+)(.*)$/s), chunk = cut ? normalise(cut[1], g).split(" ").filter(Boolean) : [];
   const rest = chunk[0] === first && chunk.slice(1).every(t => W.punct.has(t)) ? cut[2] : tokens.slice(1).join(" ");
   if (!normalise(rest, g).split(" ").some(t => t && !W.punct.has(t))) return r;
@@ -250,8 +254,15 @@ function readOnce(text, state, words, seen = "", which = null, picks = []) {
     if (hit.length === 1) return read(which.text, state, words, seen, null, [...(which.picks || []), { phrase: which.phrase, id: hit[0] }]);
   }
   if (!tokens.length || tokens.every(t => W.punct.has(t))) return { actions: [{ verb: "none" }] };
+  // A line made only of answer words: "yes" when nothing was asked, or a mixed "yes no", is unsure; the same word said again
+  // ("no, no", "sí, sí") while a yes/no question waits answers it, as the word alone does.
   if (tokens.every(t => W.yes.has(t) || W.no.has(t) || W.punct.has(t)) && !matchPhrase(tokens, 0, W.dirs) &&
-      !matchPhrase(tokens, 0, W.verbs)) return { error: { say: "@unsure" } };    // "yes" when nothing was asked
+      !matchPhrase(tokens, 0, W.verbs)) {
+    const asked = state.pending.question;
+    if (asked?.yesNo && said.every(t => t === said[0]))
+      return { actions: [{ verb: "answer", question: asked.ask, value: W.yes.has(said[0]) ? "yes" : "no" }] };
+    return { error: { say: "@unsure" } };
+  }
 
   // Session commands (only at the start of the input). A world's own verb of the same word wins when something follows it
   // (worldsVerb): "load silver into truck" is the story's in a world that declares "load"; "load" alone loads the saved game.

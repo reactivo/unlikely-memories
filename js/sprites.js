@@ -4,8 +4,8 @@
 // checks (js/checks/things.js), the field check (js/fields.js) and the screen's drawing (ui/sprite.js, ui/draw.js), which import
 // this and not the field list.
 
-import { isObject } from "./shapes.js?v=0.97.4";
-import art from "../content/art.js?v=0.97.4";
+import { isObject } from "./shapes.js?v=0.97.5";
+import art from "../content/art.js?v=0.97.5";
 
 // The ids a value names in a rule's effects: a thing's id, or `$obj` / `$obj2` for what the rule's `match` names; nothing for another `$`.
 const idsOf = (match) => (v) => v === "$obj" ? [match?.obj].flat() : v === "$obj2" ? [match?.obj2].flat() : typeof v === "string" && !v.startsWith("$") ? [v] : [];
@@ -82,7 +82,7 @@ export const portraitFault = (rows) => !Array.isArray(rows) || rows.length !== 1
 // The sentence for a thing you can hold that has no sprite (a warning of the checker, a finding for the field check).
 export const noSprite = (h) => `${h.id} can end up in the player's hands (${h.why}) but has no sprite: every thing you can carry has one (the inventory and the echoes of what you gain and lose show it); the game draws a plain one from its material instead`;
 // The one note a world the generator made may carry as it loads (`generated: true`, worlds/index.js): a thing portable from the start with no sprite (the
-// game draws a plain one). tests/worlds.test.js holds every generated world to it, and the generator's full check holds a world it makes to the same.
+// game draws a plain one). each generated world's check holds it to it (tests/world-suite.js), and the generator's full check holds a world it makes to the same.
 export const GENERATED_LOAD = /can end up in the player's hands \(it is portable\) but has no sprite: /;
 
 // The plain sprite the game draws for a thing that can be held and has none (content/art.js, sprite.fallback): by its `material` (a word the

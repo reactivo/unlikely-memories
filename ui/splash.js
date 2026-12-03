@@ -17,14 +17,14 @@
 // drawn from the finished pixels each frame drawn, as the room's picture has it; a cover with clear pixels (transparent) gets none, as the
 // look is an opaque rectangle.
 
-import art from "../content/art.js?v=0.97.4";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.4";
-import { putPixels, compileLoop, underMask, RGB, CLEAR_PIXEL } from "./draw.js?v=0.97.4";
-import { painter } from "../js/paint.js?v=0.97.4";
-import { shownAt, liveCycles } from "../js/cover.js?v=0.97.4";
-import { screen, settings as lookSettings } from "./crt.js?v=0.97.4";
-import { prepareCycles, motionInto, stepsOf } from "./effects.js?v=0.97.4";
-import { reducedMotion, calm } from "./media.js?v=0.97.4";
+import art from "../content/art.js?v=0.97.5";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.97.5";
+import { putPixels, compileLoop, underMask, RGB, CLEAR_PIXEL } from "./draw.js?v=0.97.5";
+import { painter } from "../js/paint.js?v=0.97.5";
+import { shownAt, liveCycles } from "../js/cover.js?v=0.97.5";
+import { screen, settings as lookSettings } from "./crt.js?v=0.97.5";
+import { prepareCycles, motionInto, stepsOf } from "./effects.js?v=0.97.5";
+import { reducedMotion, calm } from "./media.js?v=0.97.5";
 
 // The cover's size (art.cover): 480 wide, 560 tall.
 export const COVER = { width: art.cover.width, height: art.cover.height };

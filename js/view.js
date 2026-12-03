@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.97.4";
-import { grammarOf } from "./words.js?v=0.97.4";
-import { parse } from "./parser.js?v=0.97.4";
-import { answers } from "./engine.js?v=0.97.4";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.97.4";
-import { ACTIONS } from "./actions.js?v=0.97.4";
-import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.97.4";
-import { receives } from "./use.js?v=0.97.4";
-import { spellings, called } from "./names.js?v=0.97.4";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.97.4";
-import { openness } from "./picture.js?v=0.97.4";
-import { LISTEN } from "./opening.js?v=0.97.4";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.97.4";
+import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.97.5";
+import { grammarOf } from "./words.js?v=0.97.5";
+import { parse } from "./parser.js?v=0.97.5";
+import { answers } from "./engine.js?v=0.97.5";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.97.5";
+import { ACTIONS } from "./actions.js?v=0.97.5";
+import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.97.5";
+import { receives } from "./use.js?v=0.97.5";
+import { spellings, called } from "./names.js?v=0.97.5";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.97.5";
+import { openness } from "./picture.js?v=0.97.5";
+import { LISTEN } from "./opening.js?v=0.97.5";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.97.5";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -298,7 +298,7 @@ export function basicActions(state, t, id, held = inHands(state, id), memo = new
 // endings are them (js/check.js). A direction whose way is a thing in the room is worded as the game offers it on that thing ("Go through the gate", "Climb up the stairs") when that reads back as the same move, else it is the pack's word for it ("North"); an answer, the pack's yes or no, or the words; a thing is named as its
 // name writes it (js/names.js), and the second thing of a pair as the USE line names it. A command one of its things offers (the world's own wording)
 // comes first; then the pack's phrases: `basic` for one thing, `useWith` and `steps` for a second thing, a question and a wait, else the verb's first word. When no wording reads back (never, for a world the checker
-// accepts: tests/worlds.test.js), the first one; null only for what is no step at all.
+// accepts: tests/world-suite.js), the first one; null only for what is no step at all.
 export function commandFor(state, t, s) {
   const a = actionOf(state, s).action ?? (s && typeof s === "object" ? s : typeof s === "string" ? { verb: "go", dir: s } : null);
   if (!a || typeof a.verb !== "string") return null;

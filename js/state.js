@@ -2,11 +2,11 @@
 // Plain data, no behaviour. Only the engine (js/engine.js) makes a new one; everything else only reads it.
 // Interface-only things (text reveal, focus, "restarting…") stay out.
 
-import { worldFor, DEFAULT } from "../worlds/load.js?v=0.97.4";   // (what is loaded: the page loads a world when it is opened; Node has every world)
-import { applyChangeSet } from "./engine.js?v=0.97.4";
-import { newSeed } from "./random.js?v=0.97.4";
-import { withPractice } from "./practice.js?v=0.97.4";
-import { readPlan, NO_PLAN } from "./plan.js?v=0.97.4";
+import { worldFor, DEFAULT } from "../worlds/load.js?v=0.97.5";   // (what is loaded: the page loads a world when it is opened; Node has every world)
+import { applyChangeSet } from "./engine.js?v=0.97.5";
+import { newSeed } from "./random.js?v=0.97.5";
+import { withPractice } from "./practice.js?v=0.97.5";
+import { readPlan, NO_PLAN } from "./plan.js?v=0.97.5";
 
 // The shape of the state. Bump it when the state changes shape, so older saved games aren't loaded into code
 // that doesn't understand them. (9: waitFor can now hold an `if`, so a saved game from before may have waitFor: null. 10: `properties` and `warnings`.
@@ -35,7 +35,7 @@ export function newState(options) {
 export function buildWorld({ lang, health = 5, seed = newSeed(), sequel = true, protect = true, id = DEFAULT }) {
   const state = blank({ lang, health, seed });
   // A copy of the world's change set: the game's rooms and things never share a list or an object with the world's module, so changing
-  // one (a test, a rule) can never change the world itself for the next game (worlds are plain JSON: tests/worlds.test.js).
+  // one (a test, a rule) can never change the world itself for the next game (worlds are plain JSON: tests/world-suite.js).
   const world = sequel === true ? structuredClone(worldFor(lang, id)) : sequel ? structuredClone(sequel) : null;
   if (!world) return { state: nowhere(state), refused: [], warnings: [] };
   // A world of worlds/ has a plan (js/plan.js); a test's own set (sequel: a set) may leave it out, with its exits written room to room.

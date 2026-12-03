@@ -3,11 +3,11 @@
 // Un solo conjunto de cambios, todo o nada. Los ids, las coordenadas, las cifras, los dibujos y los
 // sprites son los de la versión inglesa; solo cambia lo que lleva lenguaje.
 
-import pictures, { endings } from "./pictures.js?v=0.97.4";
-import music, { rooms as roomMusic } from "./music.js?v=0.97.4";
-import levels from "./levels.js?v=0.97.4";
-import sprites from "./sprites.js?v=0.97.4";
-import plan from "./plan.js?v=0.97.4";
+import pictures, { endings } from "./pictures.js?v=0.97.5";
+import music, { rooms as roomMusic } from "./music.js?v=0.97.5";
+import levels from "./levels.js?v=0.97.5";
+import sprites from "./sprites.js?v=0.97.5";
+import plan from "./plan.js?v=0.97.5";
 
 // ---- La biblia del juego ------------------------------------------------------------------------------------------------
 export const bible = {

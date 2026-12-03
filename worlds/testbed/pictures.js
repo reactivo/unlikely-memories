@@ -10,6 +10,7 @@
 //   tb-bar      silhouette; the counter at 84; Dot black against the stove's red glow on the left third; red 4
 //   tb-office   close-up; none; the desk and the woman filling two thirds of the frame; brown 6
 //   tb-bedroom  looking up; 120; the lamp's pool of yellow in the middle, the clock high on the right; blue 1
+//   tb-balcony  wide landscape at night; 96 (the railing); the railing across the lower third, roofs and chimneys beyond; light green 10
 //   tb-yard     wide landscape; 44 (the wall's foot); the bench on the left third, a low grey sky taking the top; dark grey 8
 //   tb-lane     far away; 62; the lit window at the end, a tenth of the width; yellow 14 on black
 //   tb-ways     eye level, looking in; 94; the wheel on the back wall, the shutter and the chute at the sides; cyan 3
@@ -563,6 +564,26 @@ rect window_rim 156,56,8,10 none e6
       frames: [["............", ".....bb.....", "............"],
                ["............", "...bb..bb...", "............"],
                ["....bbbb....", ".bb......bb.", "....bbbb...."]] }],
+    overlays: []
+  },
+
+  // ---- THE BALCONY: a wide night view: the railing across the lower third, dark roofs and chimneys beyond, a deep blue sky ---------------
+  // (the rope ladder, ropes and rungs, is added and taken away by the changes ladder_down and ladder_up)
+  "tb-balcony": {
+    version: 1,
+    draw: `
+      rect sky 0,0,320,136 1
+      rect roofs_far 0,62,320,34 8
+      rect chimney_a 40,44,14,20 8
+      rect chimney_b 230,38,16,26 8
+      rect roofs_near 0,80,320,16 0
+      rect railing_top 0,96,320,4 10
+      line bar_a 40,100 40,128 c10
+      line bar_b 100,100 100,128 c10
+      line bar_c 220,100 220,128 c10
+      line bar_d 280,100 280,128 c10
+      rect floor 0,128,320,8 6
+    `,
     overlays: []
   },
 
