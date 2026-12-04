@@ -5,7 +5,7 @@ import { normalise } from "../parser.js?v=0.99.0";
 import { isAction } from "../actions.js?v=0.99.0";
 import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.99.0";
 import { suggest, ownerOf } from "../fields.js?v=0.99.0";
-import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts } from "./shared.js?v=0.99.0";
+import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts, shortText } from "./shared.js?v=0.99.0";
 
 // Speech (BRIEF.md §6, "Markup and typography"): what a person says is between quote marks, in English "..." or “...” (straight or
 // curly), in Spanish «...». A text cut into its parts, in order, each { text, speech }: the marks go with the speech, and a mark left
@@ -74,6 +74,23 @@ export function hedgeProblems(state, pack, bible, out) {
     const m = !fromPack && re.exec(unquoted(unmarked(text)));
     const line = m && `${where} (${field}): hedges with "${m[1].toLowerCase()}" in "${text.length > 70 ? text.slice(0, 70) + "…" : text}": the narrator states and never hedges (BRIEF.md §6)`;
     if (line && !seen.has(line)) { seen.add(line); out.add("voice.hedge", line); }
+  }
+}
+
+// ---- An id in a text the player reads (Diego, 4 December 2026) --------------------------------------------------------------
+// A thing is written by its name, never its id (BRIEF.md §6, "Markup"): a word with an underscore in a text is an id shown as it is
+// ("A cottage_door fills the north way"), and so is a bare mark {cottage_door}. A mark {word|id} may hold an id after its bar; its word
+// is shown, so it holds none. [..] is the game's words and properties (not read). Problem: it names the text, the word, and what to write.
+export function idTextProblems(state, pack, bible, out) {
+  const seen = new Set();
+  for (const { where, field, text, pack: fromPack } of [...worldTexts(state, pack), ...shownTexts(state, bible)]) {
+    if (fromPack) continue;
+    const shown = String(text).replace(/\{([^|{}]*)\|[^{}]*\}/g, "$1").replace(/\[[^\]]*\]/g, " ");   // what the player reads: a mark's word, not its id
+    const m = /[\p{L}\p{N}]*_[\p{L}\p{N}_]*/u.exec(shown);
+    if (!m) continue;
+    const id = m[0], thing = Object.hasOwn(state.world.objects, id) || Object.hasOwn(state.world.rooms, id);
+    const line = `${where} (${field}): shows "${id}"${thing ? ", an id," : ", a word with an underscore,"} in "${shortText(text)}": write the thing's name (marked {name|${thing ? id : "id"}}), never its id`;
+    if (!seen.has(line)) { seen.add(line); out.add("text.shows-id", line); }
   }
 }
 
