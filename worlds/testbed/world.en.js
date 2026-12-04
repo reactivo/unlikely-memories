@@ -1022,6 +1022,8 @@ const rules = [
   { id: "board_plain", match: { verb: "read", obj: "board" }, do: [{ say: "$board.examine" }] },
   { id: "dusk_sky", when: "at", at: "19:00", do: [{ draw: "tb-yard", restyle: [{ id: "sky", fill: 8 }] }] },
   { id: "bell_tower", when: "at", at: "day 2 08:00", once: true, do: [{ say: "Somewhere above the floor, a bell strikes eight, and nobody is surprised." }] },
+  // A scheduled rule that solves something for the player who waits in the lane at its hour (the room's waitFor jumps to 20:00; what is due runs once, even when a jump passes it; not there, it comes again the next day).
+  { id: "lane_lamp", when: "at", at: "20:00", once: true, if: [{ "player.at": "tb-lane" }, { "tb-lane.lit": false }], do: [{ say: "The lamp in the window at the end of the lane is lit, as the night comes on, and the lane is yours." }, { set: "tb-lane.lit", to: true }] },
   { id: "hub_tick", when: "every", every: { turns: [8, 12] }, chance: 0.5, if: [{ "player.at": "tb-hub" }], do: [{ say: "The doors of the hub click, one after another." }] },
   // A rule added in play, ahead of another (BRIEF §8, "Rules"): the board is read the plain way first once the lamp is out.
   { id: "board_dim", match: { verb: "read", obj: "board" }, if: [{ "tb-hub.dim": true }], do: [{ say: "The board is hard to read in the dark." }] },
@@ -1111,6 +1113,7 @@ export default {
     "bunk.slept": { type: "number", min: 0, max: 99, start: 0 },
     "radio.tuned": { type: "boolean", start: false },
     "tb-hub.dim": { type: "boolean", start: false },
+    "tb-lane.lit": { type: "boolean", start: false },
     "player.rank": { type: "string", start: "tester" },
     "sump_chain.pulled": { type: "boolean", start: false },   // Puzzles by id: drain_sump
     "sump_valve.turned": { type: "boolean", start: false },

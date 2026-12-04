@@ -1017,6 +1017,8 @@ const rules = [
   { id: "board_plain", match: { verb: "read", obj: "board" }, do: [{ say: "$board.examine" }] },
   { id: "dusk_sky", when: "at", at: "19:00", do: [{ draw: "tb-yard", restyle: [{ id: "sky", fill: 8 }] }] },
   { id: "bell_tower", when: "at", at: "day 2 08:00", once: true, do: [{ say: "En algún lugar sobre el piso, una campana da las ocho, y a nadie le sorprende." }] },
+  // Una regla programada que resuelve algo al jugador que espera en el callejón a su hora (el waitFor del cuarto salta a las 20:00; lo que vence se ejecuta una vez, aunque un salto lo pase; si no está allí, vuelve al día siguiente).
+  { id: "lane_lamp", when: "at", at: "20:00", once: true, if: [{ "player.at": "tb-lane" }, { "tb-lane.lit": false }], do: [{ say: "La lámpara de la ventana al fondo del callejón se enciende al caer la noche, y el callejón es tuyo." }, { set: "tb-lane.lit", to: true }] },
   { id: "hub_tick", when: "every", every: { turns: [8, 12] }, chance: 0.5, if: [{ "player.at": "tb-hub" }], do: [{ say: "Las puertas del centro hacen clic, una tras otra." }] },
   // Una regla añadida en juego, antes de otra (BRIEF §8, «Rules»): el tablón se lee primero de la manera llana una vez apagada la lámpara.
   { id: "board_dim", match: { verb: "read", obj: "board" }, if: [{ "tb-hub.dim": true }], do: [{ say: "El tablón cuesta de leer en la oscuridad." }] },
@@ -1106,6 +1108,7 @@ export default {
     "bunk.slept": { type: "number", min: 0, max: 99, start: 0 },
     "radio.tuned": { type: "boolean", start: false },
     "tb-hub.dim": { type: "boolean", start: false },
+    "tb-lane.lit": { type: "boolean", start: false },
     "player.rank": { type: "string", start: "Pruebas" },
     "sump_chain.pulled": { type: "boolean", start: false },   // Puzles por id: drain_sump
     "sump_valve.turned": { type: "boolean", start: false },
