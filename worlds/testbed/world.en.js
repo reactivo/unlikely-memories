@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.100.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.100.0";
-import sprites from "./sprites.js?v=0.100.0";
-import plan from "./plan.js?v=0.100.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.100.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.100.1";
+import sprites from "./sprites.js?v=0.100.1";
+import plan from "./plan.js?v=0.100.1";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -240,11 +240,11 @@ const rooms = {
   "tb-store": {
     name: "THE STORE",
     describe: [
-      "A narrow store behind the shed, with nothing in it but dust. The shed is north."
+      "A narrow store behind the shed, bare but for dust. The shed is north."
     ],
     exits: { n: "way" },
     alt: "A narrow bare store with plank walls and a dusty floor.",
-    overlayAlt: {}
+    overlayAlt: { beetle: "A fat black beetle sits in the dust." }
   },
   "tb-attic": {
     name: "THE ATTIC",
@@ -847,7 +847,15 @@ const objects = {
   spoon: { at: "tb-pantry", portable: true, material: "wood", name: "Spoon", note: "Worn at the edge.",
     words: { nouns: ["spoon"], adj: ["wooden"] },
     here: "A wooden {spoon} lies on the upper shelf.",
-    examine: "A wooden spoon, worn smooth at the edge." }
+    examine: "A wooden spoon, worn smooth at the edge." },
+
+  // A thing a rule makes carriable (ARCHITECTURE.md §3, `set` of `<thing>.portable`, and `move` to "player"): it stays where it lies, taking it by hand
+  // is refused, and the act that catches it (the rule `catch_beetle`) makes it portable and puts it in your hands; after that it is any carried thing.
+  // It has no `lies` line on purpose: the checker's `lies.not-portable` warns of a `lies` line on a thing that can't be taken, and this one can't, until the rule.
+  beetle: { at: "tb-store", material: "soft", name: "Beetle", note: "Black, and stiff with cold.",
+    words: { nouns: ["beetle", "bug"], adj: ["black", "fat"] }, ...item("beetle"),
+    here: "A fat black {beetle} sits in the dust, too stiff with cold to move.",
+    examine: "A fat black beetle, stiff as a button. Something flat would slide under it." }
 };
 
 // ---- Named changes -----------------------------------------------------------------------------------------------------------
@@ -1037,7 +1045,10 @@ const rules = [
   { id: "turn_valve_early", match: { verb: "turn", obj: "sump_valve", obj2: "grate_key" }, if: [{ "sump_chain.pulled": false }],
     do: [{ say: "The key's bow fits the stem, and the valve turns, but nothing drains: the sluice below is still down." }] },
   { id: "turn_valve", match: { verb: "turn", obj: "sump_valve", obj2: "grate_key" }, if: [{ "sump_valve.turned": false }],
-    do: [{ say: "The key's bow fits the stem. You turn the valve, and down in the sump the water drains away with a long sigh." }, { set: "sump_valve.turned", to: true }] }
+    do: [{ say: "The key's bow fits the stem. You turn the valve, and down in the sump the water drains away with a long sigh." }, { set: "sump_valve.turned", to: true }] },
+  // A thing a rule makes carriable: the beetle stays where it lies until this act catches it (see the beetle).
+  { id: "catch_beetle", match: { verb: "catch", obj: "beetle", obj2: "slip" }, if: [{ "beetle.at": "tb-store" }],
+    do: [{ say: "You slide the slip under the beetle, and it lets itself be lifted. It is yours to carry now." }, { set: "beetle.portable", to: true }, { move: "beetle", to: "player" }] }
 ];
 // ---- Puzzles ---------------------------------------------------------------------------------------------------------------
 const puzzles = {
@@ -1137,6 +1148,7 @@ export default {
     { add: "word", verb: "load", words: ["load"], object: "required", reply: "There is nothing to load that into." },
     // More words for a verb of the engine's (no reply): UNBOLT is UNLOCK too, its words, its reply and what it does kept (the cellar's locks).
     { add: "word", verb: "unlock", words: ["unbolt"] },
+    { add: "word", verb: "catch", words: ["catch", "trap"], object: "required", reply: "Bare hands will not do it." },
     ...Object.entries(puzzles).map(([id, p]) => ({ add: "puzzle", id, ...p })),
     ...Object.entries(changes).map(([id, effects]) => ({ add: "change", id, effects })),
     ...Object.entries(endingPictures).map(([id, p]) => ({ add: "picture", id, ...p })),

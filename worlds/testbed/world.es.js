@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.100.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.100.0";
-import sprites from "./sprites.js?v=0.100.0";
-import plan from "./plan.js?v=0.100.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.100.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.100.1";
+import sprites from "./sprites.js?v=0.100.1";
+import plan from "./plan.js?v=0.100.1";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -236,11 +236,11 @@ const rooms = {
   "tb-store": {
     name: "EL ALMACÉN",
     describe: [
-      "Un almacén estrecho detrás del cobertizo, sin nada dentro más que polvo. El cobertizo está al norte."
+      "Un almacén estrecho detrás del cobertizo, pelado salvo por el polvo. El cobertizo está al norte."
     ],
     exits: { n: "way" },
     alt: "Un almacén estrecho y pelado, de paredes de tablas y suelo polvoriento.",
-    overlayAlt: {}
+    overlayAlt: { beetle: "Un escarabajo negro y gordo está en el polvo." }
   },
   "tb-attic": {
     name: "EL DESVÁN",
@@ -843,7 +843,15 @@ const objects = {
   spoon: { at: "tb-pantry", portable: true, material: "wood", name: "Cuchara", note: "Gastada en el borde.",
     words: { nouns: ["cuchara"], adj: ["madera"], g: "f" },
     here: "Una {cuchara|spoon} de madera está en el estante de arriba.",
-    examine: "Una cuchara de madera, gastada y lisa en el borde." }
+    examine: "Una cuchara de madera, gastada y lisa en el borde." },
+
+  // Una cosa que una regla hace transportable (ARCHITECTURE.md §3, `set` de `<cosa>.portable`, y `move` a "player"): sigue donde yace, cogerla con la mano se rechaza,
+  // y el acto que la atrapa (la regla `catch_beetle`) la hace portátil y la pone en tus manos; después es una cosa cualquiera que llevas.
+  // No tiene línea `lies` a propósito: el aviso `lies.not-portable` del comprobador es para una línea `lies` en algo que no se puede coger.
+  beetle: { at: "tb-store", material: "soft", name: "Escarabajo", note: "Negro, y rígido de frío.",
+    words: { nouns: ["escarabajo", "bicho"], adj: ["negro", "gordo"], g: "m" }, ...item("beetle"),
+    here: "Un {escarabajo|beetle} negro y gordo está en el polvo, demasiado rígido de frío para moverse.",
+    examine: "Un escarabajo negro y gordo, rígido como un botón. Algo plano cabría por debajo." }
 };
 
 // ---- Cambios con nombre ------------------------------------------------------------------------------------------------------
@@ -1032,7 +1040,10 @@ const rules = [
   { id: "turn_valve_early", match: { verb: "turn", obj: "sump_valve", obj2: "grate_key" }, if: [{ "sump_chain.pulled": false }],
     do: [{ say: "El ojo de la llave encaja en el vástago, y la válvula gira, pero no se vacía nada: la compuerta de abajo sigue cerrada." }] },
   { id: "turn_valve", match: { verb: "turn", obj: "sump_valve", obj2: "grate_key" }, if: [{ "sump_valve.turned": false }],
-    do: [{ say: "El ojo de la llave encaja en el vástago. Giras la válvula, y abajo, en el sumidero, el agua se va con un largo suspiro." }, { set: "sump_valve.turned", to: true }] }
+    do: [{ say: "El ojo de la llave encaja en el vástago. Giras la válvula, y abajo, en el sumidero, el agua se va con un largo suspiro." }, { set: "sump_valve.turned", to: true }] },
+  // Una cosa que una regla hace transportable: el escarabajo sigue donde yace hasta que este acto lo atrapa (mira el escarabajo).
+  { id: "catch_beetle", match: { verb: "catch", obj: "beetle", obj2: "slip" }, if: [{ "beetle.at": "tb-store" }],
+    do: [{ say: "Deslizas la papeleta bajo el escarabajo, y se deja levantar. Ahora lo llevas contigo." }, { set: "beetle.portable", to: true }, { move: "beetle", to: "player" }] }
 ];
 // ---- Puzles ------------------------------------------------------------------------------------------------------------------
 const puzzles = {
@@ -1132,6 +1143,7 @@ export default {
     { add: "word", verb: "load", words: ["cargar"], object: "required", reply: "No hay dónde cargar eso." },
     // Más palabras para un verbo del motor (sin respuesta): DESATRANCAR es también ABRIR CON LLAVE, con sus palabras, su respuesta y lo que hace (las cerraduras del sótano).
     { add: "word", verb: "unlock", words: ["desatrancar", "desatranca", "desatranque", "desatranco"] },
+    { add: "word", verb: "catch", words: ["atrapar", "atrapa", "atrape", "atrapo", "cazar", "caza", "cace", "cazo"], object: "required", reply: "Con las manos desnudas no se puede." },
     ...Object.entries(puzzles).map(([id, p]) => ({ add: "puzzle", id, ...p })),
     ...Object.entries(changes).map(([id, effects]) => ({ add: "change", id, effects })),
     ...Object.entries(endingPictures).map(([id, p]) => ({ add: "picture", id, ...p })),

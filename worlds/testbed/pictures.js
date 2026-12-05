@@ -442,7 +442,7 @@ rect window_rim 156,56,8,10 none e6
     overlays: []
   },
 
-  // ---- THE STORE: wide; bare plank walls and an empty floor, a thin strip of light from the door behind --------------------------------------------
+  // ---- THE STORE: wide; bare plank walls and a bare floor with one beetle on it, a thin strip of light from the door behind --------------------------------------------
   "tb-store": {
     version: 1,
     draw: `
@@ -451,7 +451,7 @@ rect window_rim 156,56,8,10 none e6
       rect floor 0,104,320,32 8
       rect door_light 140,20,40,84 mix:14,0@0.5
     `,
-    overlays: []
+    overlays: [{ object: "beetle", at: [152, 108] }]
   },
 
   // ---- THE ATTIC: looking up; rafters converging on a square of light --------------------------------------------------------------------------------
