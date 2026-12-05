@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.99.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.99.0";
-import sprites from "./sprites.js?v=0.99.0";
-import plan from "./plan.js?v=0.99.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.99.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.99.1";
+import sprites from "./sprites.js?v=0.99.1";
+import plan from "./plan.js?v=0.99.1";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -899,6 +899,11 @@ const rules = [
            loops: [{ name: "sparks", at: [226, 98], style: "random", ms: 150, frames: [["..f.", ".fef", "..f.", "...."], ["....", ".f..", "fef.", ".f.."]] }] }] },
   { id: "radio_hiss", when: "every", every: { turns: [4, 6] }, chance: 1, if: [{ "player.at": "tb-lab" }, { "radio.tuned": false }],
     do: [{ say: "La radio sisea, y casi sale una palabra." }] },
+  // Un verbo propio del mundo con dos cosas unidas por «de», «desde» o «cerca de» (js/parser.js, `lateJoinQuiet`): se lee igual que con «con».
+  { id: "shake_coin_socket", match: { verb: "shake", obj: "coin", obj2: "socket" },
+    do: [{ say: "Agitas la moneda entre los contactos del zócalo. Suena, y se queda." }] },
+  { id: "tune_dial_radio", match: { verb: "tune", obj: "dial", obj2: "radio" },
+    do: [{ say: "Giras el dial junto a la radio, y el siseo se afina un poco, y vuelve a espesarse." }] },
   { id: "whistle_note", match: { verb: "whistle" }, do: [{ say: "Silbas una nota fina. Los cables responden." }] },
   { id: "intone_open", match: { verb: "intone", text: "abrete sesamo" }, do: [{ say: "Lo dices exactamente así, y la sala lo toma por una broma." }] },
   { id: "intone_any", match: { verb: "intone" }, if: [{ "$text": { in: ["testbed", "el testbed"] } }],

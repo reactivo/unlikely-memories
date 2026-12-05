@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.99.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.99.0";
-import sprites from "./sprites.js?v=0.99.0";
-import plan from "./plan.js?v=0.99.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.99.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.99.1";
+import sprites from "./sprites.js?v=0.99.1";
+import plan from "./plan.js?v=0.99.1";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -904,6 +904,11 @@ const rules = [
            loops: [{ name: "sparks", at: [226, 98], style: "random", ms: 150, frames: [["..f.", ".fef", "..f.", "...."], ["....", ".f..", "fef.", ".f.."]] }] }] },
   { id: "radio_hiss", when: "every", every: { turns: [4, 6] }, chance: 1, if: [{ "player.at": "tb-lab" }, { "radio.tuned": false }],
     do: [{ say: "The radio hisses, and a word almost comes out of it." }] },
+  // A verb of the world's own with two things joined by "from" or "by" (js/parser.js, `lateJoinQuiet`): the same reading as with "with".
+  { id: "shake_coin_socket", match: { verb: "shake", obj: "coin", obj2: "socket" },
+    do: [{ say: "You shake the coin in the socket's contacts. It rattles, and stays." }] },
+  { id: "tune_dial_radio", match: { verb: "tune", obj: "dial", obj2: "radio" },
+    do: [{ say: "You turn the dial by the radio, and the hiss thins a little, and thickens again." }] },
   { id: "whistle_note", match: { verb: "whistle" }, do: [{ say: "You whistle one thin note. The cables answer." }] },
   { id: "intone_open", match: { verb: "intone", text: "open sesame" }, do: [{ say: "You say it exactly, and the room takes it as a joke." }] },
   { id: "intone_any", match: { verb: "intone" }, if: [{ "$text": { in: ["testbed", "the testbed"] } }],

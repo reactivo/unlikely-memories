@@ -508,6 +508,7 @@ export default {
       // (`{knock+}`). The rest read fine bare ("enter door", "push bell").
       verbPreps: { knock: "on", lie: "on", sit: "on", wave: "at" },
       lateJoin: ["behind", "onto", "over", "against", "beside", "under", "inside"],   // prepositions that join two things only when the command is not understood without them: "put case BEHIND coils" (js/parser.js, `read`)
+      lateJoinQuiet: ["from", "by"],               // the same, but only when the joined reading reads (never the reply of a failed one): "claim note FROM eddie", "leave boots BY lamp", for a verb of the world's own; "take letter from bottle" is `fromWords`
       nameParts: [],                               // prepositions that can be part of a name ("butaca DEL pasillo"): none
       lowerNames: true,                            // names in a sentence start in lower case ("tin of mints"); German: false
       gender: false                                // things have no gender (`words.g`) to agree with: the standard replies ignore it

@@ -14,13 +14,13 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.99.0";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.99.0";
-import { inScope, person } from "./place.js?v=0.99.0";
-import { receives } from "./use.js?v=0.99.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.99.0";
-import { distance } from "./fields.js?v=0.99.0";
-import { PRACTICE, VERB } from "./practice.js?v=0.99.0";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.99.1";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.99.1";
+import { inScope, person } from "./place.js?v=0.99.1";
+import { receives } from "./use.js?v=0.99.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.99.1";
+import { distance } from "./fields.js?v=0.99.1";
+import { PRACTICE, VERB } from "./practice.js?v=0.99.1";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -141,10 +141,14 @@ function compoundFix(text, state, words, seen) {
 // reading's error stands unless it comes from a joining word (`byJoin`): then the player wrote two things, and the joined reading's error is
 // the reply ("put pill under the box": the box is not here, not a "pill box"). An error about another word ("the bell over the door rings":
 // unsure about "rings") is the better reply and stands.
+// A pack's `grammar.lateJoinQuiet` words ("from", "by", *de*, *desde*, *cerca*) join the same way, but are too common in names and in what
+// players type to speak for a failed command: a command that fails either way keeps the first reading's reply as it always had. They are
+// for a verb of the world's own ("claim note from eddie"): a reading that is anything but such a verb with two things is not theirs (an engine
+// verb keeps its own grammar), and "take letter from bottle" is read without them (`fromWords`) and never reaches them.
 const joined = new WeakMap();
 function withLateJoin(words) {
   if (joined.has(words)) return joined.get(words);
-  const g = words.words.grammar || {}, late = g.lateJoin || [];
+  const g = words.words.grammar || {}, late = [...(g.lateJoin || []), ...(g.lateJoinQuiet || [])];
   const w = late.length ? { ...words, words: { ...words.words, preps: [...words.words.preps, ...late],
     grammar: { ...g, secondObject: [...(g.secondObject || []), ...late] } } } : null;
   joined.set(words, w);
@@ -158,9 +162,11 @@ function readJoining(text, state, words, seen = "", which = null, picks = []) {
   const r = readOnce(text, state, words, seen, which, picks), full = r.error ? withLateJoin(words) : null;
   if (!full) return r;
   const g = words.words.grammar, late = new Set((g.lateJoin || []).map(x => normalise(x, g)));
-  if (!normalise(text, g).split(" ").some(t => late.has(t))) return r;
+  const said = normalise(text, g).split(" "), quiet = (g.lateJoinQuiet || []).map(x => normalise(x, g));
+  if (!said.some(t => late.has(t) || quiet.includes(t))) return r;
   const again = readOnce(text, state, full, seen, which, picks);
-  return again.actions || (again.error && byJoin(r.error, normalise(text, g).split(" "), late, g)) ? again : r;
+  const loud = said.some(t => late.has(t)), two = again.actions?.some(a => a.obj2 && state.vocab?.[a.verb] && !words.words.verbs[a.verb]);   // quiet words alone: only a world's own verb with two things is theirs
+  return (again.actions && (loud || two)) || (again.error && byJoin(r.error, said, late, g)) ? again : r;
 }
 // Does the first reading's error come from a joining word? Unsure about the joining word itself ("put the lamp AGAINST the wall"), or a
 // name not found that holds one ("pastilla debajo caja") or runs across one, its words on both sides of it ("put PILL under the BOX").
