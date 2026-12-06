@@ -1,11 +1,10 @@
 // Text and voice: the lengths of the texts, the narrator never hedges, no words of the other region, the words from the state written in a
 // text and the questions for words (BRIEF.md §6, §8, §11). Pure: reads the state and the pack, never changes either.
 
-import { normalise } from "../parser.js?v=0.103.0";
-import { isAction } from "../actions.js?v=0.103.0";
-import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.103.0";
-import { suggest, ownerOf } from "../fields.js?v=0.103.0";
-import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts, shortText } from "./shared.js?v=0.103.0";
+import { isAction } from "../actions.js?v=0.103.1";
+import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.103.1";
+import { suggest, ownerOf } from "../fields.js?v=0.103.1";
+import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts, shortText } from "./shared.js?v=0.103.1";
 
 // Speech (BRIEF.md §6, "Markup and typography"): what a person says is between quote marks, in English "..." or “...” (straight or
 // curly), in Spanish «...». A text cut into its parts, in order, each { text, speech }: the marks go with the speech, and a mark left
@@ -91,28 +90,6 @@ export function idTextProblems(state, pack, bible, out) {
     const id = m[0], thing = Object.hasOwn(state.world.objects, id) || Object.hasOwn(state.world.rooms, id);
     const line = `${where} (${field}): shows "${id}"${thing ? ", an id," : ", a word with an underscore,"} in "${shortText(text)}": write the thing's name (marked {name|${thing ? id : "id"}}), never its id`;
     if (!seen.has(line)) { seen.add(line); out.add("text.shows-id", line); }
-  }
-}
-
-// ---- Words of the other region ----------------------------------------------------------------------------------------------
-// A pack may list the words of one region of its language to avoid, with the one to prefer (`words.regional: { avoid: [word…],
-// prefer: { word: the other } }`: Spanish from Spain avoids Latin American words, "carro" for "coche"). Every text a world is
-// written in (what it says, the names and labels shown, the descriptions for screen readers, the card's title and blurb) is read
-// word by word, folded like the pack's own words; a hit is a warning naming the word, where, and the word to say instead. Only the
-// game's own text: what the player types is understood either way, and a world's word lists keep both forms.
-export function regionalWarnings(state, pack, bible, out) {
-  const r = pack.words.regional, g = pack.words.grammar || {}, norm = (x) => normalise(String(x), g);
-  const avoid = new Map((r.avoid || []).map(w => [norm(w), w])), prefer = Object.fromEntries(Object.entries(r.prefer || {}).map(([k, v]) => [norm(k), v]));
-  const shown = shownTexts(state, bible);            // names, labels and descriptions: what is shown but isn't one of the texts above
-  const seen = new Set();
-  for (const { where, field, text, pack: fromPack } of [...worldTexts(state, pack), ...shown]) {
-    if (fromPack) continue;
-    const plain = unmarked(text).replace(/\[[^\]]*\]/g, " ");
-    for (const token of norm(plain).split(" ")) {
-      if (!avoid.has(token)) continue;
-      const line = `${where} (${field}): uses "${avoid.get(token)}", a word of another region of this language${prefer[token] ? `; the pack prefers "${prefer[token]}"` : ""}`;
-      if (!seen.has(line)) { seen.add(line); out.add("voice.regional", line); }
-    }
   }
 }
 

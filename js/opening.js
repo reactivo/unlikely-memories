@@ -13,8 +13,8 @@
 //
 //   opening: { room, hints, way, intro, lines: { hintFrame } }
 
-import { DIRECTIONS } from "./space.js?v=0.103.0";
-import { waysOf, wayAt, exitTo } from "./exits.js?v=0.103.0";
+import { DIRECTIONS } from "./space.js?v=0.103.1";
+import { waysOf, wayAt, exitTo } from "./exits.js?v=0.103.1";
 
 export const IDS = ["room", "hints", "way"];                       // the parts that name a room or a thing, by id
 export const PARTS = [...IDS, "intro"];                            // and the intro, a text
@@ -27,6 +27,11 @@ const OLD_LINES = ["notYet", "through"];
 
 // The verbs that use the hints thing (js/actions.js). Examining and taking are the standard ones.
 export const LISTEN = ["listen", "use", "talk", "ask"];
+
+// The verb the hint line names: the hints thing's own `use` when it is one of these (a job letter that is read: READ; the opening's
+// rule answers READ then, besides LISTEN, USE, TALK and ASK), else listening.
+export const OWN = ["read", "listen", "talk"];
+export const verbOf = (thing) => OWN.includes(thing?.use) ? thing.use : "listen";
 
 // The start room's exit the way out is: the way thing's own `door` / `leads`, one direction (IN or OUT is the exit that answers it
 // there, js/exits.js wayAt). Null if it isn't one.
@@ -94,8 +99,8 @@ export function problems(g, d) {
 export function rules(g, d) {
   const { hints: H, lines: L } = d;
   return [
-    // The hints thing: listening gives the next hint, in the world's frame.
-    { id: "opening_hints", match: { verb: LISTEN, obj: H }, do: [{ hint: L.hintFrame }] },
+    // The hints thing: listening gives the next hint, in the world's frame; and reading, where its own verb is READ (a letter).
+    { id: "opening_hints", match: { verb: verbOf(g.world.objects[H]) === "read" ? [...LISTEN, "read"] : LISTEN, obj: H }, do: [{ hint: L.hintFrame }] },
     // It can't be dropped, or put away in something else (the hints are always to hand). A refusal, so `generic`: the suggestion lines
     // never offer it ("Put box in boat"), as they never offer a verb's stock reply (js/engine.js `answers`).
     { id: "opening_drop", match: { verb: "drop", obj: H }, if: [{ "$obj.at": "player" }], do: [{ say: "@cantDrop" }], generic: true },

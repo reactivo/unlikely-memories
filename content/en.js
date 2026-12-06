@@ -147,9 +147,9 @@ export default {
   // HELP: how the game works, and the commands that work anywhere. (Hints come from the thing that listens.)
   help: "Type what you want to do in a few words, like \"open the door\" or \"take the lamp\". Click any {object|practice_thing} to examine it, or any command in capitals to do it at once.\n\nCommon actions: `Look`, `Examine`, `Take`, `Drop`, `Open`, `Inventory`, `Time`, `Status`, `Talk to`, `Wait`.\n\nDirections: `N`, `S`, `E`, `W`, `Up`, `Down`. `Map` shows where you've been, and a click on a room there walks you to it.\n\n`In`, `Out` and `Enter` use a door or opening in the room.\n\nGame: `Undo`, `Save`, `Load`, `Quit` (back to the list of games).",
   // HINT: never a hint itself, only where to listen (n = the opening's listening thing, named).
-  hintCarried: (n) => `Something you carry might know more. Try \`Listen to ${n}\`.`,
-  hintHere: (n) => `Something here might know more. Try \`Listen to ${n}\`.`,
-  hintAway: "Somewhere you left something that listens. It might know more.",
+  hintCarried: (c) => `Something you carry might know more. Try \`${c}\`.`,
+  hintHere: (c) => `Something here might know more. Try \`${c}\`.`,
+  hintAway: "Somewhere you left something that might know more.",
   hintNone: "Nobody is listening. Not yet.",
 
   // Standard verbs (js/verbs.js), for objects without their own rule

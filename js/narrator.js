@@ -3,15 +3,15 @@
 // without words of their own (a move, a set) say nothing: the rule that caused them says what happened.
 // Pure: never touches the page or the state.
 
-import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.103.0";
-import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.103.0";
-import { activeIds, conditionTone } from "./conditions.js?v=0.103.0";
-import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.103.0";
-import { isMover } from "./movers.js?v=0.103.0";
-import { clean } from "./shapes.js?v=0.103.0";
-import { commandFor } from "./view.js?v=0.103.0";
-import { normalise } from "./parser.js?v=0.103.0";
-import { thingsOf } from "./picture.js?v=0.103.0";
+import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.103.1";
+import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.103.1";
+import { activeIds, conditionTone } from "./conditions.js?v=0.103.1";
+import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.103.1";
+import { isMover } from "./movers.js?v=0.103.1";
+import { clean } from "./shapes.js?v=0.103.1";
+import { commandFor } from "./view.js?v=0.103.1";
+import { normalise } from "./parser.js?v=0.103.1";
+import { thingsOf } from "./picture.js?v=0.103.1";
 
 // Story paragraphs for these applied effects: [{ text, style?, img? }]. state = the state after them.
 export function tell(applied, state, pack) {
@@ -24,7 +24,8 @@ export function tell(applied, state, pack) {
       // name: a thing, named in this language; things: several, with their gender and number, in order
       // marked: each is a clickable mark of the thing ("Inside: a {crank}."), the name as the pack would write it
       // (an arg that is a pack key is the pack's text: the cause of a death the engine itself words, "@sleep.never")
-      const arg = e.things ? e.things.map(id => (e.marked ? `{${listName(id, state, pack)}|${id}}` : listName(id, state, pack))) : e.name ? listName(e.name, state, pack)
+      // verb: the line names a command (the hints thing's own verb, worded as the parser reads it back), in place of the name
+      const arg = e.verb ? (c => c && c.charAt(0).toUpperCase() + c.slice(1))(commandFor(state, pack, { verb: e.verb, obj: e.name })) : e.things ? e.things.map(id => (e.marked ? `{${listName(id, state, pack)}|${id}}` : listName(id, state, pack))) : e.name ? listName(e.name, state, pack)
                 : typeof e.arg === "string" && e.arg.startsWith("@") ? text(e.arg, pack) : e.arg;
       const who = e.things ? e.things.map(id => whoOf(state.world.objects[id])) : e.who;
       // The death lines (the cause's words and one of the pack's lines, one paragraph) have their own style: red (log.css).

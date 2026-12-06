@@ -181,9 +181,9 @@ export default {
   practice: { name: "Objeto", words: { nouns: ["objeto"], g: "m" }, examine: "Al examinar algo, debajo aparecen las acciones posibles. Pulsa una para llevarla a cabo.",
               action: "Acción de prueba", test: "Es solo una prueba." },
   help: "Escribe lo que quieres hacer en pocas palabras, como «abre la puerta» o «coge la lámpara». Haz clic en un {objeto|practice_thing} para examinarlo, o en una orden en mayúsculas para hacerla al momento.\n\nAcciones comunes: `Mirar`, `Examinar`, `Coger`, `Dejar`, `Abrir`, `Inventario`, `Hora`, `Estado`, `Hablar con`, `Esperar`.\n\nDirecciones: `N`, `S`, `E`, `O`, `Arriba`, `Abajo`. `Mapa` muestra por dónde has estado, y un clic en una sala te lleva hasta ella.\n\n`Dentro`, `Fuera` y `Entrar` usan una puerta o abertura de la habitación.\n\nPartida: `Deshacer`, `Grabar`, `Cargar`, `Salir` (vuelve a la lista de juegos).",
-  hintCarried: (n) => `Algo que llevas quizá sepa más. Prueba \`Escuchar ${n}\`.`,
-  hintHere: (n) => `Algo de aquí quizá sepa más. Prueba \`Escuchar ${n}\`.`,
-  hintAway: "En algún sitio dejaste algo que escucha. Quizá sepa más.",
+  hintCarried: (c) => `Algo que llevas quizá sepa más. Prueba \`${c}\`.`,
+  hintHere: (c) => `Algo de aquí quizá sepa más. Prueba \`${c}\`.`,
+  hintAway: "En algún sitio dejaste algo que quizá sepa más.",
   hintNone: "Nadie escucha. Todavía no.",
 
   // Standard verbs (js/verbs.js), for objects without their own rule
