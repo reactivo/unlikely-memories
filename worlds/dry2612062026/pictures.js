@@ -1226,5 +1226,217 @@ dots sparkles_c 152,42 168,42 140,60 180,60 158,86 162,86 148,110 172,110 c7`,
   }
 };
 
+export const cover = {
+  shot: "the icon; cellar palette; huge ornate barber chair and glowing reservoir pipe valve with ghostly spirit silhouette in the dry drought cellar; will the valley drink again?; moves: phantom glow flickers, valve wheel glint pulses",
+  draw: `rect room_bg 0,120,480,350 0
+rect back_wall 40,120,400,240 fade:8,0/240,120/240,360
+poly floor_planks 0,360 480,360 480,470 0,470 mix:6,0@0.6
+line plank_seam1 0,390 480,390 c0
+line plank_seam2 0,425 480,425 c0
+line plank_seam3 0,455 480,455 c0
+rect stone_pillar_l 40,120,44,240 mix:8,0@0.4 e0
+rect stone_pillar_r 396,120,44,240 mix:8,0@0.4 e0
+line arch_beam 40,140 440,140 c6
+rect arch_wood 40,120,400,20 mix:6,0@0.5 e0
+rect pipe_main_v 100,120,28,240 8 e0
+rect pipe_main_v_hi 104,120,6,240 7
+rect pipe_main_h 100,220,280,24 8 e0
+rect pipe_main_h_hi 100,224,280,6 7
+rect pipe_elbow_r 352,220,28,140 8 e0
+rect pipe_elbow_r_hi 356,220,6,140 7
+rect valve_joint 210,214,60,36 6 e0
+rect valve_stem 234,170,12,44 6 e0
+ellipse valve_wheel_outer 240,165,38,38 4 e0
+ellipse valve_wheel_inner 240,165,24,24 0
+rect valve_spoke_v 236,127,8,76 4
+rect valve_spoke_h 202,161,76,8 4
+ellipse valve_center_hub 240,165,10,10 14 e0
+rect shelf_l 48,190,44,8 6 e0
+rect tonic_bottle1 56,166,10,24 1 e0
+rect tonic_neck1 59,158,4,8 1
+rect tonic_bottle2 72,170,12,20 4 e0
+rect shelf_r 390,200,44,8 6 e0
+rect shears_blade1 400,175,4,25 7
+rect shears_blade2 408,175,4,25 7
+ellipse shears_handle 406,192,10,8 6 e0
+ellipse chair_shadow 240,430,70,22 mix:0,6@0.3
+rect chair_base_plate 200,410,80,14 8 e0
+rect chair_pedestal 232,360,16,50 7 e0
+rect chair_pedestal_hi 234,360,4,50 15
+rect chair_footrest_strut 210,380,60,8 8 e0
+poly chair_footrest 190,395 290,395 280,405 200,405 6 e0
+poly chair_seat_base 184,330 296,330 290,355 190,355 8 e0
+rect chair_seat_cushion 180,314,120,20 4 e0
+rect chair_seat_hi 184,316,112,4 12
+rect chair_arm_l 170,280,14,45 6 e0
+rect chair_arm_r 296,280,14,45 6 e0
+rect chair_armtop_l 166,274,22,8 8 e0
+rect chair_armtop_r 292,274,22,8 8 e0
+poly chair_back_frame 190,195 290,195 284,314 196,314 8 e0
+poly chair_back_cushion 198,202 282,202 278,306 202,306 4 e0
+poly chair_back_tuft 204,210 276,210 272,298 208,298 12 e0
+rect chair_headrest_stem 235,175,10,24 7 e0
+ellipse chair_headrest 240,172,26,14 4 e0
+poly ghost_body 210,280 270,280 285,340 195,340 mix:1,0@0.5
+poly ghost_torso 216,190 264,190 272,280 208,280 mix:9,1@0.4
+poly ghost_shoulder_l 216,190 190,240 208,250 224,205 mix:9,0@0.5
+poly ghost_shoulder_r 264,190 290,240 272,250 256,205 mix:9,0@0.5
+ellipse ghost_head 240,160,14,18 mix:11,9@0.4
+ellipse ghost_glow_outer 240,165,48,58 mix:,9@0.2
+ellipse ghost_eye_l 234,158,2,4 0
+ellipse ghost_eye_r 246,158,2,4 0
+rect ghost_apron_bib 228,210,24,30 15
+rect ghost_apron_skirt 220,240,40,50 15
+rect basin_stand 120,340,40,70 6 e0
+ellipse basin_bowl 140,338,22,10 7 e0
+ellipse basin_inner 140,338,18,7 8
+rect water_meter 320,330,26,30 8 e0
+ellipse water_meter_face 333,345,10,10 14 e0
+line water_meter_needle 333,345 338,340 c0
+rect bucket_dry 324,400,24,30 8 e0
+ellipse bucket_rim 336,400,12,4 7 e0
+ellipse bucket_hole 336,400,10,3 0
+dots cobwebs 42,122 46,126 50,123 44,130 398,122 402,128 395,134 c7
+dots dust_motes 160,210 210,140 290,150 320,240 170,290 280,310 c14
+rect cleared_top_band 0,0,480,120 bg
+rect cleared_bottom_band 0,470,480,90 bg`,
+  cycles: [
+    {
+      name: "ghost_flicker",
+      areas: ["ghost_apron_bib", "ghost_apron_skirt"],
+      colors: [15, 11, 9],
+      style: "flicker",
+      ms: [400, 850]
+    },
+    {
+      name: "valve_glint",
+      areas: ["valve_center_hub", "water_meter_face"],
+      colors: [14, 12, 6],
+      style: "pingpong",
+      ms: 420
+    }
+  ],
+  loops: [
+    {
+      name: "sparks",
+      at: [236, 135],
+      frames: [
+        ["....e...", "...e.e..", "....e...", "........"],
+        ["...e....", "....e...", "..e...e.", "........"],
+        ["........", "...e....", "....e...", "...e...."]
+      ],
+      style: "loop",
+      ms: 300
+    }
+  ],
+  titleAt: "top"
+};
+
+export const boxart = {
+  shot: "the icon composition; cellar palette; the glowing reservoir valve wheel locked beneath a ghostly barbershop chair; will the dry town drink again?",
+  draw: `rect bg_top 0,0,480,304 0
+rect wall_back 0,0,480,240 fade:8,0/240,40/240,240
+rect wainscot 0,160,480,80 fade:6,0/240,160/240,240 e0
+line baseboard 0,238 480,238 c0
+rect floor_tiles 0,240,480,64 fade:6,0/240,240/240,304
+line tile_d1 40,240 0,304 c0
+line tile_d2 100,240 40,304 c0
+line tile_d3 160,240 100,304 c0
+line tile_d4 220,240 180,304 c0
+line tile_d5 280,240 260,304 c0
+line tile_d6 340,240 340,304 c0
+line tile_d7 400,240 420,304 c0
+line tile_d8 460,240 480,280 c0
+line tile_h1 0,256 480,256 c0
+line tile_h2 0,276 480,276 c0
+rect mirror_frame 160,18,160,132 6 e0
+rect mirror_glass 166,24,148,120 fade:1,8/240,24/240,144
+line mirror_shimmer1 180,24 170,144 c9
+line mirror_shimmer2 186,24 176,144 c9
+poly mirror_crack 280,30 264,68 274,90 256,128 0
+rect shelf 130,148,220,10 6 e0
+rect shelf_shadow 130,158,220,8 mix:0,6@0.3
+rect bottle1 146,124,10,24 1 e0
+rect bottle1_neck 149,118,4,6 1
+rect bottle2 164,128,12,20 4 e0
+rect bottle2_neck 168,122,4,6 4
+rect jar1 310,130,16,18 7 e0
+rect jar1_lid 308,126,20,4 0
+rect tonic 334,120,14,28 14 e0
+rect tonic_neck 338,114,6,6 14
+rect glow_amb 140,40,200,220 mix:,14@0.15
+ellipse glow_core 240,160,110,110 mix:,14@0.25
+ellipse glow_bright 240,170,70,70 mix:,14@0.35
+ellipse pipe_pit 240,252,82,34 0
+ellipse pipe_rim 240,250,80,32 8 e0
+ellipse pipe_inner 240,250,72,26 0
+rect pipe_riser 228,212,24,42 8 e0
+rect pipe_joint 222,228,36,10 0 e8
+ellipse valve_shadow 240,212,58,22 0
+ellipse valve_glow 240,202,62,26 mix:,14@0.4
+ellipse valve_outer 240,200,56,22 4 e0
+ellipse valve_inner 240,200,44,16 0 e4
+rect valve_spoke_h 186,198,108,4 14 e0
+rect valve_spoke_v 238,180,4,40 14 e0
+poly valve_spoke_d1 200,188 280,212 278,214 198,190 12
+poly valve_spoke_d2 200,212 280,188 282,190 202,214 12
+ellipse valve_hub 240,200,12,8 14 e0
+ellipse chair_base 240,234,38,14 8 e0
+rect chair_stem 236,182,8,54 7 e0
+rect chair_footrest_bar 214,196,52,4 0
+rect chair_footrest 210,194,60,8 8 e0
+rect chair_seat_base 208,172,64,12 0 e8
+rect chair_cushion 210,162,60,12 4 e0
+rect chair_arm_l 198,142,8,26 8 e0
+rect chair_arm_r 274,142,8,26 8 e0
+rect chair_armrest_l 194,140,16,4 6 e0
+rect chair_armrest_r 270,140,16,4 6 e0
+rect chair_back_bracket 234,120,12,44 0
+rect chair_back 214,102,52,56 4 e0
+rect chair_headrest 224,84,32,16 4 e0
+rect chair_headrest_stem 236,98,8,6 8
+poly ghost_aura 180,12 300,12 312,170 168,170 mix:,9@0.25
+poly ghost_shroud 192,20 288,20 298,150 182,150 mix:,1@0.35
+ellipse ghost_head 240,48,18,24 9
+poly ghost_torso 214,72 266,72 276,144 204,144 9
+poly ghost_apron 222,80 258,80 264,140 216,140 15
+rect ghost_strap_l 226,72,4,12 15
+rect ghost_strap_r 250,72,4,12 15
+ellipse eye_l 232,46,3,5 0
+ellipse eye_r 248,46,3,5 0
+dots eye_tears 232,54 232,58 248,54 248,58 c9
+poly shears_blade1 248,110 262,82 264,84 252,112 15
+poly shears_blade2 244,110 230,82 228,84 240,112 15
+ellipse shears_handle1 254,114,4,6 7 e0
+ellipse shears_handle2 238,114,4,6 7 e0
+rect pole_l 42,40,22,120 7 e0
+rect pole_top_l 38,30,30,12 14 e0
+rect pole_bot_l 38,158,30,12 14 e0
+poly stripe_r1 42,48 64,62 64,74 42,60 4
+poly stripe_r2 42,82 64,96 64,108 42,94 4
+poly stripe_r3 42,116 64,130 64,142 42,128 4
+poly stripe_b1 42,65 64,79 64,91 42,77 1
+poly stripe_b2 42,99 64,113 64,125 42,111 1
+poly stripe_b3 42,133 64,147 64,159 42,145 1
+rect pole_r 416,40,22,120 7 e0
+rect pole_top_r 412,30,30,12 14 e0
+rect pole_bot_r 412,158,30,12 14 e0
+poly stripe2_r1 416,48 438,62 438,74 416,60 4
+poly stripe2_r2 416,82 438,96 438,108 416,94 4
+poly stripe2_r3 416,116 438,130 438,142 416,128 4
+poly stripe2_b1 416,65 438,79 438,91 416,77 1
+poly stripe2_b2 416,99 438,113 438,125 416,111 1
+poly stripe2_b3 416,133 438,147 438,159 416,145 1
+rect cobweb_l 0,0,60,50 mix:0,7@0.25
+line web_line1 0,0 52,38 c7
+line web_line2 0,20 40,0 c7
+rect cobweb_r 420,0,60,50 mix:0,7@0.25
+line web_line3 480,0 428,38 c7
+line web_line4 480,20 440,0 c7
+dots dust_motes 210,80 270,95 190,130 290,140 220,190 260,210 180,220 300,225 c14
+rect drop_shadow 0,298,480,6 fade:0,6/240,298/240,304`,
+  titleAt: "bottom"
+};
+
 // The colour the cover and the box art stand on, as the world states it (BRIEF.md §7); a world that states none has none: the game measures it from the rooms.
 export const bg = 6;
