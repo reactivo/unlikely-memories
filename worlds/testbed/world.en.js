@@ -164,7 +164,7 @@ const rooms = {
   "tb-bedroom": {
     name: "BEDROOM",
     describe: [
-      "A dim room with a {bunk} against one wall and a {hammock} slung across the other. A {lamp} burns on a table, and a {clock} ticks over it.",
+      "A dim room with a {bunk} against one wall and a {hammock} slung across the other. A {lamp} burns on a table, and a {clock} ticks over it. A {Keeper's coat|keepcoat} hangs on a nail, and a {man in the hat|hatman} waits by the door.",
       "The bar is north. A glass door east opens onto a balcony, by day."
     ],
     exits: { n: "way", e: true },
@@ -666,6 +666,16 @@ const objects = {
   lamp: { at: "tb-bedroom", name: "Lamp", note: "Yellow, and lit.",
     words: { nouns: ["lamp"], adj: ["yellow"] },
     examine: "A yellow lamp on the table. When it goes out, the edges of everything go dark." },
+  // A thing's own name is always read for it, even with words the nouns lack ("Keeper's coat": a possessive) or a joining word in it
+  // ("Man in the hat": the line is not split at "in"); js/parser.js, withWorld and wholeNames.
+  keepcoat: { at: "tb-bedroom", name: "Keeper's coat", note: "Named by its owner.",
+    words: { nouns: ["coat"], adj: ["wool"] },
+    examine: "A heavy wool coat with brass buttons, the keeper's own." },
+  hatman: { at: "tb-bedroom", name: "Man in the hat", note: "Named by where his hat is.",
+    words: { nouns: ["man", "stranger"], adj: ["grey"], g: "m" },
+    examine: "A man in a grey hat, pulled low.",
+    talk: "\"Good evening,\" says the man in the hat.",
+    give: "\"Kind of you,\" says the man in the hat, and hands it straight back." },
   clock: { at: "tb-bedroom", name: "Clock", note: "Moves time.",
     waitFor: { time: "next 12:00", says: "You watch the clock until it reads noon.", if: [{ "time.hour": { "!=": 12 } }] },
     actions: ["Wind clock"],

@@ -159,7 +159,7 @@ const rooms = {
   "tb-bedroom": {
     name: "DORMITORIO",
     describe: [
-      "Una sala en penumbra con una {litera|bunk} contra una pared y una {hamaca|hammock} tendida contra la otra. Una {lámpara|lamp} arde sobre una mesa, y un {reloj|clock} hace tictac encima.",
+      "Una sala en penumbra con una {litera|bunk} contra una pared y una {hamaca|hammock} tendida contra la otra. Una {lámpara|lamp} arde sobre una mesa, y un {reloj|clock} hace tictac encima. Un {abrigo del guardián|keepcoat} cuelga de un clavo, y un {hombre del sombrero|hatman} espera junto a la puerta.",
       "El bar está al norte. Una puerta de cristal al este da a un balcón, de día."
     ],
     exits: { n: "way", e: true },
@@ -661,6 +661,16 @@ const objects = {
   lamp: { at: "tb-bedroom", name: "Lámpara", note: "Amarilla, y encendida.",
     words: { nouns: ["lampara", "luz"], adj: ["amarilla"], g: "f" },
     examine: "Una lámpara amarilla sobre la mesa. Cuando se apaga, los bordes de todo se oscurecen." },
+  // El nombre propio de una cosa siempre se lee para ella, aunque tenga palabras que los nombres no tienen ("Abrigo del guardián") o una
+  // preposición dentro ("Hombre del sombrero": la línea no se parte en "del"); js/parser.js, withWorld y wholeNames.
+  keepcoat: { at: "tb-bedroom", name: "Abrigo del guardián", note: "Con el nombre de su dueño.",
+    words: { nouns: ["abrigo"], adj: ["lana"], g: "m" },
+    examine: "Un abrigo pesado de lana con botones de latón, el del guardián." },
+  hatman: { at: "tb-bedroom", name: "Hombre del sombrero", note: "Con el nombre de su sombrero.",
+    words: { nouns: ["hombre", "desconocido"], adj: ["gris"], g: "m" },
+    examine: "Un hombre con un sombrero gris, calado hasta los ojos.",
+    talk: "«Buenas noches», dice el hombre del sombrero.",
+    give: "«Muy amable», dice el hombre del sombrero, y lo devuelve enseguida." },
   clock: { at: "tb-bedroom", name: "Reloj", note: "Mueve el tiempo.",
     waitFor: { time: "next 12:00", says: "Miras el reloj hasta que marca el mediodía.", if: [{ "time.hour": { "!=": 12 } }] },
     actions: ["Dar cuerda al reloj"],

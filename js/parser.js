@@ -21,6 +21,7 @@ import { receives } from "./use.js?v=0.102.0";
 import { ACTIONS, isAction } from "./actions.js?v=0.102.0";
 import { distance } from "./fields.js?v=0.102.0";
 import { PRACTICE, VERB } from "./practice.js?v=0.102.0";
+import { text as packText } from "./narrator.js?v=0.102.0";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -341,6 +342,14 @@ function withWorld(words, state) {
   for (const [id, o] of Object.entries(state.world.objects)) {
     if (o.words) {
       names[id] = { ...o.words, nouns: norm(o.words.nouns), adj: norm(o.words.adj) };
+      // A thing's own name is always one of the phrases read for it (as the narrator writes it, folded as typed words are).
+      const own = typeof o.name === "string" ? normalise(String(packText(o.name, words)), g) : "";
+      if (own && !names[id].nouns.includes(own)) {
+        note(shown, packText(o.name, words), g);
+        names[id].nouns.push(own);
+        const ts = own.split(" "), lead = ts.findIndex(t => !idle.has(t));   // (no article or preposition first: "the lamp")
+        if (lead >= 0 && ts.slice(lead).some(t => idle.has(t))) names[id].whole = ts.slice(lead);
+      }
       const multi = runs(names[id].nouns);
       if (multi.length) names[id].multi = multi;
     }
@@ -576,6 +585,27 @@ function personFirst(words, state, W, recent) {
   return null;
 }
 
+// A thing's whole name, read before a joining word splits the line ("examine lady in velvet", "give hombre del sombrero la llave"): where
+// the words are the name of a thing in reach that holds a joining word (or article), they are put as the words the name is read by
+// (its noun, adjectives), so nothing splits inside it. The longest name wins; a name only counts when the whole of it is typed, so
+// "put key in box" still joins when "box in the corner" is another thing. Things not in reach are not read this way.
+function wholeNames(rest, state, W) {
+  const expand = (ts) => ts.flatMap(t => W.contractions[t] ?? [t]);
+  const at = Object.keys(W.names).filter(id => W.names[id].whole && state.world.objects[id] && inScope(state, id))
+    .map(id => expand(W.names[id].whole)).sort((a, b) => b.length - a.length);
+  if (!at.length) return rest;
+  // the typed words, contractions written out, each remembering the typed word it came from
+  const flat = [], from = [];
+  rest.forEach((t, i) => expand([t]).forEach(x => { flat.push(x); from.push(i); }));
+  const out = [];
+  for (let i = 0; i < flat.length;) {
+    const name = at.find(n => n.every((t, k) => flat[i + k] === t));
+    if (name) { out.push(...name.filter(t => !W.preps.has(t) && !W.articles.has(t))); i += name.length; }
+    else { out.push(from[i] !== from[i - 1] || i === 0 ? rest[from[i]] : null); i++; }
+  }
+  return out.filter(t => t !== null);
+}
+
 // One command (layer 2): its verb, then a direction, or its objects and what comes with them. { actions } or { error }.
 // recent: the things mentioned lately, newest first (what a pronoun can mean).
 function readCommand(tokens, state, W, recent) {
@@ -597,6 +627,7 @@ function readCommand(tokens, state, W, recent) {
   // pack's `attached.pairs`). The person is whoever is named after it ("a ella"), else the person the pronoun means.
   const pair = pronoun && W.attached?.pairs?.[pronoun];
   if (pair) { pronoun = pair.thing; indirect = pair.person; }
+  rest = wholeNames(rest, state, W);
   // Waiting for something ("wait for the train", "wait until night"): the words go with it, and the thing too if
   // they name one (here or not); whether there's anything to wait for is the world's to say (js/verbs.js).
   if (verb === "wait" && rest.some(t => !W.punct.has(t))) {
