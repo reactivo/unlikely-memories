@@ -5,7 +5,7 @@
 // Its words are the pack's (js/parser.js withWorld); a world's own thing with the same nouns wins over it.
 // Pure: only adds the thing to a state it is given.
 
-import { PACKS } from "../content/packs.js?v=0.103.2";
+import { PACKS } from "../content/packs.js?v=0.104.0";
 
 
 export const PRACTICE = "practice_thing";

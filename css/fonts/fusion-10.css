@@ -8,7 +8,7 @@
    Two blocks, not in a layer (they win over every layer); the story's (:root:root, higher) wins over the interface's when both
    are set. Sizes in rem, times --scale (css/layout.css). */
 
-@font-face { font-family: "Fusion Pixel 10px"; src: url("../../fonts/FusionPixel10.woff?v=0.103.2") format("woff"); }
+@font-face { font-family: "Fusion Pixel 10px"; src: url("../../fonts/FusionPixel10.woff?v=0.104.0") format("woff"); }
 
 /* The interface: everything but the story. */
 :root[data-font="fusion-10"] {
