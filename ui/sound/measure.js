@@ -9,9 +9,9 @@
 //   sharedLevels(S, onPart) → { key: level }       every part's level [full, phone] in dB, one after another (onPart(part, level, i,
 //                                                  n): progress)
 
-import S0 from "../../content/music.js?v=0.111.2";
-import { weighSlices, hash, toDb } from "./loudness.js?v=0.111.2";
-import { fixedParts } from "./parts.js?v=0.111.2";
+import S0 from "../../content/music.js?v=0.111.3";
+import { weighSlices, hash, toDb } from "./loudness.js?v=0.111.3";
+import { fixedParts } from "./parts.js?v=0.111.3";
 
 const RATE = 44100;
 const round = (v) => Math.round(v * 100) / 100;

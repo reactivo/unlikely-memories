@@ -146,7 +146,7 @@ export default {
   // the title (`titleAt` "top") is drawn that band's height higher, so its empty band becomes the stripe. The cover's page keeps `titleAt` as it is.
   boxart: { width: 480, height: 400, crop: [80, 399], bands: { top: [0, 96], bottom: [305, 400] },
     // The card's title (js/title.js, layoutTitle): kept this far from the stripe's edges (`margin`, in pixels, sides and top and bottom) and set no larger than `scale.max`.
-    title: { margin: { x: 16, y: 12 }, scale: { min: 3, max: 3 } } },
+    title: { margin: { x: 16, y: 8 }, scale: { min: 4, max: 4 } } },
   // The plain box of a world with no box art (ui/home.js): the screenshot's room twice as large, from this row down (16 rows clear of the top and of the stripe).
   plainBox: { scale: 2, top: 16 },
   cover: { width: 480, height: 560, crop: [80, 399], titleFont: "m3x6", bands: { top: [0, 120], bottom: [470, 560] }, kickerScale: 1, titleWidth: 300, titleScale: { min: 4, max: 5 },
