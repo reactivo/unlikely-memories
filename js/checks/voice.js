@@ -1,20 +1,21 @@
 // Text and voice: the lengths of the texts, the narrator never hedges, no words of the other region, the words from the state written in a
 // text and the questions for words (BRIEF.md §6, §8, §11). Pure: reads the state and the pack, never changes either.
 
-import { isAction } from "../actions.js?v=0.103.1";
-import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.103.1";
-import { suggest, ownerOf } from "../fields.js?v=0.103.1";
-import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts, shortText } from "./shared.js?v=0.103.1";
+import { isAction } from "../actions.js?v=0.103.2";
+import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.103.2";
+import { suggest, ownerOf } from "../fields.js?v=0.103.2";
+import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts, shortText } from "./shared.js?v=0.103.2";
 
-// Speech (BRIEF.md §6, "Markup and typography"): what a person says is between quote marks, in English "..." or “...” (straight or
-// curly), in Spanish «...». A text cut into its parts, in order, each { text, speech }: the marks go with the speech, and a mark left
-// open runs to the end of the text. A person's whole line (a `talk`, a topic's `says`, a `default`) is quoted like any other speech:
-// a line without marks is the narrator's ("Barnaby snorts.").
-export function speechParts(text, lang) {
+// Speech (BRIEF.md §6, "Markup and typography"): what a person says is between the pack's speech marks (`words.conventions.speech`: English
+// “...” or "..." (straight ones pair up), Spanish «...»). A text cut into its parts, in order, each { text, speech }: the marks go with the
+// speech, and a mark left open runs to the end of the text. A person's whole line (a `talk`, a topic's `says`, a `default`) is quoted like
+// any other speech: a line without marks is the narrator's ("Barnaby snorts."). A pack with no marks has no speech: all of it is narration.
+export function speechParts(text, pack) {
   const parts = [], push = (t, speech) => { if (t) parts.push({ text: t, speech }); };
+  const m = pack.words?.conventions?.speech;
   let buf = "", depth = 0;
   for (const c of String(text)) {
-    const opens = lang === "es" ? c === "«" : c === "“" || (c === '"' && depth === 0), closes = lang === "es" ? c === "»" : c === "”" || (c === '"' && depth > 0);
+    const opens = !!m && (c === m.open || (!!m.straight && c === '"' && depth === 0)), closes = !!m && (c === m.close || (!!m.straight && c === '"' && depth > 0));
     if (opens) { if (depth === 0) { push(buf, false); buf = ""; } depth++; buf += c; }
     else if (closes && depth > 0) { buf += c; if (--depth === 0) { push(buf, true); buf = ""; } }
     else buf += c;
@@ -22,9 +23,12 @@ export function speechParts(text, lang) {
   push(buf, depth > 0);
   return parts;
 }
-// People may shout, the narrator stays level (Diego, 29 November 2026): an exclamation mark (in Spanish "!" or "¡") only inside speech.
-export const EXCLAIM = { en: /!/, es: /[!¡]/ };
-export const exclaimsOutsideSpeech = (text, lang) => speechParts(text, lang).some(p => !p.speech && (EXCLAIM[lang] ?? EXCLAIM.en).test(p.text));
+// People may shout, the narrator stays level (Diego, 29 November 2026): the pack's exclamation marks (`conventions.exclaim`: "!" in English,
+// "!¡" in Spanish) only inside speech. A pack that lists none has no such rule.
+export const exclaimsOutsideSpeech = (text, pack) => {
+  const marks = pack.words?.conventions?.exclaim;
+  return !!marks && speechParts(text, pack).some(p => !p.speech && [...marks].some(c => p.text.includes(c)));
+};
 
 // Every string the player can read in a built game, each [where, text]: rooms, things, rules, changes, the opening's lines (what tests/worlds.test.js
 // holds to its language's conventions, and the generator's full check to the rule above).
@@ -57,23 +61,6 @@ export function roomLengthWarnings(state, out) {
 export function sleepWarnings(state, out) {
   const rooms = Object.values(state.world.rooms), refusing = rooms.filter(r => typeof r?.sleep === "string" && r.sleep).length;
   if (refusing * 2 > rooms.length) out.add("sleep.refused-most", `${refusing} of the ${rooms.length} rooms refuse sleep: more than half; a room refuses it only where lying down really can't happen, never to steer the clock or the player (BRIEF.md §8, "Time")`);
-}
-
-// The narrator states and never hedges (BRIEF.md §6, "The voice": the rule is by meaning; these are the wordings the checker can tell by sight):
-// English text with one of these is a warning, naming the text and the words (a word search can't judge the meaning, so it never stops a world:
-// Diego, 29 November 2026). What stands inside quotes ("…", «…», “…”) is a character's
-// speech, and a character may be unsure aloud (BRIEF.md §6), so it is not read. Left out on purpose, because each hits an honest use in the
-// worlds: "has the look of", "as though it" (similes), "maybe" and "might be".
-const HEDGES = ["seems to", "apparently", "perhaps", "looks as though", "looks as if", "looked as though", "looked as if", "appears to", "it would seem"];
-const unquoted = (text) => String(text).replace(/"[^"]*"|«[^»]*»|“[^”]*”/g, " ");
-export function hedgeProblems(state, pack, bible, out) {
-  if (state.lang !== "en") return;
-  const seen = new Set(), re = new RegExp(`(?<![\\p{L}])(${HEDGES.join("|")})(?![\\p{L}])`, "iu");
-  for (const { where, field, text, pack: fromPack } of [...worldTexts(state, pack), ...shownTexts(state, bible)]) {
-    const m = !fromPack && re.exec(unquoted(unmarked(text)));
-    const line = m && `${where} (${field}): hedges with "${m[1].toLowerCase()}" in "${text.length > 70 ? text.slice(0, 70) + "…" : text}": the narrator states and never hedges (BRIEF.md §6)`;
-    if (line && !seen.has(line)) { seen.add(line); out.add("voice.hedge", line); }
-  }
 }
 
 // ---- An id in a text the player reads (Diego, 4 December 2026) --------------------------------------------------------------

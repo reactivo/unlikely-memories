@@ -511,7 +511,25 @@ export default {
       lateJoinQuiet: ["from", "by"],               // the same, but only when the joined reading reads (never the reply of a failed one): "claim note FROM eddie", "leave boots BY lamp", for a verb of the world's own; "take letter from bottle" is `fromWords`
       nameParts: [],                               // prepositions that can be part of a name ("butaca DEL pasillo"): none
       lowerNames: true,                            // names in a sentence start in lower case ("tin of mints"); German: false
-      gender: false                                // things have no gender (`words.g`) to agree with: the standard replies ignore it
+      gender: false,                               // things have no gender (`words.g`) to agree with: the standard replies ignore it
+      // The little words a thing's name joins its words with ("photo OF the dock"): a name word that is none of the thing's nouns or
+      // adjectives still reads as that thing when it is one of these (js/names.js, covers).
+      nameLittle: ["a", "an", "the", "of", "to", "for", "in", "on", "at", "with", "and", "or"]
+    },
+    // What the text of a world written in English keeps, as facts the checks read (js/checks/conventions.js, things.js): no rule of
+    // the checks is written for English in the code. A fact left out means its rule does not apply to this language.
+    conventions: {
+      language: "English",                         // its name, as the checks name it in a message
+      variety: "English",                          // the variety the pack is written in (named by the generator's asks)
+      // what a person says is between “…” or "…" (straight marks pair up); `also`: a quotation in another language's marks («…») is a
+      // character's words too, which a hedge in it is not read for
+      speech: { open: "“", close: "”", straight: true, also: [["«", "»"]] },
+      exclaim: "!",                                // the exclamation marks: only inside speech
+      // A world in another language that holds one of these (lower case: "The Bell" is a name) has English left over in it.
+      giveaway: ["the", "and", "you", "your", "with", "from", "into", "that", "this", "there", "was", "are", "for", "not", "but", "of"],
+      // The narrator states and never hedges (BRIEF.md §6, "The voice"): these wordings outside speech are a warning.
+      hedges: ["seems to", "apparently", "perhaps", "looks as though", "looks as if", "looked as though", "looked as if", "appears to", "it would seem"],
+      laterCapitalSlip: true                       // a name is written in a sentence with its first letter lowered: a later capital is a slip unless `proper`
     },
     // Words around a command that add nothing: before it only if a verb or direction follows ("can I get on"), after
     // it if something is left ("get on anyway").

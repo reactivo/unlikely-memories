@@ -42,11 +42,11 @@ const written = (nameWords, proper, lowerNumbers) => {
 
 // Do the thing's own words cover every word of its name? A name word that is none of its nouns or adjectives ("Odd thing", when only
 // "thing" is a noun) is a word the parser would not take for this thing, so the whole name is not written. Little words that a name
-// joins its words with ("de", "del", "of", "the") need no entry of their own.
-const LITTLE = new Set("a an the of to for in on at with and or el la los las un una de del al y en con para por".split(" "));
-const covers = (o, nameWords) => {
+// joins its words with ("de", "del", "of", "the") need no entry of their own: they are the pack's (`little`, its grammar's
+// `nameLittle`); a language that lists none has none.
+const covers = (o, nameWords, little) => {
   const has = new Set([...(o.words.nouns || []), ...(o.words.adj || [])].flatMap(x => fold(x).split(/\s+/)));
-  return nameWords.every(x => has.has(fold(x)) || LITTLE.has(fold(x)));
+  return nameWords.every(x => has.has(fold(x)) || little.has(fold(x)));
 };
 
 // The ways a thing can be named in a command, best first (a thing is the object `o`, its name's text `name`):
@@ -60,8 +60,9 @@ const covers = (o, nameWords) => {
 // `second`: the thing is the second of two in a command ("Unlock hut door with key", "Dar memorando del Ministerio a administrador"):
 // the first thing carries the weight, so the second is named short, by its first noun, and its whole name comes next, for when the
 // short one does not read as that thing (two keys). `lowerNumbers`: the language writes a numbered name in lower case ("caseta 7").
+// `little`: the pack's little words that join a name (`words.grammar.nameLittle`).
 // [] for a thing with no nouns. The caller takes the first that reads (called), or tries them in its command.
-export function spellings(o, name, titled, { second = false, lowerNumbers = false } = {}) {
+export function spellings(o, name, titled, { second = false, lowerNumbers = false, little = [] } = {}) {
   const w = o?.words, nouns = (w?.nouns || []).filter(n => typeof n === "string" && n.trim());
   if (!nouns.length) return [];
   const proper = !!w.proper, nameWords = typeof name === "string" ? wordsOf(name) : [];
@@ -69,7 +70,7 @@ export function spellings(o, name, titled, { second = false, lowerNumbers = fals
   const title = nameWords.length > 1 ? titled?.(name) : null;
   if (title) out.push(title);
   if (proper && nameWords.length > 1) out.push(written(nameWords, true, lowerNumbers));
-  const whole = nameWords.length > 1 && covers(o, nameWords) ? written(nameWords, proper, lowerNumbers) : null;
+  const whole = nameWords.length > 1 && covers(o, nameWords, new Set(little.map(fold))) ? written(nameWords, proper, lowerNumbers) : null;
   const spelled = nouns.map(n => spell(n, nameWords, proper));
   if (second && whole) out.push(spelled[0], whole, ...spelled.slice(1));
   else out.push(...(whole ? [whole] : []), ...spelled);

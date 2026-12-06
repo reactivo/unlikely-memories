@@ -1,11 +1,11 @@
 // What a text mentions and marks: everything a text names answers, what a click examines, what a thing offers does something, what can be taken
 // is named where it comes into view and never in a room's text, and topics are offered. Pure: reads the state and the pack, never changes either.
 
-import { parse, normalise } from "../parser.js?v=0.103.1";
-import { answers as answered } from "../engine.js?v=0.103.1";
-import { placeOf, inScope, holderOf } from "../place.js?v=0.103.1";
-import { inRoom, packText, effectsOf, plannedWorld, worldTexts, collectTexts } from "./shared.js?v=0.103.1";
-import { markOf } from "../narrator.js?v=0.103.1";
+import { parse, normalise } from "../parser.js?v=0.103.2";
+import { answers as answered } from "../engine.js?v=0.103.2";
+import { placeOf, inScope, holderOf } from "../place.js?v=0.103.2";
+import { inRoom, packText, effectsOf, plannedWorld, worldTexts, collectTexts } from "./shared.js?v=0.103.2";
+import { markOf } from "../narrator.js?v=0.103.2";
 
 // What a thing offers when clicked does something, and repeats nothing the engine offers.
 export function offeredWarnings(state, pack, out) {
@@ -67,6 +67,8 @@ export function mentionProblems(state, pack, out) {
     const s = inRoom(state, id);
     // The picture's `shot` (BRIEF.md §7) marks the things it dresses the room with, {nets}: the word itself is what answers.
     // each marked word must answer where the room is read. Unmarked words are never looked at. English worlds only; warned of, never a problem.
+    // (Not a fact of a language pack: a shot is written in English whatever the world's language, BRIEF.md §7, so its marks are English words
+    // that only an English world's things can answer to; a Spanish world's marks are never looked up. The check follows the language of shots.)
     if (state.lang === "en" && typeof room.picture?.shot === "string")
       for (const w of new Set([...room.picture.shot.matchAll(/\{([^|}]+)\}/g)].map(m => m[1].trim().toLowerCase())))
         if (!answers(s, w)) out.add("shot.mark-unanswered", `${id}: its picture's shot marks "${w}", which nothing in the room answers to: give the room a scenery word or a part for it, or leave the mark out`);

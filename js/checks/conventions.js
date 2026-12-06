@@ -1,55 +1,93 @@
 // A world's text keeps its language's conventions (BRIEF.md §6, "Markup and typography" and "The voice"; §11 for the words of a region):
-// ONE list of rules, called by the world's check (tests/world-suite.js), by the checker's regional warning and by the generator's
+// ONE list of rules, called by the world's check (tests/world-suite.js), by the checker's regional and hedge warnings and by the generator's
 // full check, so a world is never paid for and then refused at a door the maker never reached. Pure: reads the state and the pack.
+// Every rule is generic and every fact of a language is the pack's (`words.conventions`, and `words.grammar.gender`; ARCHITECTURE.md §8):
+// a pack that lacks a fact has no such rule, and nothing falls back to another language's. A new language is a new pack.
 //
-// conventionFindings(state, pack, { bible, regional = true }) → [{ path, kind, text, fix? }]
-//   path  where the text is (storyStrings' path, "rooms.hall.name", or the checker's "where (field)" for a regional word)
-//   kind  a stable id: "exclaim" (both languages), "es.gender", "es.roomCaps", "es.english", "es.quotes", "es.stopInQuotes", "es.usted",
-//         "regional" (a word of another region of the language, from the pack's `words.regional`)
-//   text  what is wrong, in words, with the text itself where it fits
-//   fix   the corrected text, only where it is certain: quote marks → «», a full stop moved outside «», a room's name in capitals,
-//         a regional word for the pack's one-word preference. Never for a gender, a usted or English left over.
+// conventionFindings(state, pack, { bible, regional = true, packs = every pack of the game }) → [{ path, kind, severity, text, fix? }]
+//   path      where the text is (storyStrings' path, "rooms.hall.name", or the checker's "where (field)" for a regional word or a hedge)
+//   kind      a stable id: "exclaim"; "<lang>.gender", "<lang>.roomCaps", "<lang>.quotes", "<lang>.stopInQuotes", "<lang>.usted" (the
+//             register's first word) and "<lang>.<other language>" ("es.english": a giveaway word of another pack in this text);
+//             "regional" (a word of another region of the language, from the pack's `words.regional`); "hedge" (`conventions.hedges`)
+//   severity  "problem" (the world's check refuses it) or "warning" (the checker only warns: "regional" and "hedge")
+//   text      what is wrong, in words, with the text itself where it fits
+//   fix       the corrected text, only where it is certain: quote marks → the pack's own, a full stop moved outside the closing mark, a
+//             room's name in capitals, a regional word for the pack's one-word preference. Never for a gender, a register or another language.
+//   packs     the other packs whose giveaway words a text is read for (`conventions.giveaway`)
 
-import { normalise } from "../parser.js?v=0.103.1";
-import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.103.1";
-import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.103.1";
+import { PACKS } from "../../content/packs.js?v=0.103.2";
+import { normalise } from "../parser.js?v=0.103.2";
+import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.103.2";
+import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.103.2";
 
-const ENGLISH = /(?<![\p{L}])(the|and|you|your|with|from|into|that|this|there|was|are|for|not|but|of)(?![\p{L}])/u;   // (lower case: "The Bell" is a name)
+const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const MARKS = /["“”]/;   // the quote marks a text can hold, whatever its language: the ones that are not the pack's own are strays (`speech.only`)
+const words = (list) => (list?.length ? new RegExp(`(?<![\\p{L}])(${list.map(esc).join("|")})(?![\\p{L}])`, "iu") : null);
+// The giveaway words of a pack (lower case: "The Bell" is a name), or null when it lists none.
+const giveawayOf = (p) => { const w = p?.words?.conventions?.giveaway; return w?.length ? new RegExp(`(?<![\\p{L}])(${w.map(esc).join("|")})(?![\\p{L}])`, "u") : null; };
+// A text without what is between the pack's speech marks (a character's own words).
+const narration = (t, sp, gap = "") => (sp?.open && sp?.close ? String(t).replace(new RegExp(`${esc(sp.open)}[^${esc(sp.close)}]*${esc(sp.close)}`, "g"), gap) : String(t));
 
-// "…" and “…” to «…»: only when the marks pair up (straight ones alternate); otherwise no fix is certain.
-function guillemets(t) {
+// Stray marks to the pack's own: only when the marks pair up (straight ones alternate); otherwise no fix is certain.
+function ownMarks(t, { open, close }) {
   if (/“[^”]*$/.test(t.replace(/“[^”]*”/g, ""))) return undefined;
-  let r = t.replace(/“([^”]*)”/g, "«$1»");
+  let r = t.replace(/“([^”]*)”/g, `${open}$1${close}`);
   if (/[“”]/.test(r)) return undefined;
   const straight = r.split('"').length - 1;
   if (straight % 2) return undefined;
-  let open = false;
-  r = r.replace(/"/g, () => ((open = !open) ? "«" : "»"));
+  let on = false;
+  r = r.replace(/"/g, () => ((on = !on) ? open : close));
   return r;
 }
 
-export function conventionFindings(state, pack, { bible, regional = true } = {}) {
-  const out = [], lang = state.lang ?? pack.lang, add = (path, kind, text, fix) => out.push(fix === undefined || fix === null ? { path, kind, text } : { path, kind, text, fix });
-  const all = storyStrings(state);
-  if (lang !== "es") {
-    for (const [path, t] of all) if (exclaimsOutsideSpeech(t, lang)) add(path, "exclaim", `an exclamation mark outside speech (BRIEF.md §6, "Markup and typography": people may shout, the narrator doesn't): ${t}`);
-    // (a hedge, "seems to|apparently|perhaps", is a warning of the checker's: hedgeProblems)
-  } else {
-    for (const [oid, o] of Object.entries(state.world.objects)) if (!["m", "f"].includes(o.words?.g)) add(`objects.${oid}.words.g`, "es.gender", `${oid}: no gender`);
-    for (const [rid, r] of Object.entries(state.world.rooms)) {
-      if (r.name !== r.name.toUpperCase()) add(`rooms.${rid}.name`, "es.roomCaps", `${rid}: the name is in capitals`, r.name.toUpperCase());
-      if (ENGLISH.test(r.alt ?? "")) add(`rooms.${rid}.alt`, "es.english", `${rid}: its description is in Spanish: ${r.alt}`);
+export function conventionFindings(state, pack, { bible, regional = true, packs = Object.values(PACKS) } = {}) {
+  const out = [], lang = state.lang ?? pack.lang, c = pack.words?.conventions ?? {}, sp = c.speech, marks = !!(sp?.open && sp?.close);
+  const add = (path, kind, severity, text, fix) => out.push(fix === undefined || fix === null ? { path, kind, severity, text } : { path, kind, severity, text, fix });
+  const others = packs.filter(p => p !== pack && p?.words?.conventions?.language && giveawayOf(p));
+  const left = (o) => `${lang}.${o.words.conventions.language.toLowerCase()}`;
+  const all = storyStrings(state), register = words(c.register?.avoid);
+  if (pack.words?.grammar?.gender)
+    for (const [oid, o] of Object.entries(state.world.objects)) if (!["m", "f"].includes(o.words?.g)) add(`objects.${oid}.words.g`, `${lang}.gender`, "problem", `${oid}: no gender`);
+  for (const [rid, r] of Object.entries(state.world.rooms)) {
+    if (c.roomCaps && r.name !== r.name.toUpperCase()) add(`rooms.${rid}.name`, `${lang}.roomCaps`, "problem", `${rid}: the name is in capitals`, r.name.toUpperCase());
+    for (const o of others) if (giveawayOf(o).test(r.alt ?? "")) add(`rooms.${rid}.alt`, left(o), "problem", `${rid}: its description is in ${c.language}: ${r.alt}`);
+  }
+  for (const [path, t] of all) {
+    if (/^[a-z_0-9.$ -]+$/.test(t)) continue;                 // ids, paths, keys
+    if (exclaimsOutsideSpeech(t, pack)) add(path, "exclaim", "problem", `an exclamation mark outside speech (BRIEF.md §6, "Markup and typography": people may shout, the narrator doesn't): ${t}`);
+    if (marks && sp.only && MARKS.test(t.replaceAll(sp.open, "").replaceAll(sp.close, ""))) add(path, `${lang}.quotes`, "problem", `quotes that are not ${sp.open}${sp.close}: ${t}`, ownMarks(t, sp));
+    if (marks && sp.stopOutside) {
+      const o = esc(sp.open), x = esc(sp.close);
+      if (new RegExp(`${o}[^${x}]*\\.${x}`).test(t)) add(path, `${lang}.stopInQuotes`, "problem", `the full stop goes outside the ${sp.open}${sp.close}: ${t}`,
+        t.replace(new RegExp(`${o}([^${x}]*)\\.${x}`, "g"), `${sp.open}$1${sp.close}.`).replace(new RegExp(`\\.\\.${x}\\.`, "g"), `...${sp.close}`));
     }
-    for (const [path, t] of all) {
-      if (/^[a-z_0-9.$ -]+$/.test(t)) continue;                 // ids, paths, keys
-      if (exclaimsOutsideSpeech(t, lang)) add(path, "exclaim", `an exclamation outside the «» of speech (people may shout, the narrator doesn't): ${t}`);
-      if (/["“”]/.test(t)) add(path, "es.quotes", `quotes that are not «»: ${t}`, guillemets(t));
-      if (/«[^»]*\.»/.test(t)) add(path, "es.stopInQuotes", `the full stop goes outside the «»: ${t}`, t.replace(/«([^»]*)\.»/g, "«$1».").replace(/\.\.»\./g, "...»"));
-      if (/(?<!\p{L})(usted|ustedes)(?!\p{L})/iu.test(t.replace(/«[^»]*»/g, ""))) add(path, "es.usted", `usted outside a character's speech (the narration says tú): ${t}`);
-      if (ENGLISH.test(t.replace(/\{[^}]*\|[^}]*\}/g, "").replace(/\[way\]/g, ""))) add(path, "es.english", `English left over: ${t}`);
-    }
+    if (register?.test(narration(t, sp))) add(path, `${lang}.${c.register.avoid[0]}`, "problem", `${c.register.avoid[0]} outside a character's speech (the narration says ${c.register.say}): ${t}`);
+    const plain = t.replace(/\{[^}]*\|[^}]*\}/g, "").replace(/\[way\]/g, "");   // (a mark's id and the game's [way] are not the text's words)
+    for (const o of others) if (giveawayOf(o).test(plain)) add(path, left(o), "problem", `${o.words.conventions.language} left over: ${t}`);
   }
   if (regional && pack.words?.regional) for (const f of regionalFindings(state, pack, bible)) out.push(f);
+  for (const f of hedgeFindings(state, pack, bible)) out.push(f);
+  return out;
+}
+
+// The narrator states and never hedges (BRIEF.md §6, "The voice": the rule is by meaning; these are the wordings the checker can tell by sight,
+// the pack's `conventions.hedges`): a text with one, outside speech, is a WARNING naming the text and the words (a word search can't judge the
+// meaning, so it never stops a world: Diego, 29 November 2026). What stands between the pack's speech marks is a character's speech, and a
+// character may be unsure aloud (BRIEF.md §6), so it is not read. Left out on purpose, because each hits an honest use in the worlds: "has the
+// look of", "as though it" (similes), "maybe" and "might be". A pack with no list is not read.
+function hedgeFindings(state, pack, bible) {
+  const c = pack.words?.conventions, re = words(c?.hedges), sp = c?.speech, seen = new Set(), out = [];
+  if (!re) return out;
+  for (const { where, field, text, pack: fromPack } of [...worldTexts(state, pack), ...shownTexts(state, bible)]) {
+    if (fromPack) continue;
+    let said = narration(unmarked(text), sp, " ");
+    if (sp?.straight) said = said.replace(/"[^"]*"/g, " ");
+    for (const [o, x] of sp?.also ?? []) said = narration(said, { open: o, close: x }, " ");   // (marks of a quotation in another language: speech too)
+    const m = re.exec(said);
+    if (!m) continue;
+    const path = `${where} (${field})`, line = `hedges with "${m[1].toLowerCase()}" in "${text.length > 70 ? text.slice(0, 70) + "…" : text}": the narrator states and never hedges (BRIEF.md §6)`;
+    if (!seen.has(path + line)) { seen.add(path + line); out.push({ path, kind: "hedge", severity: "warning", text: line }); }
+  }
   return out;
 }
 
@@ -64,8 +102,10 @@ function regionalFindings(state, pack, bible) {
     for (const token of norm(plain).split(" ")) {
       if (!avoid.has(token)) continue;
       const to = prefer[token], one = to && !/\s/.test(to);
-      const fix = one ? String(text).replace(/\p{L}+/gu, (w) => (norm(w) === token ? (w[0] !== w[0].toLowerCase() ? to[0].toUpperCase() + to.slice(1) : to) : w)) : undefined;
-      out.push({ path: `${where} (${field})`, kind: "regional", text: `uses "${avoid.get(token)}", a word of another region of this language${to ? `; the pack prefers "${to}"` : ""}`, ...(fix ? { fix } : {}) });
+      // (only the words shown: a mark's id, `{label|rollo_boleto}`, and any other id with an underscore are names, never words, and stay)
+      const swap = (t) => t.replace(/[\p{L}_]+/gu, (w) => (!w.includes("_") && norm(w) === token ? (w[0] !== w[0].toLowerCase() ? to[0].toUpperCase() + to.slice(1) : to) : w));
+      const fix = one ? String(text).split(/(\|[^{}|]*\})/).map((part, i) => (i % 2 ? part : swap(part))).join("") : undefined;
+      out.push({ path: `${where} (${field})`, kind: "regional", severity: "warning", text: `uses "${avoid.get(token)}", a word of another region of this language${to ? `; the pack prefers "${to}"` : ""}`, ...(fix ? { fix } : {}) });
     }
   }
   return out;
@@ -78,4 +118,9 @@ export function regionalWarnings(state, pack, bible, out) {
     const line = `${f.path}: ${f.text}`;
     if (!seen.has(line)) { seen.add(line); out.add("voice.regional", line); }
   }
+}
+
+// The checker's warning for the hedges (js/checks/lint.js): one line a text, naming where, the words and the text.
+export function hedgeWarnings(state, pack, bible, out) {
+  for (const f of hedgeFindings(state, pack, bible)) out.add("voice.hedge", `${f.path}: ${f.text}`);
 }

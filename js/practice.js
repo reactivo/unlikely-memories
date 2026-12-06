@@ -5,10 +5,8 @@
 // Its words are the pack's (js/parser.js withWorld); a world's own thing with the same nouns wins over it.
 // Pure: only adds the thing to a state it is given.
 
-import en from "../content/en.js?v=0.103.1";
-import es from "../content/es.js?v=0.103.1";
+import { PACKS } from "../content/packs.js?v=0.103.2";
 
-const PACKS = { en, es };
 
 export const PRACTICE = "practice_thing";
 export const VERB = "practice";                       // the verb its one action is: "Test action", answered by the rule below

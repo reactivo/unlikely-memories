@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.103.1";
-import { grammarOf } from "./words.js?v=0.103.1";
-import { parse } from "./parser.js?v=0.103.1";
-import { answers } from "./engine.js?v=0.103.1";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.103.1";
-import { ACTIONS } from "./actions.js?v=0.103.1";
-import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.103.1";
-import { receives } from "./use.js?v=0.103.1";
-import { spellings, called } from "./names.js?v=0.103.1";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.103.1";
-import { openness } from "./picture.js?v=0.103.1";
-import { LISTEN } from "./opening.js?v=0.103.1";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.103.1";
+import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.103.2";
+import { grammarOf } from "./words.js?v=0.103.2";
+import { parse } from "./parser.js?v=0.103.2";
+import { answers } from "./engine.js?v=0.103.2";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.103.2";
+import { ACTIONS } from "./actions.js?v=0.103.2";
+import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.103.2";
+import { receives } from "./use.js?v=0.103.2";
+import { spellings, called } from "./names.js?v=0.103.2";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.103.2";
+import { openness } from "./picture.js?v=0.103.2";
+import { LISTEN } from "./opening.js?v=0.103.2";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.103.2";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -177,7 +177,7 @@ function wording(state, t, id, phrase, reads, memo) {
   const x = called(state.world.objects[id], nameOf(id, state, t), (n) => {
     const r = look(memo, state, t, said(n)).r, a = r.actions?.length === 1 && r.actions[0];
     return !!a && alone(a) && reads(a);
-  }, t.titled, { lowerNumbers: t.lowerNumbers });
+  }, t.titled, { lowerNumbers: t.lowerNumbers, little: t.words?.grammar?.nameLittle });
   return x === null ? null : said(x);
 }
 
@@ -207,9 +207,9 @@ function phraseFor(state, t, verb) {
 // invite it). Null when there is none.
 function pairCommand(state, t, verb, a, b, memo) {
   const objects = state.world.objects;
-  const lowerNumbers = t.lowerNumbers;
-  const A = spellings(objects[a], nameOf(a, state, t), t.titled, { lowerNumbers }).slice(0, 6);
-  const B = spellings(objects[b], nameOf(b, state, t), t.titled, { lowerNumbers, second: true }).slice(0, 6);
+  const lowerNumbers = t.lowerNumbers, little = t.words?.grammar?.nameLittle;
+  const A = spellings(objects[a], nameOf(a, state, t), t.titled, { lowerNumbers, little }).slice(0, 6);
+  const B = spellings(objects[b], nameOf(b, state, t), t.titled, { lowerNumbers, little, second: true }).slice(0, 6);
   if (!A.length || !B.length || !t.useWith?.[verb]) return null;
   const worth = (command) => {
     const l = look(memo, state, t, command), r = l.r, x = r.actions?.length === 1 && r.actions[0];
@@ -304,7 +304,7 @@ export function commandFor(state, t, s) {
   if (!a || typeof a.verb !== "string") return null;
   const o = state.world.objects, memo = new Map(), tries = [], st = t.steps || {};
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-  const names = (id, second = false) => (o[id] ? spellings(o[id], nameOf(id, state, t), t.titled, { lowerNumbers: t.lowerNumbers, second }).slice(0, 6) : [id]);
+  const names = (id, second = false) => (o[id] ? spellings(o[id], nameOf(id, state, t), t.titled, { lowerNumbers: t.lowerNumbers, little: t.words?.grammar?.nameLittle, second }).slice(0, 6) : [id]);
   const one = (phrase, id) => { if (phrase) for (const n of names(id)) tries.push(contracted(t, phrase(n))); };
   const two = (phrase, x, y) => {
     if (!phrase) return;

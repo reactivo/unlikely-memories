@@ -625,7 +625,23 @@ export default {
       nameParts: ["del"],                          // pueden ser parte de un nombre: "la butaca DEL pasillo" es una sola cosa, no dos
       contractions: { al: ["a", "el"], del: ["de", "el"] },   // justo después del verbo se leen enteras: "sal DEL coche", "sube AL tren"; las órdenes del motor las contraen
       lowerNames: true,                            // los nombres dentro de una frase, en minúscula ("lata de caramelos")
-      gender: true                                 // las cosas llevan género (`words.g`) y las respuestas normales concuerdan con él
+      gender: true,                                // las cosas llevan género (`words.g`) y las respuestas normales concuerdan con él
+      // Las palabrillas con que el nombre de una cosa une sus palabras («foto DE la dársena»): una palabra del nombre que no es
+      // sustantivo ni adjetivo de la cosa sigue leyéndose como esa cosa si es una de estas (js/names.js, covers).
+      nameLittle: ["a", "el", "la", "los", "las", "un", "una", "de", "del", "al", "y", "en", "con", "para", "por"]
+    },
+    // Lo que cumple el texto de un mundo en español, como datos que leen las comprobaciones (js/checks/conventions.js, things.js): en
+    // el código no hay ninguna regla escrita para el español. Un dato que falta es una regla que no se aplica a este idioma.
+    conventions: {
+      language: "Spanish",                         // su nombre, en inglés, como lo nombran los mensajes de las comprobaciones
+      variety: "Spanish as spoken in Spain",       // la variedad en que está escrito el paquete (la nombrarán las peticiones del generador)
+      // Lo que dice una persona va entre «…»; solo esas marcas (`only`: las comillas “…” y "…" se corrigen a ellas) y el punto final
+      // va fuera de la marca de cierre (`stopOutside`: «Vamos». y no «Vamos.»).
+      speech: { open: "«", close: "»", only: true, stopOutside: true },
+      exclaim: "!¡",                               // los signos de exclamación: solo dentro de lo que dice una persona
+      roomCaps: true,                              // el nombre de una sala va en mayúsculas
+      // La narración tutea: estas formas, fuera de lo que dice un personaje, son un fallo (se dice la primera en el mensaje).
+      register: { avoid: ["usted", "ustedes"], say: "tú" }
     },
     // Palabras alrededor de una orden que no añaden nada: delante solo si sigue un verbo o una dirección ("puedo
     // subir al tren"), detrás si queda algo ("sube al tren de todos modos").
