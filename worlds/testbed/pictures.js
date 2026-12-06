@@ -451,7 +451,7 @@ rect window_rim 156,56,8,10 none e6
       rect floor 0,104,320,32 8
       rect door_light 140,20,40,84 mix:14,0@0.5
     `,
-    overlays: [{ object: "beetle", at: [152, 108] }]
+    overlays: [{ object: "beetle", at: [152, 108] }, { object: "till", at: [216, 100] }]
   },
 
   // ---- THE ATTIC: looking up; rafters converging on a square of light --------------------------------------------------------------------------------

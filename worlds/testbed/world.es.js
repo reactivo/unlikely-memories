@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.106.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.106.0";
-import sprites from "./sprites.js?v=0.106.0";
-import plan from "./plan.js?v=0.106.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.106.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.106.1";
+import sprites from "./sprites.js?v=0.106.1";
+import plan from "./plan.js?v=0.106.1";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -240,7 +240,7 @@ const rooms = {
     ],
     exits: { n: "way" },
     alt: "Un almacén estrecho y pelado, de paredes de tablas y suelo polvoriento.",
-    overlayAlt: { beetle: "Un escarabajo negro y gordo está en el polvo." }
+    overlayAlt: { till: "Un sobre de lacre descansa contra la pared, junto a la puerta.", beetle: "Un escarabajo negro y gordo está en el polvo." }
   },
   "tb-attic": {
     name: "EL DESVÁN",
@@ -861,7 +861,14 @@ const objects = {
   beetle: { at: "tb-store", material: "soft", name: "Escarabajo", note: "Negro, y rígido de frío.",
     words: { nouns: ["escarabajo", "bicho"], adj: ["negro", "gordo"], g: "m" }, ...item("beetle"),
     here: "Un {escarabajo|beetle} negro y gordo está en el polvo, demasiado rígido de frío para moverse.",
-    examine: "Un escarabajo negro y gordo, rígido como un botón. Algo plano cabría por debajo." }
+    examine: "Un escarabajo negro y gordo, rígido como un botón. Algo plano cabría por debajo." },
+
+  // Una cosa cuyo nombre es también una de las palabras que unen del idioma (js/parser.js, readCommand, `ownedWords`): «sobre» es preposición y es el sobre
+  // de una carta. Una palabra que nombra una cosa a mano es esa cosa, donde va una cosa; y su nombre lleva otra palabra que une («sobre de lacre»).
+  till: { at: "tb-store", portable: true, material: "metal", name: "Sobre de lacre", note: "Cerrado, sin nombre.",
+    words: { nouns: ["sobre", "carta"], adj: ["lacre"], g: "m" }, ...item("till"),
+    here: "Un {sobre|till} de lacre descansa contra la pared, cerrado.",
+    examine: "Un sobre cerrado con lacre rojo, sin nombre por fuera." }
 };
 
 // ---- Cambios con nombre ------------------------------------------------------------------------------------------------------

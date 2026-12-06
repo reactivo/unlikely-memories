@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.106.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.106.0";
-import sprites from "./sprites.js?v=0.106.0";
-import plan from "./plan.js?v=0.106.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.106.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.106.1";
+import sprites from "./sprites.js?v=0.106.1";
+import plan from "./plan.js?v=0.106.1";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -244,7 +244,7 @@ const rooms = {
     ],
     exits: { n: "way" },
     alt: "A narrow bare store with plank walls and a dusty floor.",
-    overlayAlt: { beetle: "A fat black beetle sits in the dust." }
+    overlayAlt: { till: "A brass till sits against the wall, by the door.", beetle: "A fat black beetle sits in the dust." }
   },
   "tb-attic": {
     name: "THE ATTIC",
@@ -865,7 +865,14 @@ const objects = {
   beetle: { at: "tb-store", material: "soft", name: "Beetle", note: "Black, and stiff with cold.",
     words: { nouns: ["beetle", "bug"], adj: ["black", "fat"] }, ...item("beetle"),
     here: "A fat black {beetle} sits in the dust, too stiff with cold to move.",
-    examine: "A fat black beetle, stiff as a button. Something flat would slide under it." }
+    examine: "A fat black beetle, stiff as a button. Something flat would slide under it." },
+
+  // A thing whose noun is also one of the language's joining words (js/parser.js, readCommand, `ownedWords`): "till" is a preposition (until) and a shop's
+  // till. A word that names a thing in reach is that thing, in a thing's place; and its name holds a joining word too ("till of brass").
+  till: { at: "tb-store", portable: true, material: "metal", name: "Till of brass", note: "Heavy, and empty.",
+    words: { nouns: ["till", "register"], adj: ["brass"] }, ...item("till"),
+    here: "A {till|till} of brass sits against the wall, empty.",
+    examine: "A brass till, heavy and empty, with a bell that no longer rings." }
 };
 
 // ---- Named changes -----------------------------------------------------------------------------------------------------------

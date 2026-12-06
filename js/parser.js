@@ -14,14 +14,14 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.106.0";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.106.0";
-import { inScope, person } from "./place.js?v=0.106.0";
-import { receives } from "./use.js?v=0.106.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.106.0";
-import { distance } from "./fields.js?v=0.106.0";
-import { PRACTICE, VERB } from "./practice.js?v=0.106.0";
-import { text as packText } from "./narrator.js?v=0.106.0";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.106.1";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.106.1";
+import { inScope, person } from "./place.js?v=0.106.1";
+import { receives } from "./use.js?v=0.106.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.106.1";
+import { distance } from "./fields.js?v=0.106.1";
+import { PRACTICE, VERB } from "./practice.js?v=0.106.1";
+import { text as packText } from "./narrator.js?v=0.106.1";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -289,7 +289,7 @@ function readOnce(text, state, words, seen = "", which = null, picks = []) {
     if (r.error) return { error: r.error };
     for (const a of r.actions) { actions.push(a); mention(recent, a); }
   }
-  return { actions };
+  return actions.length ? { actions } : { error: { say: "@unsure" } };   // (never a reading of nothing: the player is answered)
 }
 
 // Is this QUIT? The whole input is its words ("quit game" is, "quit the game now" is not). "exit" and "salir" are also the way out
@@ -332,7 +332,7 @@ function withWorld(words, state) {
   // A name of several words ("lift shaft", "tablón de anuncios") is read as one: its words in order, as typed, without the
   // articles and prepositions the reading drops ("de"). A word of one token is an ordinary one.
   const idle = new Set(norm([...(words.words.articles || []), ...(words.words.preps || [])]));
-  const runs = (list) => list.filter(x => x.includes(" ")).map(x => x.split(" ").filter(t => !idle.has(t))).filter(r => r.length > 1);
+  const runs = (list, skip = idle) => list.filter(x => x.includes(" ")).map(x => x.split(" ").filter(t => !skip.has(t))).filter(r => r.length > 1);
   // A topic's `label` is one of its words: "Ask about <label>" always asks that topic. (Several words are one run, as above.)
   const label = (x) => (typeof x?.label === "string" && x.label.trim() ? norm([x.label])[0] : null);
   const normWords = (x) => ({ ...x, words: norm([...(x.words || []), ...(label(x) ? [x.label] : [])]), label: label(x) ?? undefined });
@@ -343,14 +343,17 @@ function withWorld(words, state) {
     if (o.words) {
       names[id] = { ...o.words, nouns: norm(o.words.nouns), adj: norm(o.words.adj) };
       // A thing's own name is always one of the phrases read for it (as the narrator writes it, folded as typed words are).
+      // (a word that is one of the thing's own nouns is never idle in its name, whatever else the language does with it: *sobre*,
+      // a preposition, is also the envelope, "sobre de Tomás")
+      const mine = names[id].nouns.filter(n => idle.has(n)), skip = mine.length ? new Set([...idle].filter(t => !mine.includes(t))) : idle;
       const own = typeof o.name === "string" ? normalise(String(packText(o.name, words)), g) : "";
       if (own && !names[id].nouns.includes(own)) {
         note(shown, packText(o.name, words), g);
         names[id].nouns.push(own);
-        const ts = own.split(" "), lead = ts.findIndex(t => !idle.has(t));   // (no article or preposition first: "the lamp")
-        if (lead >= 0 && ts.slice(lead).some(t => idle.has(t))) names[id].whole = ts.slice(lead);
+        const ts = own.split(" "), lead = ts.findIndex(t => !skip.has(t));   // (no article or preposition first: "the lamp")
+        if (lead >= 0 && ts.slice(lead).some(t => skip.has(t))) names[id].whole = ts.slice(lead);
       }
-      const multi = runs(names[id].nouns);
+      const multi = runs(names[id].nouns, skip);
       if (multi.length) names[id].multi = multi;
     }
     if (o.topics) topics[id] = Object.fromEntries(Object.entries(o.topics).map(([k, v]) => [k, typeof v === "object" ? normWords(v) : v]));
@@ -592,15 +595,15 @@ function personFirst(words, state, W, recent) {
 function wholeNames(rest, state, W) {
   const expand = (ts) => ts.flatMap(t => W.contractions[t] ?? [t]);
   const at = Object.keys(W.names).filter(id => W.names[id].whole && state.world.objects[id] && inScope(state, id))
-    .map(id => expand(W.names[id].whole)).sort((a, b) => b.length - a.length);
+    .map(id => ({ name: expand(W.names[id].whole), nouns: new Set(W.names[id].nouns) })).sort((a, b) => b.name.length - a.name.length);
   if (!at.length) return rest;
   // the typed words, contractions written out, each remembering the typed word it came from
   const flat = [], from = [];
   rest.forEach((t, i) => expand([t]).forEach(x => { flat.push(x); from.push(i); }));
   const out = [];
   for (let i = 0; i < flat.length;) {
-    const name = at.find(n => n.every((t, k) => flat[i + k] === t));
-    if (name) { out.push(...name.filter(t => !W.preps.has(t) && !W.articles.has(t))); i += name.length; }
+    const hit = at.find(n => n.name.every((t, k) => flat[i + k] === t)), name = hit?.name;
+    if (name) { out.push(...name.filter(t => hit.nouns.has(t) || !W.preps.has(t) && !W.articles.has(t))); i += name.length; }
     else { out.push(from[i] !== from[i - 1] || i === 0 ? rest[from[i]] : null); i++; }
   }
   return out.filter(t => t !== null);
@@ -609,6 +612,28 @@ function wholeNames(rest, state, W) {
 // One command (layer 2): its verb, then a direction, or its objects and what comes with them. { actions } or { error }.
 // recent: the things mentioned lately, newest first (what a pronoun can mean).
 function readCommand(tokens, state, W, recent) {
+  const owned = ownedWords(state, W);
+  if (!owned.size) return readCommandOnce(tokens, state, W, recent);
+  // A joining word that names a thing in reach is that thing when it stands where a thing goes; a reading that does not come out
+  // keeps the reading every command had before (the word dropped as a preposition is), and a command that reads as nothing is unsure.
+  const read = readCommandOnce(tokens, state, { ...W, owned }, recent);
+  if (read.actions?.length) return read;
+  const was = readCommandOnce(tokens, state, W, recent);
+  return was.actions?.length || was.error ? was : read;
+}
+
+// The pack's joining words (and articles' kin: any preposition) that are also a word of the name of a thing in reach (its nouns, adjectives
+// or the words of a noun of several): "sobre", the envelope; "top", the top of a pile. Data of the pack and the world, no list.
+function ownedWords(state, W) {
+  const out = new Set();
+  for (const id of Object.keys(W.names)) {
+    if (!state.world.objects[id] || !inScope(state, id)) continue;
+    const n = W.names[id];
+    for (const t of [...(n.nouns || []), ...(n.adj || []), ...(n.multi || []).flat()]) if (W.preps.has(t) && !W.articles.has(t)) out.add(t);
+  }
+  return out;
+}
+function readCommandOnce(tokens, state, W, recent) {
   const pleased = endsPolite(tokens.filter(t => t !== ","), W);   // "a beer, please": asking for it (below)
   tokens = withoutFiller(tokens.filter(t => t !== ","), W);
   if (!tokens) return { error: { say: "@unsure" } };
@@ -830,6 +855,7 @@ function readCommand(tokens, state, W, recent) {
   if ((verb === "unlock" || verb === "open") && objs.length === 1 && obj2 && state.world.objects[obj2]?.locked === true && state.world.objects[obj2].lock?.key === objs[0])
     [objs[0], obj2] = [obj2, objs[0]];
   const extra = { ...(topic ? { prep, topic } : {}), ...(absent.length ? { absent } : {}), ...(verb === "ask" && W.askFor.has(prep) ? { askFor: true } : {}) };
+  if (!objs.length) return { error: { say: "@unsure" } };   // nothing named ("look at"): never read as nothing, and so never left unanswered
   return { actions: objs.map(obj => (obj2 ? { verb, obj, prep, obj2, ...extra } : { verb, obj, ...extra })) };
 }
 
@@ -939,6 +965,7 @@ function splitPhrases(tokens, W, hasFirst = false, names = () => false) {
   let cur = { words: [], prep: null };
   tokens.forEach((t, i) => {
     if (W.and.has(t)) { if (cur.words.length) out.push(cur); cur = { words: [], prep: null }; return; }
+    if (W.owned?.has(t) && (!cur.words.length || !W.secondObject.has(t))) { cur.words.push(t); return; }   // in a thing's place (first, or its last word: "brass till"), a word that names a thing in reach is that thing
     if (W.preps.has(t)) {
       const first = !cur.words.length && !out.length, written = W.contractions[t]?.[0] ?? t;
       if (first && hasFirst && W.secondObject.has(t)) { cur.prep = written; return; }
@@ -1022,7 +1049,7 @@ function topicOf(phrase, topics, W) {
 // name something that exists but isn't here (marked absent): "order coffee". verb: what's being done, to choose between
 // two that fit (taking means one you don't already hold).
 function resolve(phrase, state, W, first, absentOK = false, verb = null) {
-  const words = phrase.filter(w => !W.preps.has(w));
+  const words = phrase.filter(w => !W.preps.has(w) || W.owned?.has(w));
   const unknown = words.find(w => !W.known.has(w));
   if (unknown && W.seen.has(unknown) && !(first && unknown === words[0])) return { error: { say: "@onlyMentioned", arg: show(words, W) } };
   if (unknown) return { error: typoOptions(unknown, first && unknown === words[0] ? W.verbWords : wordsHere(state, W)) };
