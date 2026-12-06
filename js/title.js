@@ -8,8 +8,8 @@
 // "bottom"); the lines one font pixel (the font's own line gap) apart at that scale; the block centred in its band. A capital with a mark (Á) rises
 // above the capitals' height: its line gets that much room above it, so a mark never touches the line above.
 
-import art from "../content/art.js?v=0.111.1";
-import { TITLE_FONTS } from "../content/titlefonts/index.js?v=0.111.1";
+import art from "../content/art.js?v=0.111.2";
+import { TITLE_FONTS } from "../content/titlefonts/index.js?v=0.111.2";
 
 const C = art.cover;
 
@@ -46,10 +46,12 @@ export const inkWidth = (font, text) => widthOf(measure(font, text));
 // two title pixels above the title's capitals; the two are one block, centred in the band.
 export function layoutTitle(title, font, at = "top", lang, kicker = "", kickerScale = C.kickerScale ?? 1, format = C) {   // format: the poster's size and bands (art.cover, or art.boxart)
   const text = String(title ?? "").toLocaleUpperCase(lang).replace(/\s+/g, " ").trim();
-  const [b0, b1] = format.bands[at] ?? format.bands.top, w = (t) => widthOf(measure(font, t));
+  // A format's own title settings (the box art's: a margin inside its stripe, a lower largest scale) narrow the band and the width; the cover has none.
+  const own = format.title ?? {}, my = own.margin?.y ?? 0, tw = own.margin ? format.crop[1] - format.crop[0] + 1 - 2 * own.margin.x : C.titleWidth, ts = own.scale ?? C.titleScale;
+  const [band0, band1] = format.bands[at] ?? format.bands.top, b0 = band0 + my, b1 = band1 - my, w = (t) => widthOf(measure(font, t));
   const words = text.split(" ");
   let lines = [text];
-  if (w(text) * C.titleScale.min > C.titleWidth && words.length > 1) {
+  if (w(text) * ts.min > tw && words.length > 1) {
     let best = null;
     for (let i = 1; i < words.length; i++) {
       const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), m = Math.max(w(a), w(b));
@@ -64,8 +66,8 @@ export function layoutTitle(title, font, at = "top", lang, kicker = "", kickerSc
   const ktext = String(kicker ?? "").toLocaleUpperCase(lang).replace(/\s+/g, " ").trim(), ks = kickerScale;
   const km = ktext ? measure(font, ktext) : null, kickHigh = km ? (Math.max(km.high, font.cap) * ks) : 0;
   const kgap = (s) => km ? 2 * s : 0;                              // two title pixels between the line and the title
-  const fit = Math.min(...ms.map(m => Math.floor(C.titleWidth / Math.max(1, widthOf(m)))), Math.floor((b1 - b0 - kickHigh) / (rowsHigh + 2)));
-  const scale = Math.max(1, Math.min(C.titleScale.max, fit));
+  const fit = Math.min(...ms.map(m => Math.floor(tw / Math.max(1, widthOf(m)))), Math.floor((b1 - b0 - kickHigh) / (rowsHigh + 2)));
+  const scale = Math.max(1, Math.min(ts.max, fit));
   const top = b0 + Math.floor(((b1 - b0) - rowsHigh * scale - kickHigh - kgap(scale)) / 2);
   let y = top + kickHigh + kgap(scale);
   const kick = km ? { text: ktext, m: km, s: ks, x: Math.floor((format.width - widthOf(km) * ks) / 2), y: top + (Math.max(km.high, font.cap) - font.cap) * ks } : null;
@@ -74,7 +76,7 @@ export function layoutTitle(title, font, at = "top", lang, kicker = "", kickerSc
     y += (above[i] + font.cap + gap) * scale;
     return row;
   });
-  return { lines, scale, top, height: rowsHigh * scale + kickHigh + kgap(scale), band: [b0, b1], rows: kick ? [kick, ...rows] : rows, font };
+  return { lines, scale, top, height: rowsHigh * scale + kickHigh + kgap(scale), band: [band0, band1], rows: kick ? [kick, ...rows] : rows, font };
 }
 
 // The pixels the title covers, as indices into a grid `width` wide (row by row).

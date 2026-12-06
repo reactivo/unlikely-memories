@@ -2,12 +2,12 @@
 // here); this file puts a grid on the canvas, and holds the overlays, the thumbnails, the scroll's plan and the loops' sprites. Pure: no page, so tests
 // can run it too. ui/scene.js turns the grid into colours on the canvas.
 
-import art from "../content/art.js?v=0.111.1";
-import { parseShapes, readFigure, placeFigure, isShapeOf } from "../js/picture.js?v=0.111.1";
-import { spriteRows } from "../js/sprites.js?v=0.111.1";
-import { paint, paintPicture, threshold, lit, CLEAR as CLEAR_PIXEL } from "../js/paint.js?v=0.111.1";
-import { stripeOf } from "../js/hist.js?v=0.111.1";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.111.1";
+import art from "../content/art.js?v=0.111.2";
+import { parseShapes, readFigure, placeFigure, isShapeOf } from "../js/picture.js?v=0.111.2";
+import { spriteRows } from "../js/sprites.js?v=0.111.2";
+import { paint, paintPicture, threshold, lit, CLEAR as CLEAR_PIXEL } from "../js/paint.js?v=0.111.2";
+import { stripeOf } from "../js/hist.js?v=0.111.2";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.111.2";
 export { paint, paintPicture, threshold, lit, CLEAR_PIXEL };       // (painting is js/paint.js, pure; the screen's own drawing is here)
 
 // A colour "#rrggbb" as [r, g, b].
@@ -58,14 +58,24 @@ export const stripeRows = () => { const B = art.boxart; return [B.height - (B.ba
 // `box`: { title, bg, titleAt, draw } (a drawing list). Returns { px, stripe }. (`titleAt` and `titleColor` are read by the cover's page and the checker, not here.)
 export function boxPixels(box, lang) {
   const BOX = art.boxart, [c0] = BOX.crop, BW = BOX.crop[1] - BOX.crop[0] + 1, BH = BOX.height, [s0] = stripeRows();
-  const lift = box.titleAt === "bottom" ? 0 : BOX.bands.top[1] - BOX.bands.top[0];
   const bg = box.bg ?? 0;
   const full = paintPicture(box.draw, BOX.width, BH, bg).px;
   const bare = paintPicture(box.draw, BOX.width, BH, CLEAR_PIXEL, CLEAR_PIXEL).px;
+  // Measured from the paint: an art that left its bottom band empty (an older rule kept both bands empty) is not lifted, it sits on the stripe, and the empty rows above it are
+  // filled by carrying its top edge upward; one that paints its bottom band is lifted by the top band's height when it kept the top band for a title.
+  const painted = (x, y) => bare[y * BOX.width + x] < 16;
+  let bottomPainted = false;
+  for (let y = BOX.bands.bottom[0]; y < BH && !bottomPainted; y++) for (let x = c0; x < c0 + BW; x++) if (painted(x, y)) { bottomPainted = true; break; }
+  const lift = box.titleAt === "bottom" || !bottomPainted ? 0 : BOX.bands.top[1] - BOX.bands.top[0];
   const out = new Uint8Array(BW * BH).fill(bg), seen = new Uint8Array(BW * s0);
   for (let y = 0; y < s0; y++) {
     out.set(full.subarray((y + lift) * BOX.width + c0, (y + lift) * BOX.width + c0 + BW), y * BW);
     seen.set(bare.subarray((y + lift) * BOX.width + c0, (y + lift) * BOX.width + c0 + BW), y * BW);
+  }
+  if (box.titleAt !== "bottom" && !bottomPainted) for (let x = 0; x < BW; x++) {
+    let top = 0; while (top < s0 && !painted(c0 + x, top)) top++;
+    if (top === 0 || top >= s0 - 1) continue;
+    for (let y = 0; y < top; y++) out[y * BW + x] = out[(top + ((top - y) % 2)) * BW + x];   // the top two painted rows alternate upward, so a dithered sky's pattern goes on
   }
   const stripe = stripeOf(seen, bg);
   out.fill(stripe, s0 * BW);

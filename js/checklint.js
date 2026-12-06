@@ -12,13 +12,13 @@
 //   checks/conventions.js  a text keeps its language's conventions: one list for the world's check, the regional warning and the generator
 //   checks/cover.js       the bible's card, the cover, the box art
 
-export { REGISTRY, Report, entryOf } from "./checks/registry.js?v=0.111.1";
-export { NO_MUSIC, effectsOf } from "./checks/shared.js?v=0.111.1";
-export { lintWorld } from "./checks/lint.js?v=0.111.1";
-export { openingCatches } from "./checks/start.js?v=0.111.1";
-export { clockMentions } from "./checks/clock.js?v=0.111.1";
-export { speechParts, exclaimsOutsideSpeech, storyStrings } from "./checks/voice.js?v=0.111.1";
-export { conventionFindings } from "./checks/conventions.js?v=0.111.1";
-export { motionWarnings, shapeWarnings } from "./checks/drawings.js?v=0.111.1";
-export { altNames, lacksOverlay, drawnAsShapes, mainPalette, shotPalette, biblePalettes } from "./checks/pictures.js?v=0.111.1";
-export { bibleProblems, coverWarnings, boxartWarnings, coverCatches, boxartCatches, backgroundCatches, posterCatches } from "./checks/cover.js?v=0.111.1";
+export { REGISTRY, Report, entryOf } from "./checks/registry.js?v=0.111.2";
+export { NO_MUSIC, effectsOf } from "./checks/shared.js?v=0.111.2";
+export { lintWorld } from "./checks/lint.js?v=0.111.2";
+export { openingCatches } from "./checks/start.js?v=0.111.2";
+export { clockMentions } from "./checks/clock.js?v=0.111.2";
+export { speechParts, exclaimsOutsideSpeech, storyStrings } from "./checks/voice.js?v=0.111.2";
+export { conventionFindings } from "./checks/conventions.js?v=0.111.2";
+export { motionWarnings, shapeWarnings } from "./checks/drawings.js?v=0.111.2";
+export { altNames, lacksOverlay, drawnAsShapes, mainPalette, shotPalette, biblePalettes } from "./checks/pictures.js?v=0.111.2";
+export { bibleProblems, coverWarnings, boxartWarnings, coverCatches, boxartCatches, backgroundCatches, posterCatches } from "./checks/cover.js?v=0.111.2";
