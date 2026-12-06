@@ -1,10 +1,10 @@
 // "The Referee's Swallow": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Referee's Swallow",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a tattoo; a referee",
   size: "small",
   style: "flat",
-  blurb: "You are a police detective in 1946, and a boxing referee named Eddie Marr has been found dead; you want to know who killed him, and why.",
+  blurb: "Boxing referee Eddie Marr is found dead at the docks in 1946, a swallow tattooed on his arm; the trail runs by a bar, a gym and a tattoo parlor.",
   thumbnail: { picture: "precinct_office", x: 47 }
 };
 

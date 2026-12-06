@@ -1,10 +1,10 @@
 // "The Thames Ledger": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Thames Ledger",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a fishmonger; an account book",
   size: "medium",
   style: "dithered",
-  blurb: "You are a river bailiff who must recover an old account book to prove a fishmonger has been trading with the drowned.",
+  blurb: "On the foggy London waterfront, a fishmonger's catches come up without nets, and the only proof of his bargains with the drowned is an old account book.",
   thumbnail: { picture: "lockup", x: 47 }
 };
 

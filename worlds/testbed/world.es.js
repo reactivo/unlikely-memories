@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -127,7 +127,7 @@ const rooms = {
   "tb-bar": {
     name: "EL BAR",
     describe: [
-      "Un bar largo y bajo con un solo taburete. {Dot|dot} lo lleva. Una {estufa|stove} brilla en un rincón, y un {cubo de hielo|ice} está junto a la puerta.",
+      "Un bar largo y bajo con un solo taburete. {Dot|dot} lo lleva. {Estufa|stove} brilla en un rincón, y un {cubo de hielo|ice} está junto a la puerta.",
       "El centro está al oeste, el despacho al este, y el dormitorio al sur."
     ],
     exits: { w: "way", e: "way", s: "way" },

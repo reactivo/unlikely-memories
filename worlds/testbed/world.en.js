@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -132,7 +132,7 @@ const rooms = {
   "tb-bar": {
     name: "THE BAR",
     describe: [
-      "A long low bar with one stool. {Dot|dot} keeps it. A {stove} glows in the corner, and an {ice|ice} trough sits by the door.",
+      "A long low bar with one stool. {Dot|dot} keeps it. {Stove|stove} glows in the corner, and an {ice|ice} trough sits by the door.",
       "The hub is west, the office east, and the bedroom south."
     ],
     exits: { w: "way", e: "way", s: "way" },

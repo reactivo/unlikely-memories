@@ -1,10 +1,10 @@
 // "A Bad Hair Day in 1979": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "A Bad Hair Day in 1979",
@@ -14,7 +14,7 @@ export const bible = {
   ingredient: "a ball; a barber",
   size: "small",
   style: "dithered",
-  blurb: "You are a hapless guest who needs a decent haircut and formal clothes before tonight's high-society charity ball.",
+  blurb: "It is 1979 and tonight is the high-society charity ball. The room key is lost, the outfit is pure disco reject, and the town barber is itching to chop.",
   thumbnail: { picture: "hotel_room", x: 47 }
 };
 

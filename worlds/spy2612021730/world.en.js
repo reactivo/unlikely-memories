@@ -1,10 +1,10 @@
 // "A Spy in the Kennels": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "A Spy in the Kennels",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a dog breeder; a packed bag",
   size: "medium",
   style: "flat",
-  blurb: "You are a British agent in 1912 tasked with retrieving stolen naval blueprints from an eccentric Bavarian estate.",
+  blurb: "Bavaria, autumn 1912: a baron who breeds champion hounds is suspected of spying for the Kaiser, and stolen Royal Navy blueprints lie hidden somewhere in his sprawling manor.",
   thumbnail: { picture: "guest_bedroom", x: 47 }
 };
 

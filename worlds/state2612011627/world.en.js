@@ -1,10 +1,10 @@
 // "The State Against Vance": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The State Against Vance",
@@ -14,7 +14,7 @@ export const bible = {
   ingredient: "a flag; a tax inspector",
   size: "small",
   style: "flat",
-  blurb: "You are defense attorney Arthur Vance, determined to prove your brother innocent of embezzling municipal funds before the verdict is read.",
+  blurb: "A man stands accused of embezzling municipal funds and the verdict is near. The courthouse holds the records and the witnesses, and a hidden ledger holds the truth.",
   thumbnail: { picture: "holding_cell", x: 47 }
 };
 

@@ -1,10 +1,10 @@
 // "The Last Waltz of 1946": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Last Waltz of 1946",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a guest list; a curfew",
   size: "medium",
   style: "dithered",
-  blurb: "You are a weary tailor's apprentice sneaking into the Grand Palm Hotel to deliver a restored silk dress before the midnight curfew.",
+  blurb: "The Grand Palm Hotel, autumn 1946: a restored silk dress to deliver before the midnight curfew, and a ballroom of quiet ghosts waiting for one last song.",
   thumbnail: { picture: "linen_closet", x: 47 }
 };
 

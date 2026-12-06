@@ -1,10 +1,10 @@
 // "The Captain's Coat": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Captain's Coat",
@@ -14,7 +14,7 @@ export const bible = {
   ingredient: "a uniform; a strike",
   size: "small",
   style: "dithered",
-  blurb: "You are the mayor's messenger in a small French town in 1789, and you want to set things right before noon.",
+  blurb: "A small French town, 1789: the bakers are on strike, the theatre has borrowed the captain's best uniform for a play, and the mayor wants it back before noon.",
   thumbnail: { picture: "inn_kitchen", x: 47 }
 };
 

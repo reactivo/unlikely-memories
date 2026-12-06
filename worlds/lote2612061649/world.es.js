@@ -1,10 +1,10 @@
 // "Lote Nueve": the world, in Spanish, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "Lote Nueve",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "an auction; a wheelbarrow",
   size: "medium",
   style: "flat",
-  blurb: "Eres Anselmo, guarda de una estación espacial de la sierra, y quieres recuperar las cosas de tu mujer antes de la subasta.",
+  blurb: "La estación espacial de la sierra cerró en primavera, cuando murió la mujer del guarda, y esta noche se subastan sus máquinas y sus cartas al mejor postor.",
   thumbnail: { picture: "caseta", x: 47 }
 };
 

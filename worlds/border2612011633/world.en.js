@@ -1,10 +1,10 @@
 // "The Border at Night": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Border at Night",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a border; a locksmith",
   size: "medium",
   style: "flat",
-  blurb: "You are a traveler stranded at a foggy border post in 1994 who must unlock the crossing gate before the shadow in the woods catches up to you.",
+  blurb: "A freezing November night in 1994 at an abandoned border post: the guards fled hours ago, the gate is locked, and something from the birch woods is drifting closer.",
   thumbnail: { picture: "waiting_room", x: 47 }
 };
 

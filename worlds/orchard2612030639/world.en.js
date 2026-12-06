@@ -1,10 +1,10 @@
 // "The Orchard Whistle": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Orchard Whistle",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a referee; an orchard",
   size: "large",
   style: "flat",
-  blurb: "You are a young woman returning to your grandfather's orchard in 1979, and you want to save it from being sold.",
+  blurb: "Summer 1979, and a grandfather's orchard is about to be sold. The house is shut up, the trees are old and quiet, and a long-ago referee holds its fate.",
   thumbnail: { picture: "roadside", x: 47 }
 };
 

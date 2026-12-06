@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined } from "./narrator.js?v=0.108.0";
-import { grammarOf } from "./words.js?v=0.108.0";
-import { parse } from "./parser.js?v=0.108.0";
-import { answers } from "./engine.js?v=0.108.0";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.108.0";
-import { ACTIONS } from "./actions.js?v=0.108.0";
-import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.108.0";
-import { receives } from "./use.js?v=0.108.0";
-import { spellings, called } from "./names.js?v=0.108.0";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.108.0";
-import { openness } from "./picture.js?v=0.108.0";
-import { LISTEN } from "./opening.js?v=0.108.0";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.108.0";
+import { text, tell, listName, nameOf, joined, inSentence } from "./narrator.js?v=0.109.0";
+import { grammarOf } from "./words.js?v=0.109.0";
+import { parse } from "./parser.js?v=0.109.0";
+import { answers } from "./engine.js?v=0.109.0";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.109.0";
+import { ACTIONS } from "./actions.js?v=0.109.0";
+import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.109.0";
+import { receives } from "./use.js?v=0.109.0";
+import { spellings, called } from "./names.js?v=0.109.0";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.109.0";
+import { openness } from "./picture.js?v=0.109.0";
+import { LISTEN } from "./opening.js?v=0.109.0";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.109.0";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -183,7 +183,10 @@ function wording(state, t, id, phrase, reads, memo) {
 
 // What a click on a thing types (js/turn.js, examineObject): the pack's examine verb and the name the click showed ("Examine tin"), when that
 // reads as examining that one thing (alone); else the name as a command writes it (wording: "Examine parrot", for "parrot in a cage").
+// The name is worded as a sentence says it (inSentence): a mark at a sentence's start shows its capital, which the command drops
+// (a proper name keeps its own).
 export function examineCommand(state, t, id, label) {
+  label = inSentence(label, grammarOf(state.world.objects[id]?.words), t);
   const verb = t.words.verbs.examine[0], typed = verb.charAt(0).toUpperCase() + verb.slice(1) + " " + label;
   const a = parse(typed, state, t).actions;
   if (!(a?.length === 1 && a[0].verb === "examine" && a[0].obj === id && !alone(a[0]))) return typed;

@@ -4,11 +4,10 @@
 // on.play(id), NEW GAME on.play(id, true) when there is a saved game it replaces (else on.play(id)). A world with a cover has a page of its own
 // (/<id>/, ui/splash.js: CONTINUE and NEW GAME are there), so its card has one button, PLAY GAME (the pack's `loadGame`), on.open(id).
 
-import { VERSION } from "../js/version.js?v=0.108.0";
-import { THUMB, thumbnailPixels, plainBoxPixels, putPixels, RGB, paintPicture } from "./draw.js?v=0.108.0";
-import art from "../content/art.js?v=0.108.0";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.108.0";
-import { thumbnails } from "./crt.js?v=0.108.0";
+import { VERSION } from "../js/version.js?v=0.109.0";
+import { THUMB, thumbnailPixels, boxPixels, plainBoxPixels, putPixels, RGB } from "./draw.js?v=0.109.0";
+import art from "../content/art.js?v=0.109.0";
+import { thumbnails } from "./crt.js?v=0.109.0";
 
 // The buttons on a card, left to right: CONTINUE (continues the saved game) when the world has one, then NEW GAME, which starts
 // from scratch and drops the saved game (fresh: true; Diego, 27 Oct 2026: no question, choosing NEW GAME is the answer).
@@ -39,18 +38,12 @@ export function mount(root, on) {
     looks.add(canvas, image);                                     // drawn on the canvas, with the CRT look when it can (ui/crt.js)
     return canvas;
   }
-  // A box art (art.boxart: 480 x 400, the title in its top band), still, as its phone crop (columns 80-399): 320 x 400, with the CRT look.
+  // A box art (art.boxart: 480 x 400), still, as its phone crop (columns 80-399): 320 x 400, with the CRT look. The picture above, the title white in a stripe
+  // under it coloured from the picture (ui/draw.js boxPixels: painted at paint time, once for each world and language, as the pictures are).
   const BOX = art.boxart, BW = BOX.crop[1] - BOX.crop[0] + 1, BH = BOX.height;
   function paintBox(box, id, lang) {
     const key = "box/" + lang + "/" + id;
-    if (!painted.has(key)) {
-      const full = paintPicture(box.draw, BOX.width, BOX.height, box.bg ?? 0).px;   // (the canvas starts in the world's colour, `bg`: the shapes may write it too)
-      const ink = titlePixels(layoutTitle(box.title, fontNamed(art.cover.titleFont), box.titleAt, lang, "", 1, BOX), BOX.width, BOX.height);
-      stampTitle(full, ink, box.titleColor);
-      const out = new Uint8Array(BW * BH);
-      for (let y = 0; y < BH; y++) out.set(full.subarray(y * BOX.width + BOX.crop[0], y * BOX.width + BOX.crop[0] + BW), y * BW);
-      painted.set(key, out);
-    }
+    if (!painted.has(key)) painted.set(key, boxPixels(box, lang).px);
     const canvas = document.createElement("canvas");
     canvas.width = BW; canvas.height = BH;
     const image = new ImageData(BW, BH);
@@ -60,7 +53,7 @@ export function mount(root, on) {
   }
 
   // A world with no box art (a generated world whose posters were not drawn): a plain box the game makes itself, so that no card is without its title. The box art's
-  // own size and bands: the world's colour, the title in the top band as on a box art, and under it the screenshot's room, each pixel twice as large, the 160 columns
+  // own size: the screenshot's room above, the title in the stripe under it as on a box art, each pixel twice as large, the 160 columns
   // at the middle of the thumbnail's crop (art.plainBox: where it sits).
   function paintPlain(thumb, title, id, lang) {
     const key = "plain/" + lang + "/" + id;

@@ -1,10 +1,10 @@
 // "El faro del mar de niebla": the world, in Spanish, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "El faro del mar de niebla",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a sack of flour; a waiting room",
   size: "medium",
   style: "flat",
-  blurb: "Eres un marinero atrapado en un barco embrujado y buscas romper el hechizo para volver a casa o quedarte a mandar la nave.",
+  blurb: "Una goleta encallada en 1851 sobre unas rocas mágicas envueltas en bruma: un barco embrujado, una isla cercana y los espíritus de la tripulación, a la espera.",
   thumbnail: { picture: "camarote_cerrado", x: 47 }
 };
 

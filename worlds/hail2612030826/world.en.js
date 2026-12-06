@@ -1,10 +1,10 @@
 // "Hail at the Crown Hotel": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "Hail at the Crown Hotel",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "hail; a lost dog",
   size: "large",
   style: "flat",
-  blurb: "You are Ted, the hotel boy, and you must find the lost dog before the Victory dance.",
+  blurb: "Hail has smashed the greenhouse at the Crown Hotel, Biscuit the dog has bolted into the storm, and Mrs Pryce wants her dog back before the Victory dance.",
   thumbnail: { picture: "yard", x: 47 }
 };
 

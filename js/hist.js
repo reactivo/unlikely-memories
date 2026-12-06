@@ -7,9 +7,9 @@
 // of the ranking. The background of a world's cover is the most-used colour among those on which white 15 has a contrast of at least 4.5:1
 // (in the EGA palette: 1, 4, 5, 6, 8, 9); black 0 if none.
 
-import art from "../content/art.js?v=0.108.0";
-import { paintPicture } from "./paint.js?v=0.108.0";
-import { parseShapes } from "./picture.js?v=0.108.0";
+import art from "../content/art.js?v=0.109.0";
+import { paintPicture } from "./paint.js?v=0.109.0";
+import { parseShapes } from "./picture.js?v=0.109.0";
 
 // The relative luminance of a palette colour (WCAG), and white's contrast on it: (1 + .05) / (L + .05).
 const channel = (v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -57,3 +57,13 @@ export const coverBackground = (state) => backgroundOf(roomDraws(state));
 // rooms' drawings. `stated` is undefined or null where the world states none; a stated colour that is not allowed is left out here (the checker warns:
 // js/checks/cover.js, backgroundCatches).
 export const posterBackground = (stated, draws) => isStatable(stated) ? stated : backgroundOf(draws);
+
+// A card's stripe (the list of games, ui/draw.js boxPixels): the colour drawn most in `px` (a grid of palette numbers; CLEAR and anything over 15 are not paint),
+// among the colours white reads on, black left out as in a world's colour (backgroundOf); `fallback` (the world's colour) when the picture draws none.
+export function stripeOf(px, fallback) {
+  const counts = new Array(16).fill(0);
+  for (const v of px) if (v < 16) counts[v]++;
+  let best = -1;
+  for (let c = 1; c < 16; c++) if (whiteReads(c) && counts[c] > 0 && (best < 0 || counts[c] > counts[best])) best = c;
+  return best < 0 ? fallback : best;
+}

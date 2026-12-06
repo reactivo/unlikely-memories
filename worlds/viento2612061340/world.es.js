@@ -1,10 +1,10 @@
 // "El viento del Santa Rita": the world, in Spanish, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "El viento del Santa Rita",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a fishmonger; a wind that blows for days",
   size: "medium",
   style: "flat",
-  blurb: "Eres un viajero que busca a su hermano Tomás en un puerto azotado por el viento, y nadie quiere decirte qué le pasó.",
+  blurb: "Cuatro días lleva soplando el viento en un puerto de pescadores. El Santa Rita salió con Tomás a bordo y no volvió; en el muelle cada cual cuenta algo distinto.",
   thumbnail: { picture: "hab_pension", x: 47 }
 };
 

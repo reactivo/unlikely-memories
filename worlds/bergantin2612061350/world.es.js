@@ -1,10 +1,10 @@
 // "El bergantín del destino": the world, in Spanish, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "El bergantín del destino",
@@ -14,7 +14,7 @@ export const bible = {
   ingredient: "a laundress; a raffle",
   size: "medium",
   style: "dithered",
-  blurb: "Eres un marinero encerrado en la bodega de un navío y quieres conseguir un pasaje a América o comprar tu libertad antes de que zarpe la flota.",
+  blurb: "Un navío en 1789, con la flota a punto de zarpar. En la bodega, un marinero encerrado sin permiso para desembarcar; en tierra, una lavandera y una rifa.",
   thumbnail: { picture: "bodega", x: 47 }
 };
 

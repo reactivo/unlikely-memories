@@ -1,10 +1,10 @@
 // "The Locksmith of Morrow House": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Locksmith of Morrow House",
@@ -14,7 +14,7 @@ export const bible = {
   ingredient: "a locksmith; an eclipse",
   size: "small",
   style: "flat",
-  blurb: "You are a locksmith sent to open an old house in town, and the job turns into a ghost story when the eclipse comes.",
+  blurb: "Morrow House stands shut, its owner dead with no kin, and the town wants it opened and sold. Then the eclipse comes, and the job turns into a ghost story.",
   thumbnail: { picture: "entry_hall", x: 47 }
 };
 

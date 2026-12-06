@@ -1,10 +1,10 @@
 // "The Last Ferry from Kobe": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Last Ferry from Kobe",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a pair of new shoes; a translator",
   size: "small",
   style: "dithered",
-  blurb: "You are a traveler returning to an abandoned boarding house in 1994 to recover your lost journal and say goodbye.",
+  blurb: "An abandoned boarding house in 1994, rain on the quiet rooms, a lost journal, and a spirit in the hall still waiting for words left unsaid.",
   thumbnail: { picture: "entryway", x: 47 }
 };
 

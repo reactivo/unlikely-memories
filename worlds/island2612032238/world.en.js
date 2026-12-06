@@ -1,10 +1,10 @@
 // "The Island Lamp": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Island Lamp",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a crutch; a bridge",
   size: "medium",
   style: "flat",
-  blurb: "You are Tam, a boy with a lame leg, returned in 1912 to the village by the sea, and you want to light the island's dark lamp one last time.",
+  blurb: "In a village by the sea in 1912 the old bridge is broken, the keeper waits alone on the island, and its lamp is dark as evening comes on.",
   thumbnail: { picture: "cottage", x: 47 }
 };
 

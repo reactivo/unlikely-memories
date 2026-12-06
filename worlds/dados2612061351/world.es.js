@@ -1,10 +1,10 @@
 // "Los dados cargados": the world, in Spanish, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "Los dados cargados",
@@ -14,7 +14,7 @@ export const bible = {
   ingredient: "a pair of dice; a midwife",
   size: "medium",
   style: "flat",
-  blurb: "Eres un viajante alojado en la pensión del pueblo; anoche robaron los anillos de boda de la iglesia y quieres averiguar quién fue y devolverlos.",
+  blurb: "Verano de 1946, en un pueblo pequeño. Anoche desaparecieron los anillos de boda de la iglesia, la boda es pronto y doña Paca, la partera, parece haberlo visto todo.",
   thumbnail: { picture: "dormitorio", x: 47 }
 };
 

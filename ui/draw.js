@@ -2,11 +2,12 @@
 // here); this file puts a grid on the canvas, and holds the overlays, the thumbnails, the scroll's plan and the loops' sprites. Pure: no page, so tests
 // can run it too. ui/scene.js turns the grid into colours on the canvas.
 
-import art from "../content/art.js?v=0.108.0";
-import { parseShapes, readFigure, placeFigure, isShapeOf } from "../js/picture.js?v=0.108.0";
-import { spriteRows } from "../js/sprites.js?v=0.108.0";
-import { paint, paintPicture, threshold, lit, CLEAR as CLEAR_PIXEL } from "../js/paint.js?v=0.108.0";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.108.0";
+import art from "../content/art.js?v=0.109.0";
+import { parseShapes, readFigure, placeFigure, isShapeOf } from "../js/picture.js?v=0.109.0";
+import { spriteRows } from "../js/sprites.js?v=0.109.0";
+import { paint, paintPicture, threshold, lit, CLEAR as CLEAR_PIXEL } from "../js/paint.js?v=0.109.0";
+import { stripeOf } from "../js/hist.js?v=0.109.0";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.109.0";
 export { paint, paintPicture, threshold, lit, CLEAR_PIXEL };       // (painting is js/paint.js, pure; the screen's own drawing is here)
 
 // A colour "#rrggbb" as [r, g, b].
@@ -48,16 +49,43 @@ export function thumbnailPixels(draw, x) {
   return out;
 }
 
+// The stripe of a card (Diego, 6 December 2026): the card's last rows, as many as the box art's top band is tall, whatever the box art's `titleAt`.
+export const stripeRows = () => { const B = art.boxart; return [B.height - (B.bands.top[1] - B.bands.top[0]), B.height]; };
+
+// A box art as its card: the phone crop (320 x 400, palette numbers), the picture above and the title, always white and always in the bottom band, in a stripe under it;
+// the stripe is the colour the art itself draws most (js/hist.js stripeOf; the art painted once on no background, so the canvas left in `bg` is not counted), else the
+// world's colour `bg`. A box art that kept its top band empty for the title (`titleAt` "top") is drawn that band's height higher: its empty band is the stripe.
+// `box`: { title, bg, titleAt, draw } (a drawing list). Returns { px, stripe }. (`titleAt` and `titleColor` are read by the cover's page and the checker, not here.)
+export function boxPixels(box, lang) {
+  const BOX = art.boxart, [c0] = BOX.crop, BW = BOX.crop[1] - BOX.crop[0] + 1, BH = BOX.height, [s0] = stripeRows();
+  const lift = box.titleAt === "bottom" ? 0 : BOX.bands.top[1] - BOX.bands.top[0];
+  const bg = box.bg ?? 0;
+  const full = paintPicture(box.draw, BOX.width, BH, bg).px;
+  const bare = paintPicture(box.draw, BOX.width, BH, CLEAR_PIXEL, CLEAR_PIXEL).px;
+  const out = new Uint8Array(BW * BH).fill(bg), seen = new Uint8Array(BW * s0);
+  for (let y = 0; y < s0; y++) {
+    out.set(full.subarray((y + lift) * BOX.width + c0, (y + lift) * BOX.width + c0 + BW), y * BW);
+    seen.set(bare.subarray((y + lift) * BOX.width + c0, (y + lift) * BOX.width + c0 + BW), y * BW);
+  }
+  const stripe = stripeOf(seen, bg);
+  out.fill(stripe, s0 * BW);
+  const wide = new Uint8Array(BOX.width * BH);
+  stampTitle(wide, titlePixels(layoutTitle(box.title, fontNamed(art.cover.titleFont), "bottom", lang, "", 1, BOX), BOX.width, BH), 15);
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (wide[y * BOX.width + c0 + x]) out[y * BW + x] = 15;
+  return { px: out, stripe };
+}
+
 // The plain box of a world with no box art (a generated world whose posters were not drawn), so that no card of the list is without its title: the box art's own
-// size, crop and top band (art.boxart). The canvas is the world's colour `bg`; the title is stamped white in the top band as on a box art; under it (art.plainBox) the
-// screenshot's room, each pixel `scale` times as large: the columns at the middle of the thumbnail's own crop. Returns the box's phone crop, palette numbers (320 x 400).
+// size, crop and stripe (boxPixels). Over the screenshot's room (art.plainBox), each pixel `scale` times as large (the columns at the middle of the thumbnail's own
+// crop), the rest in the stripe's colour, measured from the room as a box art's is, else the world's colour `bg`; the title white in the stripe.
+// Returns the box's phone crop, palette numbers (320 x 400).
 export function plainBoxPixels(draw, x, bg, title, lang) {
   const BOX = art.boxart, P = art.plainBox, W = art.picture.width, H = art.picture.height, BW = BOX.crop[1] - BOX.crop[0] + 1, BH = BOX.height;
-  const room = paint(typeof draw === "string" ? parseShapes(draw).shapes : draw), full = new Uint8Array(BOX.width * BH).fill(bg), wide = BW / P.scale;
+  const room = paint(typeof draw === "string" ? parseShapes(draw).shapes : draw), stripe = stripeOf(room, bg), full = new Uint8Array(BOX.width * BH).fill(stripe), wide = BW / P.scale;
   const left = Math.max(0, Math.min(W - wide, Math.round(x + (THUMB.width - wide) / 2)));
   for (let y = 0; y < H * P.scale && P.top + y < BH; y++) for (let c = 0; c < BW; c++)
     full[(P.top + y) * BOX.width + BOX.crop[0] + c] = room[Math.floor(y / P.scale) * W + left + Math.floor(c / P.scale)];
-  stampTitle(full, titlePixels(layoutTitle(title, fontNamed(art.cover.titleFont), "top", lang, "", 1, BOX), BOX.width, BH), 15);
+  stampTitle(full, titlePixels(layoutTitle(title, fontNamed(art.cover.titleFont), "bottom", lang, "", 1, BOX), BOX.width, BH), 15);
   const out = new Uint8Array(BW * BH);
   for (let y = 0; y < BH; y++) out.set(full.subarray(y * BOX.width + BOX.crop[0], y * BOX.width + BOX.crop[0] + BW), y * BW);
   return out;

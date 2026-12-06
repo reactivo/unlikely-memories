@@ -1,10 +1,10 @@
 // "The Golden Gramophone": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Golden Gramophone",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "a pawnshop; a birthday",
   size: "medium",
   style: "flat",
-  blurb: "You are private investigator Dex Malone, trying to buy back an incriminating film reel on your boss's birthday before the party starts.",
+  blurb: "An incriminating film reel sits in a downtown pawnshop whose back room keeps mob secrets, and the boss's birthday party starts before long.",
   thumbnail: { picture: "private_office", x: 47 }
 };
 

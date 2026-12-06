@@ -1,10 +1,10 @@
 // "The Long Wind": the world, in English, as its AI handed it in: one change set, all or nothing; plain data. Written by tools/world.mjs add
 // from the hand-in; what has no words is shared by the world's languages: pictures.js, sprites.js, music.js, plan.js.
 
-import pictures, { endings } from "./pictures.js?v=0.108.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.108.0";
-import sprites from "./sprites.js?v=0.108.0";
-import plan from "./plan.js?v=0.108.0";
+import pictures, { endings } from "./pictures.js?v=0.109.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.109.0";
+import sprites from "./sprites.js?v=0.109.0";
+import plan from "./plan.js?v=0.109.0";
 
 export const bible = {
   title: "The Long Wind",
@@ -15,7 +15,7 @@ export const bible = {
   ingredient: "an exam; a wind that blows for days",
   size: "large",
   style: "flat",
-  blurb: "You are a student trapped inside an upland testing academy who wants to finish your final exam and reach safety.",
+  blurb: "The dry gale has blown for days. In an upland testing academy the halls are shuttered, every door is locked by protocol, and a final exam waits.",
   thumbnail: { picture: "cubicle", x: 47 }
 };
 
