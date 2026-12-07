@@ -1,10 +1,10 @@
 // Text and voice: the lengths of the texts, the narrator never hedges, no words of the other region, the words from the state written in a
 // text and the questions for words (BRIEF.md §6, §8, §11). Pure: reads the state and the pack, never changes either.
 
-import { isAction } from "../actions.js?v=0.115.0";
-import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.115.0";
-import { suggest, ownerOf } from "../fields.js?v=0.115.0";
-import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts, shortText } from "./shared.js?v=0.115.0";
+import { isAction } from "../actions.js?v=0.115.1";
+import { TEXT_WORDS, PROPERTY_WORD } from "../words.js?v=0.115.1";
+import { suggest, ownerOf } from "../fields.js?v=0.115.1";
+import { unmarked, packText, effectsOf, worldTexts, collectTexts, shownTexts, shortText } from "./shared.js?v=0.115.1";
 
 // Speech (BRIEF.md §6, "Markup and typography"): what a person says is between the pack's speech marks (`words.conventions.speech`: English
 // “...” or "..." (straight ones pair up), Spanish «...»). A text cut into its parts, in order, each { text, speech }: the marks go with the

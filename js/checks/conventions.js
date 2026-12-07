@@ -15,10 +15,10 @@
 //             room's name in capitals, a regional word for the pack's one-word preference. Never for a gender, a register or another language.
 //   packs     the other packs whose giveaway words a text is read for (`conventions.giveaway`)
 
-import { PACKS } from "../../content/packs.js?v=0.115.0";
-import { normalise } from "../parser.js?v=0.115.0";
-import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.115.0";
-import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.115.0";
+import { PACKS } from "../../content/packs.js?v=0.115.1";
+import { normalise } from "../parser.js?v=0.115.1";
+import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.115.1";
+import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.115.1";
 
 const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MARKS = /["“”]/;   // the quote marks a text can hold, whatever its language: the ones that are not the pack's own are strays (`speech.only`)
@@ -58,8 +58,9 @@ export function conventionFindings(state, pack, { bible, regional = true, packs 
     if (marks && sp.only && MARKS.test(t.replaceAll(sp.open, "").replaceAll(sp.close, ""))) add(path, `${lang}.quotes`, "problem", `quotes that are not ${sp.open}${sp.close}: ${t}`, ownMarks(t, sp));
     if (marks && sp.stopOutside) {
       const o = esc(sp.open), x = esc(sp.close);
-      if (new RegExp(`${o}[^${x}]*\\.${x}`).test(t)) add(path, `${lang}.stopInQuotes`, "problem", `the full stop goes outside the ${sp.open}${sp.close}: ${t}`,
-        t.replace(new RegExp(`${o}([^${x}]*)\\.${x}`, "g"), `${sp.open}$1${sp.close}.`).replace(new RegExp(`\\.\\.${x}\\.`, "g"), `...${sp.close}`));
+      // (a full stop, not an ellipsis: «Déjame dormir un poco más...» keeps its dots inside, run 47724247620)
+      if (new RegExp(`${o}[^${x}]*(?<!\\.)\\.${x}`).test(t)) add(path, `${lang}.stopInQuotes`, "problem", `the full stop goes outside the ${sp.open}${sp.close}: ${t}`,
+        t.replace(new RegExp(`${o}([^${x}]*?)(?<!\\.)\\.${x}`, "g"), `${sp.open}$1${sp.close}.`));
     }
     if (register?.test(narration(t, sp))) add(path, `${lang}.${c.register.avoid[0]}`, "problem", `${c.register.avoid[0]} outside a character's speech (the narration says ${c.register.say}): ${t}`);
     const plain = t.replace(/\{[^}]*\|[^}]*\}/g, "").replace(/\[way\]/g, "");   // (a mark's id and the game's [way] are not the text's words)

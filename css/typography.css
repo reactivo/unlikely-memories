@@ -9,7 +9,7 @@
    and line heights under :root[data-font="<id>"]. The buttons' symbols are icons, not text (img/icons/, .icon in utilities.css). */
 @font-face {
   font-family: "Glossapix";
-  src: url("../fonts/Glossapix.woff?v=0.115.0") format("woff");   /* the game's font since 29 Nov 2026 (Diego); m5x7 before it, now css/fonts/m5x7.css */
+  src: url("../fonts/Glossapix.woff?v=0.115.1") format("woff");   /* the game's font since 29 Nov 2026 (Diego); m5x7 before it, now css/fonts/m5x7.css */
 }
 
 @layer typography {
