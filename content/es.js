@@ -82,7 +82,9 @@ export default {
   endNote: (d) => `Has jugado ${playedFor(d.ms)}. Has visto ${d.rooms} ${d.rooms === 1 ? "sala" : "salas"}.`,
   gameOver: "La historia ha terminado. `Deshacer` tu último movimiento, `Empezar de nuevo` o `Salir`.",
   againYes: "Todo se oscurece. Luego, despacio, vuelve a empezar…",
-  hintDo: (cmds) => "Prueba " + cmds.join(", y luego ") + ".",
+  // Las órdenes de la pista, por salas (groups: [{ at, cmds }]): una tanda hecha en otra sala que la anterior lo dice, «en la despensa,»
+  // (`at`: el nombre de la sala en una frase); una pista de lo que hay aquí no lleva `at` y va como siempre.
+  hintDo: (groups) => groups.some(g => g.at) ? "Prueba: " + groups.map(g => (g.at ? "en " + g.at + ", " : "") + g.cmds.join(", y luego ")).join("; ") + "." : "Prueba " + groups.flatMap(g => g.cmds).join(", y luego ") + ".",
   askAbout: (l) => `Preguntar por ${l}`,
   talkedOut: (d, w) => `No tienes nada más de lo que hablar con ${el(d.name, w)}${d.forNow ? " (por ahora)" : ""}.`,
   noWay: ["Por ahí no se puede ir.", "No hay paso por ahí.", "Por ahí no se va a ninguna parte."],

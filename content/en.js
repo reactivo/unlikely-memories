@@ -44,7 +44,9 @@ export default {
   endNote: (d) => `You played for ${playedFor(d.ms)}. You saw ${d.rooms} ${d.rooms === 1 ? "room" : "rooms"}.`,
   gameOver: "The story is over. `Undo` your last move, `Begin again` or `Quit`.",
   againYes: "Everything goes dark. Then, slowly, it begins again…",
-  hintDo: (cmds) => "Try " + cmds.join(", then ") + ".",
+  // The hint's commands, in runs by room (groups: [{ at, cmds }]): a run done in another room than the one before it says so, "in the pantry,"
+  // (`at`: the room's name in a sentence); a hint for what is right here has no `at` and reads plain: "Try `Take key`, then `Open door`."
+  hintDo: (groups) => groups.some(g => g.at) ? "Try: " + groups.map(g => (g.at ? "in " + g.at + ", " : "") + g.cmds.join(", then ")).join("; ") + "." : "Try " + groups.flatMap(g => g.cmds).join(", then ") + ".",
   askAbout: (l) => `Ask about ${l}`,   // a topic offered after someone answers you ("Ask about umbrella")
   talkedOut: (d, w) => `You have nothing else to talk about with ${theW(d.name, w)}${d.forNow ? " (for now)" : ""}.`,   // after they answer, when nothing is left
   noWay: ["You can't go that way.", "There's no way through there.", "That way leads nowhere."],

@@ -15,19 +15,19 @@
 //                                                   when it got stuck (js/checks/registry.js's `play.*`)
 //   hintRun(state, id) → Run                         the walkthrough of the puzzle `id` alone from here (every other puzzle counted done), ending
 //                                                   with what it gives in your hands
-//   hintSteps(state, id) → [{ kind, step, state }]  what the hints' last level lists for the puzzle `id` from here: its own steps and the ones a
+//   hintSteps(state, id) → [{ kind, step, state, at }]  what the hints' last level lists for the puzzle `id` from here: its own steps and the ones a
 //                                                   player must also do on the way (a lock turned, a container opened, a thing taken: SHOWN), then
 //                                                   the takes of what it gives; never the walk
 // Also the walks it needs, which the checks read too (js/checks/space.js): route, lockOn, opensByWaiting, atHour, ruleMoves.
 
-import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.117.0";
-import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.117.0";
-import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.117.0";
-import { moveTo, worldTime, parts } from "./time.js?v=0.117.0";
-import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.117.0";
-import { DIRECTIONS } from "./space.js?v=0.117.0";
-import { ACTIONS } from "./actions.js?v=0.117.0";
-import { FIELDS } from "./fields.js?v=0.117.0";
+import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.117.1";
+import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.117.1";
+import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.117.1";
+import { moveTo, worldTime, parts } from "./time.js?v=0.117.1";
+import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.117.1";
+import { DIRECTIONS } from "./space.js?v=0.117.1";
+import { ACTIONS } from "./actions.js?v=0.117.1";
+import { FIELDS } from "./fields.js?v=0.117.1";
 
 // ---- A step of a solve ---------------------------------------------------------------------------------------------------------------
 // The fields an action of a solve may have (the engine's own: js/parser.js gives them, js/engine.js step reads them; the list is js/fields.js's
@@ -478,6 +478,6 @@ export function hintRun(state, id) {
 // When the walkthrough gets stuck, the puzzle's own steps from here.
 export function hintSteps(state, id) {
   const p = state.puzzles[id], run = hintRun(state, id);
-  if (run.problem) return (p.solve || []).map(s => ({ kind: "solve", step: s, state }));
-  return run.steps.filter(x => SHOWN.has(x.kind)).map(({ kind, step: s, state: before }) => ({ kind, step: s, state: before }));
+  if (run.problem) return (p.solve || []).map(s => ({ kind: "solve", step: s, state, at: state.player.at }));
+  return run.steps.filter(x => SHOWN.has(x.kind)).map(({ kind, step: s, state: before }) => ({ kind, step: s, state: before, at: before.player.at }));   // (`at`: the room the step is done in, which the hint names when it is not the one before)
 }

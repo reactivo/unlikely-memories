@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.117.0";
-import standardVerbs from "./verbs.js?v=0.117.0";
-import { DIRECTIONS, BACK } from "./space.js?v=0.117.0";
-import { compilePlan, roomBeside } from "./plan.js?v=0.117.0";
-import { clean, isLine } from "./shapes.js?v=0.117.0";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.117.0";
-import { readPicture, editPicture } from "./picture.js?v=0.117.0";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.117.0";
-import * as opening from "./opening.js?v=0.117.0";
-import { PRACTICE } from "./practice.js?v=0.117.0";
-import { translate as translateUse } from "./use.js?v=0.117.0";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.117.0";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.117.0";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.117.0";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.117.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.117.0";
-import { makeSleeping } from "./sleeping.js?v=0.117.0";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.117.0";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.117.0";
-import { answerLine } from "./speech.js?v=0.117.0";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.117.0";
-import { hintSteps, hintRun } from "./walkthrough.js?v=0.117.0";
+import { random, between } from "./random.js?v=0.117.1";
+import standardVerbs from "./verbs.js?v=0.117.1";
+import { DIRECTIONS, BACK } from "./space.js?v=0.117.1";
+import { compilePlan, roomBeside } from "./plan.js?v=0.117.1";
+import { clean, isLine } from "./shapes.js?v=0.117.1";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.117.1";
+import { readPicture, editPicture } from "./picture.js?v=0.117.1";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.117.1";
+import * as opening from "./opening.js?v=0.117.1";
+import { PRACTICE } from "./practice.js?v=0.117.1";
+import { translate as translateUse } from "./use.js?v=0.117.1";
+import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.117.1";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.117.1";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.117.1";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.117.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.117.1";
+import { makeSleeping } from "./sleeping.js?v=0.117.1";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.117.1";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.117.1";
+import { answerLine } from "./speech.js?v=0.117.1";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.117.1";
+import { hintSteps, hintRun } from "./walkthrough.js?v=0.117.1";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -192,13 +192,14 @@ function cameIntoView(g, out) {
 }
 
 // ---- What you hold ----------------------------------------------------------------------------------------------
-// What you hold: every thing whose place is "player" (in your hands, or in something you carry: a mint in the tin), in the
-// world's order, each with what its echo needs if it is gone by then: its name, gender, number and proper-name mark
+// What you hold: every thing whose place is "player" (in your hands, or in something you carry: a mint in the tin) and that is
+// not shut away in a closed container at any level on the way (a letter in a shut box you carry is not yours to announce: it is
+// told when the box is opened), in the world's order, each with what its echo needs if it is gone by then: its name, gender, number and proper-name mark
 // (grammarOf), and sprite, as they are now.
 function holding(g) {
   const held = new Map();
   for (const [id, o] of Object.entries(g.world.objects))
-    if (placeOf(g, id) === "player") held.set(id, { name: o.name, who: grammarOf(o.words), sprite: hasSprite(o) ? o.sprite : fallbackRows(o) });   // (held: a thing with no sprite shows its material's plain one)
+    if (placeOf(g, id) === "player" && !shut(g, id)) held.set(id, { name: o.name, who: grammarOf(o.words), sprite: hasSprite(o) ? o.sprite : fallbackRows(o) });   // (held: a thing with no sprite shows its material's plain one)
   return held;
 }
 // The echoes of what changed in your hands between two moments (INTERFACE.md §6c): one line for each thing you no longer have
@@ -645,7 +646,7 @@ function nextHint(g) {
   const [id, p] = pick, hints = p.hints || [];
   const level = Math.min((g.hinted[id] || 0) + 1, hints.length + 1);
   g.hinted[id] = level;
-  if (level > hints.length) return { puzzle: id, commands: hintSteps(g, id) };
+  if (level > hints.length) return { puzzle: id, commands: hintSteps(g, id), from: g.player.at };   // (`from`: where you are, so the hint names the rooms the steps are in)
   return { puzzle: id, text: hints[level - 1] };
 }
 

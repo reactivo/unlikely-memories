@@ -1,8 +1,8 @@
 /* A world's own page (ui/splash.js; INTERFACE.md §13a): the screen is the poster. Its background is the cover's own background colour
    (--splash-bg: ui/splash.js reads it from the cover's first row), filling the column on a wide window (the page's dark either side) and the
    whole screen on a phone (behind the clock and the browser's bars too: base.css). In it, from the top: a small line ("An Unlikely Memories
-   interactive fiction"), the cover with the world's title drawn into its top band by the engine (js/title.js), then one key that blinks
-   (START NEW GAME, or CONTINUE with a saved game) and the way back to the list under it. The cover is 480 × 560; the page shows its rows
+   interactive fiction"), the cover with the world's title drawn into its top band by the engine (js/title.js), then the keys, side by side on one row, the main one blinking
+   (START NEW GAME alone, or CONTINUE and NEW GAME with a saved game) and the way back to the list under it. The cover is 480 × 560; the page shows its rows
    0–469 (the bottom band, 470–559, is the same flat colour as the page, which carries on below it), as wide as the poster: on an upright phone
    the crop (columns 80–399) as wide as the screen, on a wide window as many of the 480 columns as the column is wide, the column as wide as the
    window's height allows (--splash-width: css/layout.css). Any scale: the CRT look hides the unevenness. Extra height is the background's:
@@ -57,21 +57,24 @@
       gap: var(--space-m);
     }
 
-    /* The keys, side by side: CONTINUE and NEW GAME with a saved game, START NEW GAME alone without one. */
+    /* The keys, always side by side on one row, each half of it: CONTINUE and NEW GAME with a saved game, START NEW GAME alone without one
+       (centred, the same half). On a narrow screen the keys' padding and letters shrink to the width the half gives (container units), so the
+       longest label of either language stays on one line and the link under them is never pushed off the screen. */
     & .buttons {
-      display: inline-grid;
+      container-type: inline-size;
+      display: grid;
       grid-auto-flow: column;
-      grid-auto-columns: 1fr;                           /* side by side, as wide as each other */
-      gap: var(--space-m);
-
-      &.stacked { grid-auto-flow: row; }                /* too wide for the screen: one above the other, still as wide as each other (ui/splash.js) */
+      grid-auto-columns: calc((100% - var(--space-s)) / 2);
+      justify-content: center;
+      gap: var(--space-s);
+      width: min(calc(100% - 2 * var(--space-s)), 34rem);
     }
 
     /* The one key: an outline that blinks, on and off like a cursor (steady with reduced motion). */
     & .start {
       font: inherit;
       font-family: var(--font-button);
-      font-size: var(--text-button);                       /* the game's keys' size and font (typography.css, .text-button) */
+      font-size: min(var(--text-button), 4.4cqi);          /* the game's keys' size and font (typography.css, .text-button), smaller when the half row is narrow */
       line-height: var(--line-xs);
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -81,9 +84,8 @@
       border: 2px solid var(--splash-ink, #fff);         /* (steady: only the words blink) */
       border-radius: 2px;
       min-height: var(--play-height, var(--tile-touch));
-      padding: var(--space-s) var(--space-l);
+      padding: var(--space-s) min(var(--space-l), 2cqi);   /* (the half row's own: less beside less) */
       cursor: pointer;
-
 
       &:hover, &:focus-visible { animation: none; outline: none; background: rgb(255 255 255 / 0.12); }   /* (steady and lit while pointed at: a pause could stop it unseen) */
     }

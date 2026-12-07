@@ -3,15 +3,15 @@
 // without words of their own (a move, a set) say nothing: the rule that caused them says what happened.
 // Pure: never touches the page or the state.
 
-import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.117.0";
-import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.117.0";
-import { activeIds, conditionTone } from "./conditions.js?v=0.117.0";
-import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.117.0";
-import { isMover } from "./movers.js?v=0.117.0";
-import { clean } from "./shapes.js?v=0.117.0";
-import { commandFor } from "./view.js?v=0.117.0";
-import { normalise } from "./parser.js?v=0.117.0";
-import { thingsOf } from "./picture.js?v=0.117.0";
+import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.117.1";
+import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.117.1";
+import { activeIds, conditionTone } from "./conditions.js?v=0.117.1";
+import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.117.1";
+import { isMover } from "./movers.js?v=0.117.1";
+import { clean } from "./shapes.js?v=0.117.1";
+import { commandFor } from "./view.js?v=0.117.1";
+import { normalise } from "./parser.js?v=0.117.1";
+import { thingsOf } from "./picture.js?v=0.117.1";
 
 // Story paragraphs for these applied effects: [{ text, style?, img? }]. state = the state after them.
 export function tell(applied, state, pack) {
@@ -50,7 +50,7 @@ export function tell(applied, state, pack) {
                        style: echoStyle(e.kind, e.tone), level: e.level,
                        slot: e.thing !== undefined && Array.isArray(e.sprite) && e.sprite.length ? { sprite: e.sprite } : undefined }));
     }
-    if (e.hint) out.push({ text: timed(pack.framed(text(e.hint, pack), hintText(e, pack)), state, pack) });   // the world's frame, then the hint
+    if (e.hint) out.push({ text: timed(pack.framed(text(e.hint, pack), hintText(e, state, pack)), state, pack) });   // the world's frame, then the hint
     if (e.describe === "inventory") out.push({ text: inventory(state, pack) });
     else if (e.describe === "time") out.push({ text: timeNow(state, pack, e.at) });
     else if (e.describe === "status") out.push(statusLine(state, pack), ...conditionsLine(state, pack));
@@ -175,10 +175,31 @@ const whoOf = (o) => grammarOf(o?.words);
 // What a hint says (the hints thing's frame goes round it, pack.framed): the world's line, or the commands that solve it, each step worded where
 // it is played ("`Unlock gate with key`, then `North`": js/view.js, commandFor; the steps are the walkthrough's, js/walkthrough.js hintSteps), or
 // that there's nothing left to find.
-function hintText(e, pack) {
+function hintText(e, state, pack) {
   if (e.none) return text("@hintNone", pack);
-  if (e.commands) return text("@hintDo", pack, e.commands.map(x => commandFor(x.state, pack, x.step)).filter(Boolean).map(c => "`" + c.charAt(0).toUpperCase() + c.slice(1) + "`"));
+  if (e.commands) return text("@hintDo", pack, hintGroups(e, state, pack));
   return text(e.text, pack);
+}
+// The hint's commands in runs by room: [{ at, cmds }], `at` the room's name as shown for a run done in a room other than the one before
+// it (the first run is compared with the room you are in), null for a run in that same room: each step says where it is done only when that
+// changes, so a hint for what is right here reads plain.
+function hintGroups(e, state, pack) {
+  const groups = []; let at = e.from;
+  for (const x of e.commands) {
+    const c = commandFor(x.state, pack, x.step);
+    if (!c) continue;
+    const room = x.at ?? at;
+    if (!groups.length || room !== at) groups.push({ at: room === at ? null : roomInSentence(room, state, pack), cmds: [] });
+    at = room;
+    groups.at(-1).cmds.push("`" + c.charAt(0).toUpperCase() + c.slice(1) + "`");
+  }
+  return groups;
+}
+// A room's name inside a hint: as the screen shows it above the picture (BRIEF.md §6: in capitals, in either language), with no article
+// (Diego, 7 December 2026: «en DESPENSA», "in PANTRY"; no gender to guess, no proper name lowered).
+function roomInSentence(id, state, pack) {
+  const room = state.world.rooms[id];
+  return room?.name ? text(room.name, pack) : pack.place;
 }
 
 // A room's description: its paragraphs (a skeleton room, BRIEF.md §1, has its `placeholder` line instead), then a line for each object lying there whose `here` is in force (hereNow) or that has its own

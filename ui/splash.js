@@ -17,14 +17,14 @@
 // drawn from the finished pixels each frame drawn, as the room's picture has it; a cover with clear pixels (transparent) gets none, as the
 // look is an opaque rectangle.
 
-import art from "../content/art.js?v=0.117.0";
-import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.117.0";
-import { putPixels, compileLoop, underMask, RGB, CLEAR_PIXEL } from "./draw.js?v=0.117.0";
-import { painter } from "../js/paint.js?v=0.117.0";
-import { shownAt, liveCycles } from "../js/cover.js?v=0.117.0";
-import { screen, settings as lookSettings } from "./crt.js?v=0.117.0";
-import { prepareCycles, motionInto, stepsOf } from "./effects.js?v=0.117.0";
-import { reducedMotion, calm } from "./media.js?v=0.117.0";
+import art from "../content/art.js?v=0.117.1";
+import { layoutTitle, titlePixels, stampTitle, fontNamed } from "../js/title.js?v=0.117.1";
+import { putPixels, compileLoop, underMask, RGB, CLEAR_PIXEL } from "./draw.js?v=0.117.1";
+import { painter } from "../js/paint.js?v=0.117.1";
+import { shownAt, liveCycles } from "../js/cover.js?v=0.117.1";
+import { screen, settings as lookSettings } from "./crt.js?v=0.117.1";
+import { prepareCycles, motionInto, stepsOf } from "./effects.js?v=0.117.1";
+import { reducedMotion, calm } from "./media.js?v=0.117.1";
 
 // The cover's size (art.cover): 480 wide, 560 tall.
 export const COVER = { width: art.cover.width, height: art.cover.height };
@@ -114,12 +114,6 @@ export function mount(root, on) {
 
   // Is it the phone's crop now? The CSS's answer (--splash-cols, layout.css: 320 on an upright phone, the whole width elsewhere).
   const cropped = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--splash-cols")) < W;
-  // Two keys side by side when they fit, else one above the other, then as wide as each other (the wider one's width: ui/splash.css).
-  function stackKeys() {
-    keys.classList.remove("stacked");
-    if (keys.children.length > 1 && keys.scrollWidth > poster.clientWidth - 2 * 16) keys.classList.add("stacked");
-  }
-
   // Where the cover goes in the box, and how much of its art shows: again on every resize (a zoom is one).
   function fit() {
     if (data && cropped() !== inkCrop) layoutInk();          // (the phone's crop came or went: the small line's size follows)
@@ -136,7 +130,6 @@ export function mount(root, on) {
     const o = Math.round(top / s);
     poster.style.setProperty("--canvas-h", `${ROWS * s}px`);   // (both canvases, the plain one and the CRT look's: ui/splash.css)
     keysBox.style.top = `${(o + band + art) * s + gap}px`;
-    stackKeys();
     if (o !== off || art !== artRows) { off = o; artRows = art; match = true; if (frame) render(performance.now()); }
   }
   window.addEventListener("resize", fit);                // (a zoom changes the ratio; the poster's own size is watched too: it has none while the page is hidden)
