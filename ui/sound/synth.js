@@ -13,7 +13,7 @@
 //
 // The randomness here (noise, where a loop starts, a breath's rate) is the player's own, never the game's.
 
-import { freqOf } from "../../js/melody.js?v=0.111.3";
+import { freqOf } from "../../js/melody.js?v=0.111.4";
 
 // The noise kinds (the sounds' stone and paper), made of noise, not of an oscillator.
 export const NOISES = ["clack", "brush"];

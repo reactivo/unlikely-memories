@@ -36,6 +36,7 @@ export const REGISTRY = [
   problem("play.sets-missed", "§4", "solving a puzzle makes true the property it sets"),
   problem("play.thing-unreachable", "§4", "what a puzzle needs can be found and gone to"),
   problem("play.take-failed", "§4", "taking what a puzzle needs picks it up"),
+  problem("play.source-failed", "§4", "what a puzzle needs from someone or something (sold, ordered) comes into your hands when asked for at its source"),
   problem("play.mover-lost", "§4", "a thing that moves, named by a step, can be found or waited for"),
   problem("play.lock-stuck", "§8", "a locked thing's key can be had and opens it"),
   problem("play.no-route", "§4", "every room a puzzle goes to can be walked to"),

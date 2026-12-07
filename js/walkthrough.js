@@ -20,14 +20,14 @@
 //                                                   the takes of what it gives; never the walk
 // Also the walks it needs, which the checks read too (js/checks/space.js): route, lockOn, opensByWaiting, atHour, ruleMoves.
 
-import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.111.3";
-import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.111.3";
-import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.111.3";
-import { moveTo, worldTime, parts } from "./time.js?v=0.111.3";
-import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.111.3";
-import { DIRECTIONS } from "./space.js?v=0.111.3";
-import { ACTIONS } from "./actions.js?v=0.111.3";
-import { FIELDS } from "./fields.js?v=0.111.3";
+import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.111.4";
+import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.111.4";
+import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.111.4";
+import { moveTo, worldTime, parts } from "./time.js?v=0.111.4";
+import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.111.4";
+import { DIRECTIONS } from "./space.js?v=0.111.4";
+import { ACTIONS } from "./actions.js?v=0.111.4";
+import { FIELDS } from "./fields.js?v=0.111.4";
 
 // ---- A step of a solve ---------------------------------------------------------------------------------------------------------------
 // The fields an action of a solve may have (the engine's own: js/parser.js gives them, js/engine.js step reads them; the list is js/fields.js's
@@ -304,16 +304,38 @@ export class Run {
   }
   // The puzzle that gives a thing (the one preferred, else the first written), or undefined.
   giverOf(thing) { return this.prefer[thing] ?? Object.entries(this.puzzles).find(([, p]) => (p.gives || []).includes(thing))?.[0]; }
-  // Pick a thing up wherever it lies: go there, open what holds it, take it.
+  // Pick a thing up wherever it lies: go there, open what holds it, take it. One not in the world yet that comes from someone or something, and that no puzzle gives
+  // (a purchase that is a puzzle stays that puzzle's: the hints wait for it), is asked for there (bring).
   pick(thing, forPuzzle) {
     const o = this.state.world.objects[thing];
     const place = placeOf(this.state, thing);
+    if (o && !this.state.world.rooms[place] && typeof o.from === "string" && this.state.world.objects[o.from] && !this.giverOf(thing)) return this.bring(thing, forPuzzle);
     if (!o || !this.state.world.rooms[place]) return this.fail("play.thing-unreachable", `"${forPuzzle}" needs "${thing}", but it can't be found`);
     this.go(place);
     this.openAround(thing);
     if (this.problem) return;
     this.act({ verb: "take", obj: thing }, "take");
     if (!this.problem && !this.state.player.carrying.includes(thing)) this.fail("play.take-failed", `taking "${thing}" didn't pick it up`);
+  }
+
+  // A thing that comes from someone or something (`from`: sold, ordered, given on asking; BRIEF.md "A price of several things") and is not in the world yet is had as
+  // a player has it: its price first (`requires`, got as any thing is; holding one of its chain, `remains`, pays), then to its source (found, if it moves), and asked
+  // for it there: BUY with a price, ORDER without (the engine's own: js/verbs.js std_bring). A source shut at that hour, or out of what it gives, is a fault said plainly.
+  bring(thing, forPuzzle) {
+    const objects = () => this.state.world.objects, o = objects()[thing], source = o.from, price = typeof o.requires === "string" ? o.requires : null;
+    if (price) {
+      const chain = [];
+      for (let x = price; typeof x === "string" && !chain.includes(x); x = objects()[x]?.remains) chain.push(x);
+      if (!chain.some(x => this.state.player.carrying.includes(x))) this.get(price, forPuzzle);
+    }
+    if (this.problem) return;
+    if (moverIds(this.state).includes(source)) this.find(source, forPuzzle, { obj: source });
+    else { const at = placeOf(this.state, source); if (this.state.world.rooms[at]) this.go(at); }
+    if (this.problem) return;
+    this.act({ verb: price ? "buy" : "order", obj: thing }, "take");
+    // (in hand; or, for one that is not carried (a glass of beer, a bag of peanuts, drunk or eaten where it is), had: js/engine.js)
+    const got = () => this.state.player.carrying.includes(thing) || (objects()[thing]?.portable !== true && had(this.state, thing));
+    if (!this.problem && !got()) this.fail("play.source-failed", `"${forPuzzle}" needs "${thing}", which comes from "${source}", but asking for it there didn't bring it`);
   }
 
   // A thing lying in a closed container (a crate with a lid, a locked chest) is taken as a player takes it: the container is opened first, the
