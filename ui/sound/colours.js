@@ -5,7 +5,7 @@
 //   makeColour(kit, name, level) → { input, output, stop(t), close() }   close: let go of its nodes (far away's echo is a loop,
 //                                                                        which some browsers never free)
 
-import { filt, gain, lfo, chain } from "./synth.js?v=0.119.1";
+import { filt, gain, lfo, chain } from "./synth.js?v=0.119.2";
 
 export function makeColour(kit, name, level = 1) {
   const { ctx, S } = kit, P = S.colours[name];

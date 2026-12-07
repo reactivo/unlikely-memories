@@ -804,7 +804,10 @@ export const endings = {
       poly figure 150,66 156,66 156,76 150,76 0
       ellipse figure_head 153,63,3,3 0
       ellipse shadow 154,80,6,2 mix:7,0@0.5
-    `
+    `,
+    // An ending's picture plays its loops as a room's does (ui/scene.js): a gull far below crosses the street (BRIEF.md §7, "Birds far off", one bird).
+    loops: [{ name: "a gull far below", path: [[-8, 18], [324, 24]], travel: 16000, pause: 6000, ms: 340, style: "loop",
+      frames: [["f...f", ".fff.", "....."], [".....", "fffff", "....."], [".....", ".fff.", "f...f"], [".....", "fffff", "....."], [".....", "fffff", "....."], [".....", "fffff", "....."]] }]
   },
   // The spike plate, close up: short steel spikes in rows on a white floor, one red drop on the nearest.
   died: {
