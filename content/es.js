@@ -79,7 +79,7 @@ export default {
   // tiempo jugado, rooms: salas vistas }), y luego esta línea, que recibe cualquier otra orden; `Empezar de nuevo` (o
   // reiniciar, partida nueva…) empieza otra partida del mismo mundo, desde su apertura, y dice againYes. Son las tres maneras de seguir:
   // `Deshacer` retira el último movimiento; `Salir` vuelve a la lista de juegos.
-  endNote: (d) => `Has jugado ${playedFor(d.ms)}. Has visto ${d.rooms} ${d.rooms === 1 ? "sala" : "salas"}.`,
+  endNote: (d) => `Has jugado ${playedFor(d.ms)}. Has visto ${d.rooms} ${d.rooms === 1 ? "sala" : "salas"}.` + (d.outcome ? " " + { good: "Has encontrado el buen final.", bad: "Un mal final: hay uno mejor.", died: "Has muerto: hay un final mejor." }[d.outcome] : ""),
   gameOver: "La historia ha terminado. `Deshacer` tu último movimiento, `Empezar de nuevo` o `Salir`.",
   againYes: "Todo se oscurece. Luego, despacio, vuelve a empezar…",
   // Las órdenes de la pista, por salas (groups: [{ at, cmds }]): una tanda hecha en otra sala que la anterior lo dice, «en la despensa,»

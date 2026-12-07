@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.119.2";
-import music, { rooms as roomMusic } from "./music.js?v=0.119.2";
-import sprites from "./sprites.js?v=0.119.2";
-import plan from "./plan.js?v=0.119.2";
+import pictures, { endings, visions } from "./pictures.js?v=0.120.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.120.0";
+import sprites from "./sprites.js?v=0.120.0";
+import plan from "./plan.js?v=0.120.0";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -906,7 +906,7 @@ const rules = [
   // El laboratorio: USE, viaje, la palanca y su pregunta, el dial.
   { id: "pull_lever_ready", match: { verb: "pull", obj: "lever" }, if: [{ "fuse.at": "socket" }],
     do: [{ say: "La palanca está dura. El zócalo zumba, y la lámpara verde sobre la ranura está encendida." },
-         { confirm: "¿La echas para siempre?", style: "sys", yes: [{ say: "Echas la palanca. El fusible destella, y todas las luces del piso se encienden a la vez." }, { end: true, picture: "lit" }],
+         { confirm: "¿La echas para siempre?", style: "sys", yes: [{ say: "Echas la palanca. El fusible destella, y todas las luces del piso se encienden a la vez." }, { end: true, picture: "lit", outcome: "good" }],
            no: [{ say: "Sueltas la palanca, despacio, y se queda donde está." }] }] },
   // Una regla marcada `generic`: su línea responde a TIRAR tecleado antes de que el fusible esté puesto, pero «Tirar de la palanca» solo se
   // ofrece cuando respondería pull_lever_ready (solo se ofrece lo que pasaría).
@@ -999,7 +999,7 @@ const rules = [
          { set: "wheel.stage", to: 0 }] },
   { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }],
     do: [{ say: "Te lanzas por el borde. El suelo sube, bastante despacio, y luego nada despacio." }, { hurt: 5, says: "El suelo es muy duro." },
-         { end: true, picture: "fell" }] },
+         { end: true, picture: "fell", outcome: "bad" }] },
   // El despacho: temas que abren temas, y la pregunta.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "«¿Cuyo nombre va en el libro?», dice la señora Oduya, con la pluma en alto." }, { ask: "verdict" }] },
@@ -1010,7 +1010,7 @@ const rules = [
   { id: "verdict_right", match: { verb: "answer", question: "verdict" },
     if: [{ "player.answers.verdict": { in: ["oduya", "senora oduya", "la senora oduya", "la señora oduya", "señora oduya", "registradora", "la registradora"] } }],
     do: [{ say: "«[player.answers.verdict]», dice la señora Oduya, y lo apunta. «Por fin. Ya empezaba a pensar que tendría que hacerlo yo»." },
-         { end: true, picture: "named" }] },
+         { end: true, picture: "named", outcome: "bad" }] },
   { id: "verdict_blank", match: { verb: "answer", question: "verdict", blank: true },
     do: [{ say: "No dices nada. La señora Oduya espera, y apunta la nada." }] },
   { id: "verdict_other", match: { verb: "answer", question: "verdict" },

@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.119.2";
-import standardVerbs from "./verbs.js?v=0.119.2";
-import { DIRECTIONS, BACK } from "./space.js?v=0.119.2";
-import { compilePlan, roomBeside } from "./plan.js?v=0.119.2";
-import { clean, isLine } from "./shapes.js?v=0.119.2";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.119.2";
-import { readPicture, editPicture } from "./picture.js?v=0.119.2";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.119.2";
-import * as opening from "./opening.js?v=0.119.2";
-import { PRACTICE } from "./practice.js?v=0.119.2";
-import { translate as translateUse } from "./use.js?v=0.119.2";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.119.2";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.119.2";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.119.2";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.119.2";
-import { ACTIONS, isAction } from "./actions.js?v=0.119.2";
-import { makeSleeping } from "./sleeping.js?v=0.119.2";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.119.2";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.119.2";
-import { answerLine } from "./speech.js?v=0.119.2";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.119.2";
-import { hintSteps, hintRun } from "./walkthrough.js?v=0.119.2";
+import { random, between } from "./random.js?v=0.120.0";
+import standardVerbs from "./verbs.js?v=0.120.0";
+import { DIRECTIONS, BACK } from "./space.js?v=0.120.0";
+import { compilePlan, roomBeside } from "./plan.js?v=0.120.0";
+import { clean, isLine } from "./shapes.js?v=0.120.0";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.120.0";
+import { readPicture, editPicture } from "./picture.js?v=0.120.0";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.120.0";
+import * as opening from "./opening.js?v=0.120.0";
+import { PRACTICE } from "./practice.js?v=0.120.0";
+import { translate as translateUse } from "./use.js?v=0.120.0";
+import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.120.0";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.120.0";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.120.0";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.120.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.120.0";
+import { makeSleeping } from "./sleeping.js?v=0.120.0";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.120.0";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.120.0";
+import { answerLine } from "./speech.js?v=0.120.0";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.120.0";
+import { hintSteps, hintRun } from "./walkthrough.js?v=0.120.0";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -126,7 +126,7 @@ export function step(state, input) {
     if (!out.applied.some(e => e.say === "@hurt.dead"))          // (its line was said when the health went)
       apply(g, { say: "@hurt.dead", vary: true }, {}, out, "died");
     if (!out.applied.some(dying)) echo(x => out.applied.push(x), g, "hurt", 0);   // (and the echo of it)
-    apply(g, { end: true, ...(g.pictures.died ? { picture: "died" } : {}) }, {}, out, "died");   // with the world's `died` picture, if it has one
+    apply(g, { end: true, died: true, ...(g.pictures.died ? { picture: "died" } : {}) }, {}, out, "died");   // (died: the note says so) with the world's `died` picture, if it has one
   }
   felt(g, out.applied, out.refused_way);
   const { viewed, lists, waiting, woke: _, trusted: _t, depth: _d, refused_way: _w, ...told } = out;   // (the moment's own bookkeeping)
@@ -1162,12 +1162,14 @@ const EFFECTS = {
     const { refuse, done } = outcome(e, out);
     // { end: true, picture: "drowned" }: the ending's own picture, one of `pictures` (add picture); the scene shows it.
     if (e.picture !== undefined && !g.pictures[e.picture]) return refuse(`the ending names a picture that doesn't exist: ${e.picture}`);
+    // { end: true, picture: "drowned", outcome: "bad" }: the ending is "good" or "bad" (none: the note says nothing of it); the end note says which.
+    if (e.outcome !== undefined && e.outcome !== "good" && e.outcome !== "bad") return refuse(`the ending's outcome is "good" or "bad", not ${JSON.stringify(e.outcome)}`);
     const first = !g.ended;
     g.ended = true;
     if (first) g.ending = e.picture ?? null;        // the first ending is the one (a second `end` changes nothing)
     done(clean({ end: true, picture: e.picture }));
     if (first) {                                     // after the ending's own text: play time and rooms seen (grey), then the line
-      apply(g, { say: "@endNote", style: "sys", arg: { ms: g.clock, rooms: (g.seen?.visited || []).length } }, action, out, "endNote");
+      apply(g, { say: "@endNote", style: "sys", arg: { ms: g.clock, rooms: (g.seen?.visited || []).length, ...(e.died ? { outcome: "died" } : e.outcome ? { outcome: e.outcome } : {}) } }, action, out, "endNote");
       apply(g, { say: "@gameOver", style: "sys" }, action, out, "over");
     }
   },

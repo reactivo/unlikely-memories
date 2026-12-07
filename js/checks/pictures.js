@@ -2,12 +2,12 @@
 // palettes the bible names and the shots name, and the shapes a thing leaves behind when it is removed (BRIEF.md §7). Pure: reads the state,
 // never changes it. (What is wrong with one drawing is js/checks/drawings.js.)
 
-import art from "../../content/art.js?v=0.119.2";
-import { readFigure, outsideBox, FIGURE, formOf, shapeSpan, thingsOf, awayFrom, isShapeOf } from "../picture.js?v=0.119.2";
-import { waysOf } from "../exits.js?v=0.119.2";
-import { sideOf, FACINGS } from "../space.js?v=0.119.2";
-import { effectsOf, plannedWorld } from "./shared.js?v=0.119.2";
-import { drawingProblems, motionChecks, shapeChecks } from "./drawings.js?v=0.119.2";
+import art from "../../content/art.js?v=0.120.0";
+import { readFigure, outsideBox, FIGURE, formOf, shapeSpan, thingsOf, awayFrom, isShapeOf } from "../picture.js?v=0.120.0";
+import { waysOf } from "../exits.js?v=0.120.0";
+import { sideOf, FACINGS } from "../space.js?v=0.120.0";
+import { effectsOf, plannedWorld } from "./shared.js?v=0.120.0";
+import { drawingProblems, motionChecks, shapeChecks } from "./drawings.js?v=0.120.0";
 
 // What is wrong with the world's pictures: an `end` that names none, or one that doesn't exist; a world that can hurt the player
 // and has no `died` picture; a picture, a room's or an ending's, that is badly drawn; an ending with no description (`alt` on its `add picture`, in the
@@ -89,6 +89,7 @@ export function pictureProblems(state, out) {
     drawingProblems(out.prefixed(`rooms/${id}: `), room.picture, state.world.objects, here, awayFrom(state, id, here));
   }
   let hurts = null;
+  const outcomes = {};
   for (const { effect: e, where } of effectsOf(state)) {
     if (typeof e.draw === "string" && Array.isArray(e.overlays)) {      // an edit that sets a room's overlays
       carried(where, { overlays: e.overlays }, "say it");
@@ -97,11 +98,20 @@ export function pictureProblems(state, out) {
     if (e.end === true) {
       if (typeof e.picture !== "string") out.add("end.no-picture", `${where}: ends the story without naming its picture (end: true, picture: "…")`);
       else if (!pictures[e.picture]) out.add("end.unknown-picture", `${where}: ends the story with picture "${e.picture}", which the world doesn't have`);
+      if ("outcome" in e) {
+        if (e.outcome !== "good" && e.outcome !== "bad") out.add("end.bad-outcome", `${where}: the ending's outcome is "good" or "bad", not ${JSON.stringify(e.outcome)}`);
+        else (outcomes[e.outcome] ??= new Set()).add(e.picture);
+      }
     }
     const lowers = typeof e.set === "string" && e.set === "player.health" && ((typeof e.add === "number" && e.add < 0) || (typeof e.to === "number" && e.to < 5));
     if ((typeof e.hurt === "number" || typeof e.hurt === "string") || lowers) hurts ??= where;
   }
   for (const [id, c] of Object.entries(state.conditions || {})) if (c?.health && "hurt" in c.health) hurts ??= "condition " + id;
+  // A world whose endings carry outcomes has one good ending and at least one bad one (a warning for now: the hand-made worlds name none).
+  if (outcomes.good || outcomes.bad) {
+    if ((outcomes.good?.size || 0) !== 1) out.add("end.outcome-good-count", `the endings' outcomes: exactly one ending is "good", this world has ${outcomes.good?.size || 0}`);
+    if (!outcomes.bad) out.add("end.outcome-no-bad", `the endings' outcomes: at least one ending is "bad", this world has none`);
+  }
   if (hurts && !pictures.died) out.add("end.died-missing", `${hurts} can hurt the player, so the world needs a "died" picture (the ending when health runs out)`);
   // A vision's picture (`dream: { picture }` on a room or a thing you sleep in: ARCHITECTURE.md §5 "Sleep") is one the world adds.
   for (const [kind, all] of [["rooms", state.world.rooms], ["objects", state.world.objects]])

@@ -41,7 +41,7 @@ export default {
   // The end of the story (any ending): nothing is asked. First a short grey note, once (d = { ms: play time, rooms: rooms
   // seen }), then this line, which any other command gets again: the three ways on. `Undo` takes the last move back; `Begin again`
   // (also: restart, new game…) starts a new game of the same world, from its opening, and says againYes; `Quit` goes to the list of games.
-  endNote: (d) => `You played for ${playedFor(d.ms)}. You saw ${d.rooms} ${d.rooms === 1 ? "room" : "rooms"}.`,
+  endNote: (d) => `You played for ${playedFor(d.ms)}. You saw ${d.rooms} ${d.rooms === 1 ? "room" : "rooms"}.` + (d.outcome ? " " + { good: "You found the good ending.", bad: "A bad ending: there is a better one.", died: "You died: there is a better ending." }[d.outcome] : ""),
   gameOver: "The story is over. `Undo` your last move, `Begin again` or `Quit`.",
   againYes: "Everything goes dark. Then, slowly, it begins again…",
   // The hint's commands, in runs by room (groups: [{ at, cmds }]): a run done in another room than the one before it says so, "in the pantry,"

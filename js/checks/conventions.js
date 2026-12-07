@@ -15,10 +15,10 @@
 //             room's name in capitals, a regional word for the pack's one-word preference. Never for a gender, a register or another language.
 //   packs     the other packs whose giveaway words a text is read for (`conventions.giveaway`)
 
-import { PACKS } from "../../content/packs.js?v=0.119.2";
-import { normalise } from "../parser.js?v=0.119.2";
-import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.119.2";
-import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.119.2";
+import { PACKS } from "../../content/packs.js?v=0.120.0";
+import { normalise } from "../parser.js?v=0.120.0";
+import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.120.0";
+import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.120.0";
 
 const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MARKS = /["“”]/;   // the quote marks a text can hold, whatever its language: the ones that are not the pack's own are strays (`speech.only`)

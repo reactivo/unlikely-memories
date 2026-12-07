@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.119.2";
-import music, { rooms as roomMusic } from "./music.js?v=0.119.2";
-import sprites from "./sprites.js?v=0.119.2";
-import plan from "./plan.js?v=0.119.2";
+import pictures, { endings, visions } from "./pictures.js?v=0.120.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.120.0";
+import sprites from "./sprites.js?v=0.120.0";
+import plan from "./plan.js?v=0.120.0";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -911,7 +911,7 @@ const rules = [
   // The lab: USE, travel, the lever and its question, the dial.
   { id: "pull_lever_ready", match: { verb: "pull", obj: "lever" }, if: [{ "fuse.at": "socket" }],
     do: [{ say: "The lever is stiff. The socket hums, and the green lamp over the slot is lit." },
-         { confirm: "Throw it for good?", style: "sys", yes: [{ say: "You throw the lever. The fuse flashes, and every light on the floor comes on at once." }, { end: true, picture: "lit" }],
+         { confirm: "Throw it for good?", style: "sys", yes: [{ say: "You throw the lever. The fuse flashes, and every light on the floor comes on at once." }, { end: true, picture: "lit", outcome: "good" }],
            no: [{ say: "You let the lever go, slowly, and it stays where it is." }] }] },
   // A rule marked `generic`: its line answers PULL typed before the fuse is in, but "Pull lever" is offered only once pull_lever_ready would
   // answer (an offer is made only when it would happen).
@@ -1004,7 +1004,7 @@ const rules = [
          { set: "wheel.stage", to: 0 }] },
   { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }],
     do: [{ say: "You step off the edge. The floor comes up, quite slowly, and then not slowly at all." }, { hurt: 5, says: "The ground is very hard." },
-         { end: true, picture: "fell" }] },
+         { end: true, picture: "fell", outcome: "bad" }] },
   // The office: topics that open topics, and the question.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "\"Whose name goes in the book?\" says Mrs Oduya, pen up." }, { ask: "verdict" }] },
@@ -1015,7 +1015,7 @@ const rules = [
   { id: "verdict_right", match: { verb: "answer", question: "verdict" },
     if: [{ "player.answers.verdict": { in: ["oduya", "mrs oduya", "the registrar", "registrar"] } }],
     do: [{ say: "\"[player.answers.verdict],\" Mrs Oduya says, and writes it down. \"At last. I was beginning to think I would have to.\"" },
-         { end: true, picture: "named" }] },
+         { end: true, picture: "named", outcome: "bad" }] },
   { id: "verdict_blank", match: { verb: "answer", question: "verdict", blank: true },
     do: [{ say: "You say nothing. Mrs Oduya waits, and writes down the nothing." }] },
   { id: "verdict_other", match: { verb: "answer", question: "verdict" },
