@@ -14,14 +14,14 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.119.0";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.119.0";
-import { inScope, person } from "./place.js?v=0.119.0";
-import { receives } from "./use.js?v=0.119.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.119.0";
-import { distance } from "./fields.js?v=0.119.0";
-import { PRACTICE, VERB } from "./practice.js?v=0.119.0";
-import { text as packText } from "./narrator.js?v=0.119.0";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.119.1";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.119.1";
+import { inScope, person } from "./place.js?v=0.119.1";
+import { receives } from "./use.js?v=0.119.1";
+import { ACTIONS, isAction } from "./actions.js?v=0.119.1";
+import { distance } from "./fields.js?v=0.119.1";
+import { PRACTICE, VERB } from "./practice.js?v=0.119.1";
+import { text as packText } from "./narrator.js?v=0.119.1";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -107,7 +107,7 @@ export function parse(text, state, words, seen = "", which = null) {
 }
 
 // The replies a compound word can be behind: the words weren't understood, or named nothing here.
-const COMPOUNDABLE = new Set(["@unsure", "@notHere", "@onlyMentioned"]);
+const COMPOUNDABLE = new Set(["@unsure", "@notHere", "@onlyMentioned", "@elsewhere"]);
 const withCompound = (r, text, state, words, seen) => { const c = compoundFix(text, state, words, seen); return c ? { error: { ...r.error, ...c } } : r; };
 
 // Compound words, offered and never joined silently: two typed words that, together, are a noun of a thing in reach or of this
@@ -1071,6 +1071,10 @@ function resolve(phrase, state, W, first, absentOK = false, verb = null) {
     if (free.length === 1) return { id: free[0], ...leadsOf(state.world.objects[free[0]]) };
     return { error: { say: "@which", arg: here, phrase: words.join(" ") } };
   }
+  // (a person these words name, who is elsewhere now: said so by name, never "nothing more to it" because the word is also in the text: The Week of Rain's
+  // groundskeeper, named in "the groundskeeper's shed"; Diego, 7 December 2026)
+  const away = matches.filter(id => person(state.world.objects[id]));
+  if (away.length === 1 && matches.length === 1 && W.seen.has(words.at(-1))) return { error: { say: "@elsewhere", arg: away[0] } };
   if (W.seen.has(words.at(-1))) return { error: { say: "@onlyMentioned", arg: show(words, W) } };   // just read about
   return { error: { say: "@notHere", arg: show(phrase, W) } };
 }

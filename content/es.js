@@ -150,6 +150,7 @@ export default {
   slurred: (t) => `Te sale así: «${t}».`,
   weekdays: { mon: "lunes", tue: "martes", wed: "miércoles", thu: "jueves", fri: "viernes", sat: "sábado", sun: "domingo" },
   onlyMentioned: () => "No hay nada más que hacer con eso.",   // nombrado en el texto, sin más que contar
+  elsewhere: (n, w) => { const t = el(n, w); return `${t.charAt(0).toUpperCase() + t.slice(1)} no está aquí.`; },   // una persona nombrada, que ahora está en otro sitio
   noIt: "No sé muy bien a qué te refieres.",
   which: (list) => `¿Cuál quieres decir: ${list}?`,
   whoMean: (list) => `¿A quién te refieres: ${list}?`,

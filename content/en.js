@@ -110,7 +110,8 @@ export default {
   // Words said while a condition slurs them (js/speech.js): how they came out, t.
   slurred: (t) => `It comes out as "${t}".`,
   weekdays: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" },
-  onlyMentioned: (w) => `There's nothing more to the ${w} than that.`,   // named in the text, nothing to answer
+  onlyMentioned: (w) => `There's nothing more to the ${w} than that.`,
+  elsewhere: (n, w) => { const t = theW(n, w); return `${t.charAt(0).toUpperCase() + t.slice(1)} isn't here.`; },   // a person named, who is elsewhere now   // named in the text, nothing to answer
   noIt: "I'm not sure what \"it\" means here.",
   which: (list) => `Which do you mean: ${list}?`,
   whoMean: (list) => `Who do you mean: ${list}?`,
