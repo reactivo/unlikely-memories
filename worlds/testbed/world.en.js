@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.126.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.126.0";
-import sprites from "./sprites.js?v=0.126.0";
-import plan from "./plan.js?v=0.126.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.126.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.126.1";
+import sprites from "./sprites.js?v=0.126.1";
+import plan from "./plan.js?v=0.126.1";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -321,7 +321,7 @@ const rooms = {
     placeholder: "A cupboard with nothing in it yet, and its {door|closet_door} back out.",
     exits: { n: { oneWay: true, out: true } },
     alt: "The inside of a cupboard: bare boards and a thin line of light under the door.",
-    overlayAlt: {}
+    overlayAlt: { caddy: "A tea caddy sits on the floor." }
   },
   "tb-pit": {
     name: "THE PIT",
@@ -809,6 +809,11 @@ const objects = {
   // Hints give (BRIEF.md §4): open_jar opens the jar and leaves the sweet in it, to hand; its hints end with the take.
   sweet: { at: "jar", portable: true, material: "paper", name: "Sweet", note: "Green, wrapped.", words: { nouns: ["sweet", "candy"], adj: ["green"] }, ...item("pill"),
     examine: "A green boiled sweet in a twist of paper." },
+  // A container carried with something in it, opened wherever the player is (the walk takes from a box in hand where the player stands: js/walkthrough.js pick; PLAN 169 of the generator).
+  caddy: { at: "tb-closet", portable: true, container: true, open: false, material: "metal", name: "Caddy", note: "Closed, something rattles.", words: { nouns: ["caddy"], adj: ["tea"] }, ...item("pill"),
+    examine: "A tea caddy with a tight lid. Something rattles inside." },
+  thimble: { at: "caddy", portable: true, material: "metal", name: "Thimble", note: "Brass, dented.", words: { nouns: ["thimble"], adj: ["brass"] }, ...item("pill"),
+    examine: "A dented brass thimble." },
   // An opened container that holds nothing says so (ARCHITECTURE.md §4, "Containers"): the sacks opened by hand ("They are empty."), the strongbox
   // by its key ("It opens. It is empty."), and the case, which holds the strongbox key, as before ("Inside: a strongbox key."). take_strongbox_key is
   // the taking of a thing in a closed container: its hints list the take once ("Open case", "Take strongbox key").

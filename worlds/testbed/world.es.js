@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.126.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.126.0";
-import sprites from "./sprites.js?v=0.126.0";
-import plan from "./plan.js?v=0.126.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.126.1";
+import music, { rooms as roomMusic } from "./music.js?v=0.126.1";
+import sprites from "./sprites.js?v=0.126.1";
+import plan from "./plan.js?v=0.126.1";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -316,7 +316,7 @@ const rooms = {
     placeholder: "Un armario con nada dentro, todavía, y su {puerta|closet_door} para salir.",
     exits: { n: { oneWay: true, out: true } },
     alt: "El interior de un armario: tablas desnudas y una fina línea de luz bajo la puerta.",
-    overlayAlt: {}
+    overlayAlt: { caddy: "Una cajita de metal está en el suelo." }
   },
   "tb-pit": {
     name: "EL FOSO",
@@ -805,6 +805,11 @@ const objects = {
   // Las pistas dan (BRIEF.md §4): open_jar abre el tarro y deja el caramelo dentro, a mano; sus pistas acaban con cogerlo.
   sweet: { at: "jar", portable: true, material: "paper", name: "Caramelo", note: "Verde, envuelto.", words: { nouns: ["caramelo"], adj: ["verde"], g: "m" }, ...item("pill"),
     examine: "Un caramelo verde en un papel retorcido." },
+  // Un recipiente que se lleva con algo dentro y se abre donde esté el jugador (el paseo saca de una caja en la mano donde está: js/walkthrough.js pick; PLAN 169 del generador).
+  caddy: { at: "tb-closet", portable: true, container: true, open: false, material: "metal", name: "Cajita", note: "Cerrada, algo suena dentro.", words: { nouns: ["cajita"], adj: ["metal"], g: "f" }, ...item("pill"),
+    examine: "Una cajita de metal de tapa justa. Algo suena dentro." },
+  thimble: { at: "caddy", portable: true, material: "metal", name: "Dedal", note: "De latón, abollado.", words: { nouns: ["dedal"], adj: ["latón"], g: "m" }, ...item("pill"),
+    examine: "Un dedal de latón abollado." },
   // Un recipiente abierto que no guarda nada lo dice (ARCHITECTURE.md §4, "Containers"): los sacos, abiertos a mano («Están vacíos.»), la arqueta,
   // con su llave («Se abre. Está vacía.»), y el estuche, que guarda la llave de la arqueta, como antes («Dentro: una llave de la arqueta.»).
   // take_strongbox_key es coger algo de un recipiente cerrado: sus pistas dicen cogerlo una vez («Abrir estuche», «Coger llave de la arqueta»).

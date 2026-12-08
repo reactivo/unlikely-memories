@@ -421,7 +421,7 @@ rect window_rim 156,56,8,10 none e6
       ellipse knob 196,80,4,4 14 e6
       dots nails 128,40 128,100 196,40 c8
     `,
-    overlays: []
+    overlays: [{ object: "caddy", at: [150, 96] }]
   },
 
   // ---- THE SHED: eye level; plank walls, the workbench along the left, the steep steps going up on the right (the plan's example, BRIEF.md §2) ---------------

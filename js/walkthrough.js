@@ -20,14 +20,14 @@
 //                                                   the takes of what it gives; never the walk
 // Also the walks it needs, which the checks read too (js/checks/space.js): route, lockOn, opensByWaiting, atHour, ruleMoves.
 
-import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.126.0";
-import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.126.0";
-import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.126.0";
-import { moveTo, worldTime, parts } from "./time.js?v=0.126.0";
-import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.126.0";
-import { DIRECTIONS } from "./space.js?v=0.126.0";
-import { ACTIONS } from "./actions.js?v=0.126.0";
-import { FIELDS } from "./fields.js?v=0.126.0";
+import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.126.1";
+import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.126.1";
+import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.126.1";
+import { moveTo, worldTime, parts } from "./time.js?v=0.126.1";
+import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.126.1";
+import { DIRECTIONS } from "./space.js?v=0.126.1";
+import { ACTIONS } from "./actions.js?v=0.126.1";
+import { FIELDS } from "./fields.js?v=0.126.1";
 
 // ---- A step of a solve ---------------------------------------------------------------------------------------------------------------
 // The fields an action of a solve may have (the engine's own: js/parser.js gives them, js/engine.js step reads them; the list is js/fields.js's
@@ -310,8 +310,11 @@ export class Run {
     const o = this.state.world.objects[thing];
     const place = placeOf(this.state, thing);
     if (o && !this.state.world.rooms[place] && typeof o.from === "string" && this.state.world.objects[o.from] && !this.giverOf(thing)) return this.bring(thing, forPuzzle);
-    if (!o || !this.state.world.rooms[place]) return this.fail("play.thing-unreachable", `"${forPuzzle}" needs "${thing}", but it can't be found`);
-    this.go(place);
+    // A thing in a container the player carries is taken where the player stands: the container opened in hand, the thing taken out (a box found in one room
+    // and opened in another; the generator's carried containers, PLAN 169).
+    const inHand = o && !this.state.world.rooms[place] && chainOf(this.state, thing).slice(1).some(id => this.state.player.carrying.includes(id));
+    if (!o || (!this.state.world.rooms[place] && !inHand)) return this.fail("play.thing-unreachable", `"${forPuzzle}" needs "${thing}", but it can't be found`);
+    if (!inHand) this.go(place);
     this.openAround(thing);
     if (this.problem) return;
     this.act({ verb: "take", obj: thing }, "take");
@@ -360,7 +363,7 @@ export class Run {
       this.get(key, id);
       this.unlocking.delete(key);
       if (this.problem) return;
-      this.go(here);
+      if (this.state.world.rooms[here]) this.go(here);   // (a locked box in hand is unlocked where the player stands)
     }
     this.act({ verb: "unlock", obj: id, obj2: key }, "unlock");
     if (!this.problem && this.state.world.objects[id].locked === true) this.fail("play.lock-stuck", `"${id}" stays locked with its key "${key}"`);
