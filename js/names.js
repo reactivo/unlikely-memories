@@ -60,12 +60,13 @@ const covers = (o, nameWords, little) => {
 // `second`: the thing is the second of two in a command ("Unlock hut door with key", "Dar memorando del Ministerio a administrador"):
 // the first thing carries the weight, so the second is named short, by its first noun, and its whole name comes next, for when the
 // short one does not read as that thing (two keys). `lowerNumbers`: the language writes a numbered name in lower case ("caseta 7").
-// `little`: the pack's little words that join a name (`words.grammar.nameLittle`).
+// `little`: the pack's little words that join a name (`words.grammar.nameLittle`). `proper`: whether the name is a proper one (js/words.js,
+// `properOf`: the world's `words.proper`, or a person named with a later capital); left out, the world's `words.proper` alone.
 // [] for a thing with no nouns. The caller takes the first that reads (called), or tries them in its command.
-export function spellings(o, name, titled, { second = false, lowerNumbers = false, little = [] } = {}) {
+export function spellings(o, name, titled, { second = false, lowerNumbers = false, little = [], proper: derived } = {}) {
   const w = o?.words, nouns = (w?.nouns || []).filter(n => typeof n === "string" && n.trim());
   if (!nouns.length) return [];
-  const proper = !!w.proper, nameWords = typeof name === "string" ? wordsOf(name) : [];
+  const proper = derived ?? !!w.proper, nameWords = typeof name === "string" ? wordsOf(name) : [];
   const out = [];
   const title = nameWords.length > 1 ? titled?.(name) : null;
   if (title) out.push(title);

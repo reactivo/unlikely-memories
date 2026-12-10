@@ -131,6 +131,7 @@ export const REGISTRY = [
   warning("length.room-paragraphs", "§6", "a room's text is 2 paragraphs, 3 at most"),
   warning("sleep.refused-most", "§8", "most rooms do not refuse sleep"),
   problem("text.shows-id", "§6", "no text the player reads shows an id or a word with an underscore: a thing is written by its name, marked {name|id}"),
+  warning("name.person-title-case", "§6", "a person's name with a capital on a later word states words.proper (the game reads it as proper by itself)"),
   problem("name.title-case", "§6", "a thing's name with a capital on a later word is marked proper, or written in sentence case"),
   warning("voice.hedge", "§6", "the narrator states and never hedges (a warning: it never stops a world; a hand-built world only)"),
   warning("voice.regional", "§6", "no words of another region of the language"),

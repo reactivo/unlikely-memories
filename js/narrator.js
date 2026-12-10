@@ -3,15 +3,15 @@
 // without words of their own (a move, a set) say nothing: the rule that caused them says what happened.
 // Pure: never touches the page or the state.
 
-import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.132.0";
-import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.132.0";
-import { activeIds, conditionTone } from "./conditions.js?v=0.132.0";
-import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.132.0";
-import { isMover } from "./movers.js?v=0.132.0";
-import { clean } from "./shapes.js?v=0.132.0";
-import { commandFor } from "./view.js?v=0.132.0";
-import { normalise } from "./parser.js?v=0.132.0";
-import { thingsOf } from "./picture.js?v=0.132.0";
+import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.132.1";
+import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, whoOf as grammarFor, properOf } from "./words.js?v=0.132.1";
+import { activeIds, conditionTone } from "./conditions.js?v=0.132.1";
+import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.132.1";
+import { isMover } from "./movers.js?v=0.132.1";
+import { clean } from "./shapes.js?v=0.132.1";
+import { commandFor } from "./view.js?v=0.132.1";
+import { normalise } from "./parser.js?v=0.132.1";
+import { thingsOf } from "./picture.js?v=0.132.1";
 
 // Story paragraphs for these applied effects: [{ text, style?, img? }]. state = the state after them.
 export function tell(applied, state, pack) {
@@ -27,7 +27,7 @@ export function tell(applied, state, pack) {
       // verb: the line names a command (the hints thing's own verb, worded as the parser reads it back), in place of the name
       const arg = e.verb ? (c => c && c.charAt(0).toUpperCase() + c.slice(1))(commandFor(state, pack, { verb: e.verb, obj: e.name })) : e.things ? e.things.map(id => (e.marked ? `{${listName(id, state, pack)}|${id}}` : listName(id, state, pack))) : e.name ? listName(e.name, state, pack)
                 : typeof e.arg === "string" && e.arg.startsWith("@") ? text(e.arg, pack) : e.arg;
-      const who = e.things ? e.things.map(id => whoOf(state.world.objects[id])) : e.who;
+      const who = e.things ? e.things.map(id => whoOf(state.world.objects[id], pack)) : e.who;
       // The death lines (the cause's words and one of the pack's lines, one paragraph) have their own style: red (log.css).
       let said = timed(text(e.say, pack, arg, e.pick, e.prev, who), state, pack, e.at, e.vals);
       if (e.confirm) said += " " + text("@yesNo", pack);                  // a question: "… <YES> / <NO>", always
@@ -45,8 +45,9 @@ export function tell(applied, state, pack) {
     // with no sprite and nothing you can carry gets no slot at all, just the words (what you can carry always has rows: its own sprite or its
     // material's plain one, js/engine.js `holding`).
     if (e.echo) {
-      const arg = e.thing !== undefined ? heldName(e, state, pack) : undefined;
-      out.push(clean({ text: timed(text(echoPhrase(e, pack), pack, arg, undefined, undefined, e.who), state, pack, e.at),
+      const who = e.thing !== undefined ? heldWho(e, state, pack) : e.who;
+      const arg = e.thing !== undefined ? heldName(e, who, state, pack) : undefined;
+      out.push(clean({ text: timed(text(echoPhrase(e, pack), pack, arg, undefined, undefined, who), state, pack, e.at),
                        style: echoStyle(e.kind, e.tone), level: e.level,
                        slot: e.thing !== undefined && Array.isArray(e.sprite) && e.sprite.length ? { sprite: e.sprite } : undefined }));
     }
@@ -103,6 +104,16 @@ function markedLine(raw, id, state, pack, roomId = state.player?.at) {
 
 // Does a text mark this thing ({label|id}, or {id})? (A bare mark of one of its nouns is written out as {word|id} first: resolveMarks.)
 const marks = (t, id) => typeof t === "string" && (t.includes("|" + id + "}") || t.includes("{" + id + "}"));
+
+// Does a text mark this thing otherwise than as an owner? A mark the language writes a possessive after ("the {keeper}'s things": the
+// pack's `grammar.possessive`: English 's, ’s; Spanish has none after a name) names whose they are, not that the thing is there; one such
+// is no telling of the thing, so its `here` line is told. Only a text with a mark of the thing that is not followed so counts.
+function marksPlain(t, id, pack) {
+  if (!marks(t, id)) return false;
+  const owner = pack.words?.grammar?.possessive || [];
+  const marked = [...String(t).matchAll(/\{([^{}]*)\}/g)].filter(m => m[1] === id || m[1].endsWith("|" + id));
+  return marked.some(m => { const after = t.slice(m.index + m[0].length); return !owner.some(p => after.startsWith(p)); });
+}
 
 // ---- A bare mark (BRIEF.md §6, "Markup") ------------------------------------------------------------------------------
 // The thing a bare mark `{word}` names where a text is read, in room `roomId`: the thing whose id is the word; else the one thing of that
@@ -169,8 +180,8 @@ const echoStyle = (kind, tone) => "echo text-echo echo-" + kind + (tone ? " tone
 const styled = (style) => [style, "aside"].filter(Boolean).join(" ");
 
 // A thing's gender, number and proper-name mark as the pack wants them (Spanish agreement; no article before a proper
-// name): { g, pl, proper } from its `words` (js/words.js, grammarOf), or nothing.
-const whoOf = (o) => grammarOf(o?.words);
+// name): { g, pl, proper } from its `words` and its name (js/words.js, whoOf: a person named with a title is proper), or nothing.
+export const whoOf = (o, pack) => grammarFor(o, o?.name ? text(o.name, pack) : undefined, pack);
 
 // What a hint says (the hints thing's frame goes round it, pack.framed): the world's line, or the commands that solve it, each step worded where
 // it is played ("`Unlock gate with key`, then `North`": js/view.js, commandFor; the steps are the walkthrough's, js/walkthrough.js hintSteps), or
@@ -214,14 +225,14 @@ export function describe(state, roomId, pack, without = []) {
   const lines = [].concat(room.describe ?? room.placeholder ?? []).map(k => ({ text: said(k) }));
   const roomText = lines.map(l => l.text);                       // (what the room's own text marks: its things' `here` lines do not say it again)
   for (const [id, o] of Object.entries(state.world.objects)) if (o.at === roomId && (hereNow(state, id) || liesNow(state, id)) && !without.includes(id)
-      && !(hereNow(state, id) && !o.hereRetold && roomText.some(t => marks(t, id))))
+      && !(hereNow(state, id) && !o.hereRetold && roomText.some(t => marksPlain(t, id, pack))))
     lines.push({ text: isMover(o) && hereNow(state, id) ? markedLine(o.here, id, state, pack, roomId) : said(hereNow(state, id) ? o.here : o.lies) });
   const loose = lyingIn(state, roomId);
   if (loose.length) lines.push({ text: lyingLine(loose, state, pack) });
   lines.push(...inReachLines(state, roomId, pack, lines, without));
   const inside = state.player.in && state.world.objects[state.player.in];        // you're in or on something here
   if (inside && roomId === state.player.at)
-    lines.push({ text: text(inside.enterable === "on" ? "@youAreOn" : "@youAreIn", pack, listName(state.player.in, state, pack), undefined, undefined, whoOf(inside)) });
+    lines.push({ text: text(inside.enterable === "on" ? "@youAreOn" : "@youAreIn", pack, listName(state.player.in, state, pack), undefined, undefined, whoOf(inside, pack)) });
   return lines;
 }
 
@@ -260,7 +271,7 @@ function lyingIn(state, roomId) {
 // The stock line for things lying in a room, each marked so it can be clicked: "There is a {coin} here.", "Aquí hay una {moneda} y
 // unos {remos}." (the pack's `lying`, with each thing's gender, number and proper-name mark, as the `inside` line has them).
 function lyingLine(ids, state, pack) {
-  return text("@lying", pack, ids.map(id => `{${listName(id, state, pack)}|${id}}`), undefined, undefined, ids.map(id => whoOf(state.world.objects[id])));
+  return text("@lying", pack, ids.map(id => `{${listName(id, state, pack)}|${id}}`), undefined, undefined, ids.map(id => whoOf(state.world.objects[id], pack)));
 }
 
 // What is in reach in a room but not in it directly (on or in another thing: a coin on a cart, a key in an open box), told after the room's
@@ -284,7 +295,7 @@ function inReachLines(state, roomId, pack, lines, without = []) {
     if (!still.length) continue;
     const key = h.container || h.enterable === "in" || h.portable === true ? "@inIt" : "@onIt";   // (a thing you can carry holds things in it: mints in a tin)
     out.push({ text: text(key, pack, [listName(at, state, pack), ...still.map(id => `{${listName(id, state, pack)}|${id}}`)], undefined, undefined,
-      [whoOf(h), ...still.map(id => whoOf(objects[id]))]) });
+      [whoOf(h, pack), ...still.map(id => whoOf(objects[id], pack))]) });
   }
   return out;
 }
@@ -314,8 +325,14 @@ function echoPhrase(e, pack) {
 // The name of a thing you gained or lost, inside its echo: as the engine kept it at that moment (the thing may be gone by
 // now), in this language, with the case a name has in a sentence (inSentence, with the mark the engine kept in `who`); the
 // pack adds its article (`the`), or none for a proper name.
-function heldName(e, state, pack) {
-  return inSentence(e.name ? text(e.name, pack) : nameOf(e.thing, state, pack), e.who, pack);
+function heldName(e, who, state, pack) {
+  return inSentence(e.name ? text(e.name, pack) : nameOf(e.thing, state, pack), who, pack);
+}
+// What the engine kept of the thing's grammar, and its name read as proper if it is a person named with a title (the thing, if it is
+// gone from the world by now, is read as the engine kept it).
+function heldWho(e, state, pack) {
+  const o = state.world.objects[e.thing];
+  return o && !e.who?.proper && properOf(o, e.name ? text(e.name, pack) : nameOf(e.thing, state, pack), pack) ? { ...e.who, proper: true } : e.who;
 }
 
 // STATUS: your health, one sentence per step (5 to 1; the pack has the words).
@@ -349,7 +366,7 @@ export function inSentence(name, who, pack) {
   return pack.words?.grammar?.lowerNames && !who?.proper ? n.charAt(0).toLowerCase() + n.slice(1) : n;
 }
 export function listName(id, state, pack) {
-  return inSentence(nameOf(id, state, pack), whoOf(state.world.objects[id]), pack);
+  return inSentence(nameOf(id, state, pack), whoOf(state.world.objects[id], pack), pack);
 }
 
 // The world's time in a text: [time] ("a quarter past five", worded by the pack), [day] (3), [weekday] ("Sunday");

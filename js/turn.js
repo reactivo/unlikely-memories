@@ -3,16 +3,15 @@
 // builds no text: the engine and the narrator do; the screen is ui/'s, told here what to show. What it shares lives in js/current.js;
 // a session command (undo, save…) goes to js/session.js.
 
-import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.132.0";
-import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.132.0";
-import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.132.0";
-import { parse, retype, namedUnknown, readLines } from "./parser.js?v=0.132.0";
-import { inScope } from "./place.js?v=0.132.0";
-import { describe, text, listName, joined } from "./narrator.js?v=0.132.0";
-import { grammarOf } from "./words.js?v=0.132.0";
-import { suggestion, topicsLine, story, offers, examineCommand } from "./view.js?v=0.132.0";
-import { walk, tripWords } from "./map.js?v=0.132.0";
-import * as soundpanel from "../ui/soundpanel.js?v=0.132.0";
+import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.132.1";
+import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.132.1";
+import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.132.1";
+import { parse, retype, namedUnknown, readLines } from "./parser.js?v=0.132.1";
+import { inScope } from "./place.js?v=0.132.1";
+import { describe, text, listName, joined, whoOf } from "./narrator.js?v=0.132.1";
+import { suggestion, topicsLine, story, offers, examineCommand } from "./view.js?v=0.132.1";
+import { walk, tripWords } from "./map.js?v=0.132.1";
+import * as soundpanel from "../ui/soundpanel.js?v=0.132.1";
 
 const QUIET_RETRY = 500;      // ms to wait before trying again when the world can't act yet (you're typing…)
 
@@ -213,7 +212,7 @@ function problem(error, raw) {
     arg = joined(arg.map(id => listName(id, state, pack)), pack.or);   // (always two or more)
   }
   let who;
-  if (error.say === "@elsewhere") { who = grammarOf(state.world.objects[arg]?.words); arg = listName(arg, state, pack); }   // "The groundskeeper isn't here."
+  if (error.say === "@elsewhere") { who = whoOf(state.world.objects[arg], pack); arg = listName(arg, state, pack); }   // "The groundskeeper isn't here."
   if (error.which) pendingWhich = error.which;           // the next input may be the answer
   if (error.word) lastUnknown = error.word;
   const named = namedUnknown(error, raw, pack.words.grammar);   // the word it could not read, named (never the `unsure` lines)

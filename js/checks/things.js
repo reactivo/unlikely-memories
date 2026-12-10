@@ -1,13 +1,13 @@
 // Things: ids, sprites and portraits, a `use`, what is eaten and drunk, what comes from somewhere, and things that move.
 // Pure: reads the state, never changes it.
 
-import { person } from "../place.js?v=0.132.0";
-import { isLine } from "../shapes.js?v=0.132.0";
-import { conditionProblems } from "../fields.js?v=0.132.0";
-import { heldThings, hasSprite, hasPortrait, noSprite, portraitFault } from "../sprites.js?v=0.132.0";
-import { moverIds, roomsOf, followsAnywhere, FOLLOWS, declarationProblems as moverProblems } from "../movers.js?v=0.132.0";
-import { plannedWorld, packText } from "./shared.js?v=0.132.0";
-import { PACKS } from "../../content/packs.js?v=0.132.0";
+import { person } from "../place.js?v=0.132.1";
+import { isLine } from "../shapes.js?v=0.132.1";
+import { conditionProblems } from "../fields.js?v=0.132.1";
+import { heldThings, hasSprite, hasPortrait, noSprite, portraitFault } from "../sprites.js?v=0.132.1";
+import { moverIds, roomsOf, followsAnywhere, FOLLOWS, declarationProblems as moverProblems } from "../movers.js?v=0.132.1";
+import { plannedWorld, packText } from "./shared.js?v=0.132.1";
+import { laterCapital } from "../words.js?v=0.132.1";
 
 // Ids are unique across rooms, objects and puzzles.
 export function idProblems(state, out) {
@@ -21,22 +21,22 @@ export function idProblems(state, out) {
 }
 
 // A thing's name has a capital only on its first word, unless it is a proper name (Diego, 4 December 2026): the engine writes a name in a
-// sentence with its first letter lowered and a `proper` one whole (js/narrator.js, inSentence), so "Pew Plank" would read "pew Plank" and
-// "Aaron Vane" "aaron Vane". A name with a capital that starts a later word is marked `words.proper` (a person, a place), or written in
-// sentence case ("Pew plank"). Rooms' names are titles: not read. Only for a language whose pack says so (`conventions.laterCapitalSlip`,
-// with `grammar.lowerNames`): in Spanish a title leads a person's name in lower case in a sentence (*señor Pell*), so the lowered first
-// letter there is right and a later capital is the person's; a language that keeps its nouns' capitals (German) lowers nothing. A leading
-// article (the pack's `words.articles`) is not a first word of the name that counts.
+// sentence with its first letter lowered and a proper one whole (js/narrator.js, inSentence), so "Pew Plank" would read "pew Plank". A name
+// with a later capital is marked `words.proper` (a person, a place), or written in sentence case ("Pew plank"). A person so named is read as
+// a proper name by the game itself (js/words.js, `properOf`: "Brother Thomas"), so for a person it is only a warning; a thing that is not a
+// person stays a problem, the world must choose. Rooms' names are titles: not read. Only for a language whose pack says so
+// (`conventions.laterCapitalSlip`, with `grammar.lowerNames`): in Spanish a title leads a person's name in lower case in a sentence
+// (*señor Pell*), so the lowered first letter there is right and a later capital is the person's; a language that keeps its nouns' capitals
+// (German) lowers nothing. The test of a later capital, and its leading article, is `laterCapital` (js/words.js).
 export function nameCaseProblems(state, pack, out) {
   if (!pack.words?.conventions?.laterCapitalSlip || !pack.words?.grammar?.lowerNames) return;
-  // (a name may start with an article of any of the game's languages: "La Ópera door", a place's own name in its own language)
-  const articles = new Set([pack, ...Object.values(PACKS)].flatMap(p => p?.words?.articles || []).map(a => a.toLowerCase()));
   for (const [id, o] of Object.entries(state.world.objects)) {
     const name = o?.name ? packText(o.name, pack) : null;
     if (typeof name !== "string" || o.words?.proper) continue;
-    const [first, ...rest] = name.split(/\s+/);
-    const later = articles.has(first.toLowerCase()) ? null : rest.find(w => /^\p{Lu}/u.test(w));   // ("The Heron": an article leads a name that is read right)
-    if (later) out.add("name.title-case", `${id}: named "${name}", with a capital on "${later}" and not marked proper: the game writes a name in a sentence with its first letter lowered ("${name.charAt(0).toLowerCase() + name.slice(1)}"); mark it \`words.proper\` (a person or a place), or write it in sentence case`);
+    const later = laterCapital(name, pack);   // ("The Heron": an article leads a name that is read right)
+    if (!later) continue;
+    if (person(o)) out.add("name.person-title-case", `${id}: a person named "${name}", with a capital on "${later}" and not marked proper: the game reads it as a proper name, but state \`words.proper\` so the world says it too`);
+    else out.add("name.title-case", `${id}: named "${name}", with a capital on "${later}" and not marked proper: the game writes a name in a sentence with its first letter lowered ("${name.charAt(0).toLowerCase() + name.slice(1)}"); mark it \`words.proper\` (a person or a place), or write it in sentence case`);
   }
 }
 

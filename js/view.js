@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined, inSentence } from "./narrator.js?v=0.132.0";
-import { grammarOf } from "./words.js?v=0.132.0";
-import { parse } from "./parser.js?v=0.132.0";
-import { answers } from "./engine.js?v=0.132.0";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.132.0";
-import { ACTIONS } from "./actions.js?v=0.132.0";
-import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.132.0";
-import { receives } from "./use.js?v=0.132.0";
-import { spellings, called } from "./names.js?v=0.132.0";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.132.0";
-import { openness } from "./picture.js?v=0.132.0";
-import { LISTEN } from "./opening.js?v=0.132.0";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.132.0";
+import { text, tell, listName, nameOf, joined, inSentence, whoOf } from "./narrator.js?v=0.132.1";
+import { properOf } from "./words.js?v=0.132.1";
+import { parse } from "./parser.js?v=0.132.1";
+import { answers } from "./engine.js?v=0.132.1";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.132.1";
+import { ACTIONS } from "./actions.js?v=0.132.1";
+import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.132.1";
+import { receives } from "./use.js?v=0.132.1";
+import { spellings, called } from "./names.js?v=0.132.1";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.132.1";
+import { openness } from "./picture.js?v=0.132.1";
+import { LISTEN } from "./opening.js?v=0.132.1";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.132.1";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -120,7 +120,7 @@ export function topicsLine(state, t, id) {
     const seen = known(state);
     const hidden = Object.entries(topics).some(([k, x]) => k !== "default" && x && typeof x === "object" && !x.open && !seen.has(x.about ?? k));
     // (named in a sentence, with its article: "with the fitter", "con el doctor Mabbott"; the heading above is the name on its own)
-    return text("@talkedOut", t, { name: listName(id, state, t), forNow: hidden }, undefined, undefined, grammarOf(state.world.objects[id].words));
+    return text("@talkedOut", t, { name: listName(id, state, t), forNow: hidden }, undefined, undefined, whoOf(state.world.objects[id], t));
   }
   // One topic a line, under the name (the list reads down: Diego, 15 November 2026, once long commands could wrap and
   // the topics ran together into a block): "The Minister:\n`Ask about a`,\n`Ask about b` or\n`Ask about c`." (the log
@@ -174,10 +174,11 @@ const alone = (a) => a.prep == null && a.obj2 == null && a.topic == null && a.te
 // (js/names.js), the first spelling the parser reads as that one action on the thing (alone), of the kind `reads` expects. Null when none does.
 function wording(state, t, id, phrase, reads, memo) {
   const said = (n) => contracted(t, phrase(n));
-  const x = called(state.world.objects[id], nameOf(id, state, t), (n) => {
+  const o = state.world.objects[id], name = nameOf(id, state, t);
+  const x = called(o, name, (n) => {
     const r = look(memo, state, t, said(n)).r, a = r.actions?.length === 1 && r.actions[0];
     return !!a && alone(a) && reads(a);
-  }, t.titled, { lowerNumbers: t.lowerNumbers, little: t.words?.grammar?.nameLittle });
+  }, t.titled, { lowerNumbers: t.lowerNumbers, little: t.words?.grammar?.nameLittle, proper: properOf(o, name, t) });
   return x === null ? null : said(x);
 }
 
@@ -186,7 +187,7 @@ function wording(state, t, id, phrase, reads, memo) {
 // The name is worded as a sentence says it (inSentence): a mark at a sentence's start shows its capital, which the command drops
 // (a proper name keeps its own).
 export function examineCommand(state, t, id, label) {
-  label = inSentence(label, grammarOf(state.world.objects[id]?.words), t);
+  label = inSentence(label, whoOf(state.world.objects[id], t), t);
   const verb = t.words.verbs.examine[0], typed = verb.charAt(0).toUpperCase() + verb.slice(1) + " " + label;
   const a = parse(typed, state, t).actions;
   if (!(a?.length === 1 && a[0].verb === "examine" && a[0].obj === id && !alone(a[0]))) return typed;
@@ -211,8 +212,8 @@ function phraseFor(state, t, verb) {
 function pairCommand(state, t, verb, a, b, memo) {
   const objects = state.world.objects;
   const lowerNumbers = t.lowerNumbers, little = t.words?.grammar?.nameLittle;
-  const A = spellings(objects[a], nameOf(a, state, t), t.titled, { lowerNumbers, little }).slice(0, 6);
-  const B = spellings(objects[b], nameOf(b, state, t), t.titled, { lowerNumbers, little, second: true }).slice(0, 6);
+  const spelt = (id, how) => spellings(objects[id], nameOf(id, state, t), t.titled, { lowerNumbers, little, proper: properOf(objects[id], nameOf(id, state, t), t), ...how }).slice(0, 6);
+  const A = spelt(a), B = spelt(b, { second: true });
   if (!A.length || !B.length || !t.useWith?.[verb]) return null;
   const worth = (command) => {
     const l = look(memo, state, t, command), r = l.r, x = r.actions?.length === 1 && r.actions[0];
@@ -307,7 +308,7 @@ export function commandFor(state, t, s) {
   if (!a || typeof a.verb !== "string") return null;
   const o = state.world.objects, memo = new Map(), tries = [], st = t.steps || {};
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-  const names = (id, second = false) => (o[id] ? spellings(o[id], nameOf(id, state, t), t.titled, { lowerNumbers: t.lowerNumbers, little: t.words?.grammar?.nameLittle, second }).slice(0, 6) : [id]);
+  const names = (id, second = false) => (o[id] ? spellings(o[id], nameOf(id, state, t), t.titled, { lowerNumbers: t.lowerNumbers, little: t.words?.grammar?.nameLittle, proper: properOf(o[id], nameOf(id, state, t), t), second }).slice(0, 6) : [id]);
   const one = (phrase, id) => { if (phrase) for (const n of names(id)) tries.push(contracted(t, phrase(n))); };
   const two = (phrase, x, y) => {
     if (!phrase) return;
@@ -455,7 +456,7 @@ export function useLine(state, t, id) {
   const commands = withExamine(state, t, id, merged(state, t, [...pairs.filter(Boolean), ...basicActions(state, t, id, undefined, memo)], worlds, memo), memo);
   if (commands.every(examiningCommand(t))) return null;         // (only Examine, or nothing: the stock reply)
   const list = [...new Set(commands)].slice(0, 5).map(x => "`" + x + "`");
-  return text("@useHow", t, { name: listName(id, state, t), list: joined(list, t.or) }, undefined, undefined, own.words);
+  return text("@useHow", t, { name: listName(id, state, t), list: joined(list, t.or) }, undefined, undefined, whoOf(own, t));
 }
 
 // What a turn said, as story paragraphs: the narrator's, and for USE alone (the engine's `useHow`) what you could do with the

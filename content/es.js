@@ -634,6 +634,7 @@ export default {
       lateJoinQuiet: ["de", "desde", "cerca", "lado"],   // lo mismo, pero solo si la lectura unida se entiende (nunca la respuesta de una que falla): «reclama la nota DE Eddie», «deja las botas CERCA DE la lámpara», «AL LADO DE», para un verbo propio del mundo; «saca la carta de la botella» es `fromWords`
       nameParts: ["del"],                          // pueden ser parte de un nombre: "la butaca DEL pasillo" es una sola cosa, no dos
       contractions: { al: ["a", "el"], del: ["de", "el"] },   // justo después del verbo se leen enteras: "sal DEL coche", "sube AL tren"; las órdenes del motor las contraen
+      possessive: [],                              // el español no tiene forma posesiva tras un nombre: nada cambia
       lowerNames: true,                            // los nombres dentro de una frase, en minúscula ("lata de caramelos")
       gender: true,                                // las cosas llevan género (`words.g`) y las respuestas normales concuerdan con él
       // Las palabrillas con que el nombre de una cosa une sus palabras («foto DE la dársena»): una palabra del nombre que no es

@@ -521,6 +521,7 @@ export default {
       lateJoinQuiet: ["from", "by"],               // the same, but only when the joined reading reads (never the reply of a failed one): "claim note FROM eddie", "leave boots BY lamp", for a verb of the world's own; "take letter from bottle" is `fromWords`
       nameParts: [],                               // prepositions that can be part of a name ("butaca DEL pasillo"): none
       lowerNames: true,                            // names in a sentence start in lower case ("tin of mints"); German: false
+      possessive: ["'s", "’s"],                    // what follows a name to make it an owner ("the {keeper}'s things"): a text that marks a thing so does not tell it (js/narrator.js, marksPlain)
       gender: false,                               // things have no gender (`words.g`) to agree with: the standard replies ignore it
       // The little words a thing's name joins its words with ("photo OF the dock"): a name word that is none of the thing's nouns or
       // adjectives still reads as that thing when it is one of these (js/names.js, covers).
