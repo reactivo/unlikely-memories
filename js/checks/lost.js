@@ -4,10 +4,10 @@
 // each person there, put in each other thing there); the start room's check (js/checks/start.js, `wasted`) plays on only to see the way out still
 // opens; `lostForGood` (js/check.js, for each good ending) plays on to see the ending can still be reached. Pure: steps the engine on states.
 
-import { step, solved } from "../engine.js?v=0.137.1";
-import { placeOf, person } from "../place.js?v=0.137.1";
-import { commandFor } from "../view.js?v=0.137.1";
-import { Run } from "../walkthrough.js?v=0.137.1";
+import { step, solved } from "../engine.js?v=0.138.0";
+import { placeOf, person } from "../place.js?v=0.138.0";
+import { commandFor } from "../view.js?v=0.138.0";
+import { Run } from "../walkthrough.js?v=0.138.0";
 
 // The actions a rule's `match` words, naming the thing `t` (each verb; obj and obj2 as `t` where they name it, else each one they name;
 // the other keys as their first value): what a player could type that the rule answers.
