@@ -577,13 +577,14 @@ export default {
     // paquete (sin tildes, ñ = n), enteras. Lo que escribe el jugador no cambia: el intérprete entiende «agarra», «tomar»,
     // «platica»… y las listas de palabras de cada mundo guardan las dos formas.
     regional: {
-      avoid: ["carro", "carros", "boleto", "boletos", "platicar", "plática", "pláticas", "rentar", "celular", "celulares",
+      // «carro» no está en la lista: en España es el de carga o el de caballos, y un mundo lo escribe con razón (Diego, 10 de diciembre de 2026).
+      avoid: ["boleto", "boletos", "platicar", "plática", "pláticas", "rentar", "celular", "celulares",
               "computadora", "computadoras", "computador", "jugo", "jugos", "departamento", "departamentos", "manejar", "ahorita",
               "lindo", "linda", "lindos", "lindas", "chévere", "estacionar", "estacionamiento", "elevador", "elevadores",
               "frazada", "mesero", "mesera", "durazno", "frutilla", "palta", "frijol", "frijoles", "maní", "cacahuate",
               "pollera", "remera", "chompa", "regadera", "recámara", "cajuela", "popote", "chamaco", "pibe", "bacán", "chido",
               "chida", "órale", "ándale", "híjole", "enojarse", "enojado", "enojada", "vos"],
-      prefer: { carro: "coche", carros: "coches", boleto: "billete", boletos: "billetes", platicar: "charlar", plática: "charla",
+      prefer: { boleto: "billete", boletos: "billetes", platicar: "charlar", plática: "charla",
                 pláticas: "charlas", rentar: "alquilar", celular: "móvil", celulares: "móviles", computadora: "ordenador",
                 computadoras: "ordenadores", computador: "ordenador", jugo: "zumo", jugos: "zumos", departamento: "piso",
                 departamentos: "pisos", manejar: "conducir", ahorita: "ahora mismo", lindo: "bonito", linda: "bonita",

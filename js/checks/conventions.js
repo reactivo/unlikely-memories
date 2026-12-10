@@ -4,7 +4,7 @@
 // Every rule is generic and every fact of a language is the pack's (`words.conventions`, and `words.grammar.gender`; ARCHITECTURE.md §8):
 // a pack that lacks a fact has no such rule, and nothing falls back to another language's. A new language is a new pack.
 //
-// conventionFindings(state, pack, { bible, regional = true, packs = every pack of the game }) → [{ path, kind, severity, text, fix? }]
+// conventionFindings(state, pack, { bible, regional = true, packs = every pack of the game }) → [{ path, kind, severity, text, fix?, from? }]  (`from`: the very text a regional `fix` replaces: a list field has several under one path)
 //   path      where the text is (storyStrings' path, "rooms.hall.name", or the checker's "where (field)" for a regional word or a hedge)
 //   kind      a stable id: "exclaim"; "<lang>.gender", "<lang>.roomCaps", "<lang>.quotes", "<lang>.stopInQuotes", "<lang>.usted" (the
 //             register's first word) and "<lang>.<other language>" ("es.english": a giveaway word of another pack in this text);
@@ -15,10 +15,10 @@
 //             room's name in capitals, a regional word for the pack's one-word preference. Never for a gender, a register or another language.
 //   packs     the other packs whose giveaway words a text is read for (`conventions.giveaway`)
 
-import { PACKS } from "../../content/packs.js?v=0.137.0";
-import { normalise } from "../parser.js?v=0.137.0";
-import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.137.0";
-import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.137.0";
+import { PACKS } from "../../content/packs.js?v=0.137.1";
+import { normalise } from "../parser.js?v=0.137.1";
+import { unmarked, worldTexts, shownTexts } from "./shared.js?v=0.137.1";
+import { storyStrings, exclaimsOutsideSpeech } from "./voice.js?v=0.137.1";
 
 const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MARKS = /["“”]/;   // the quote marks a text can hold, whatever its language: the ones that are not the pack's own are strays (`speech.only`)
@@ -106,7 +106,7 @@ function regionalFindings(state, pack, bible) {
       // (only the words shown: a mark's id, `{label|rollo_boleto}`, and any other id with an underscore are names, never words, and stay)
       const swap = (t) => t.replace(/[\p{L}_]+/gu, (w) => (!w.includes("_") && norm(w) === token ? (w[0] !== w[0].toLowerCase() ? to[0].toUpperCase() + to.slice(1) : to) : w));
       const fix = one ? String(text).split(/(\|[^{}|]*\})/).map((part, i) => (i % 2 ? part : swap(part))).join("") : undefined;
-      out.push({ path: `${where} (${field})`, kind: "regional", severity: "warning", text: `uses "${avoid.get(token)}", a word of another region of this language${to ? `; the pack prefers "${to}"` : ""}`, ...(fix ? { fix } : {}) });
+      out.push({ path: `${where} (${field})`, kind: "regional", severity: "warning", text: `uses "${avoid.get(token)}", a word of another region of this language${to ? `; the pack prefers "${to}"` : ""}`, ...(fix ? { fix, from: String(text) } : {}) });
     }
   }
   return out;
