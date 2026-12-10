@@ -93,6 +93,8 @@ export default {
   unsure: ["No sabes muy bien cómo hacer eso.", "No sale nada de ahí.", "Eso no te lleva a ninguna parte.",
            "Nada de aquí parece reaccionar a eso."],
 
+  unsureWord: (w) => `«${w}» no te dice nada aquí.`,               // cuando el intérprete sabe qué palabra no pudo leer (js/turn.js: la palabra como se escribió)
+
   // Respuestas del intérprete (js/parser.js): el problema, con nombre
   didYouMean: (w) => `¿Querías decir \`${w}\`?`,                  // solo para una errata clara
   // Cosas que menciona el texto de la sala pero que no están para usarse (su `scenery`, en los textos de la sala): w = "las paredes".
@@ -187,6 +189,7 @@ export default {
   hintCarried: (c) => `Algo que llevas quizá sepa más. Prueba \`${c}\`.`,
   hintHere: (c) => `Algo de aquí quizá sepa más. Prueba \`${c}\`.`,
   hintAway: "En algún sitio dejaste algo que quizá sepa más.",
+  hintAt: (room) => `Mira en ${room}.`,
   hintNone: "Nadie escucha. Todavía no.",
 
   // Standard verbs (js/verbs.js), for objects without their own rule
@@ -277,6 +280,10 @@ export default {
   stillHere: (n, w) => `Ya tienes ${el(n[0], w[0])} delante.`,
   haveOne: (n, w) => `Ya tienes ${el(n[0], w[0])}.`,
   noMore: () => "No queda más.",
+  // Algo que un puzzle aún sin resolver sigue necesitando: comerlo o beberlo se rechaza si nada lo daría otra vez; y lo que da un puzzle no se
+  // consigue de quien lo tiene antes de resolverla (js/engine.js, `consume` y `bring`): n = [la cosa].
+  keepIt: (n, w) => `Mejor guárda${it(w[0])}: puede hacerte falta.`,
+  notYet: () => "Eso todavía no se consigue con pedirlo.",
   // Lo que algo que viene de otro sitio, o un camino, pide que lleves (`requires`), si no lo llevas y no tiene frase `lacking`: n = [esa cosa].
   lacking: (n, w) => `Te haría falta ${el(n[0], w[0])}.`,
   // Lo que guarda un recipiente al abrirlo, cada cosa marcada (js/engine.js, `inside`): n = sus nombres, w = su género, número y marca.
@@ -431,7 +438,7 @@ export default {
              "echar un vistazo", "echa un vistazo", "eche un vistazo", "echo un vistazo", "echar una mirada", "echa una mirada",
              "echar un ojo", "echa un ojo"],   // (más largas que «echar»: poner)
       examine: ["examinar", "examina", "examine", "examino", "x", "ex", "inspeccionar", "inspecciona", "inspeccione",
-                "observar", "observa", "observe", "observo", "describir", "describe", "estudiar", "estudia", "ver", "veo",
+                "observar", "observa", "observe", "observo", "revisar", "revisa", "revise", "reviso", "describir", "describe", "estudiar", "estudia", "ver", "veo",
                 "mirar bien", "mira bien"],
       read: ["leer", "lee", "lea", "leo", "ojear", "ojea"],
       search: ["registrar", "registra", "registre", "registro", "buscar", "busca", "busque", "busco", "rebuscar",

@@ -15,19 +15,20 @@
 //                                                   when it got stuck (js/checks/registry.js's `play.*`)
 //   hintRun(state, id) → Run                         the walkthrough of the puzzle `id` alone from here (every other puzzle counted done), ending
 //                                                   with what it gives in your hands
+//   run.outcome                                      how the story ended in this run ("good", "bad", "died", or null when the ending states none), undefined while it has not
 //   hintSteps(state, id) → [{ kind, step, state, at }]  what the hints' last level lists for the puzzle `id` from here: its own steps and the ones a
 //                                                   player must also do on the way (a lock turned, a container opened, a thing taken: SHOWN), then
 //                                                   the takes of what it gives; never the walk
 // Also the walks it needs, which the checks read too (js/checks/space.js): route, lockOn, opensByWaiting, atHour, ruleMoves.
 
-import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.131.0";
-import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.131.0";
-import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.131.0";
-import { moveTo, worldTime, parts } from "./time.js?v=0.131.0";
-import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.131.0";
-import { DIRECTIONS } from "./space.js?v=0.131.0";
-import { ACTIONS } from "./actions.js?v=0.131.0";
-import { FIELDS } from "./fields.js?v=0.131.0";
+import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.132.0";
+import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.132.0";
+import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.132.0";
+import { moveTo, worldTime, parts } from "./time.js?v=0.132.0";
+import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.132.0";
+import { DIRECTIONS } from "./space.js?v=0.132.0";
+import { ACTIONS } from "./actions.js?v=0.132.0";
+import { FIELDS } from "./fields.js?v=0.132.0";
 
 // ---- A step of a solve ---------------------------------------------------------------------------------------------------------------
 // The fields an action of a solve may have (the engine's own: js/parser.js gives them, js/engine.js step reads them; the list is js/fields.js's
@@ -163,9 +164,12 @@ const TICK = 1000;
 export class Run {
   // prefer: { thing: puzzle }, the way to get a thing that more than one puzzle gives (else the first written). before(state, action, puzzle): called
   // before each step of a puzzle's solve, with the state it is played in (tests try other commands there). clock: the play time the run starts at.
-  constructor(state, puzzles, { before = null, prefer = {}, clock = state.clock ?? 0 } = {}) {
-    this.state = state; this.puzzles = puzzles; this.before = before; this.prefer = prefer;
-    this.solved = new Set(); this.steps = []; this.skipped = false; this.current = null; this.problem = null; this.problemId = null; this.clock = clock; this.unlocking = new Set();
+  // probe(run, id, puzzle): called at each puzzle's start, once what it needs is had and you are where it is played, before its steps (the checker's `play.lost-for-good`:
+  // js/checks/lost.js). It never changes the run: it plays on copies (fork).
+  constructor(state, puzzles, { before = null, prefer = {}, clock = state.clock ?? 0, probe = null } = {}) {
+    this.state = state; this.puzzles = puzzles; this.before = before; this.prefer = prefer; this.probe = probe;
+    // (solved: begun or done; finished: done, nothing left to play)
+    this.solved = new Set(); this.finished = new Set(); this.steps = []; this.skipped = false; this.current = null; this.problem = null; this.problemId = null; this.clock = clock; this.unlocking = new Set(); this.outcome = undefined;   // (outcome: how the story ended, once it has: Run.act)
   }
 
   // Play one step, as a player would: refused when it can't be played there (`play.not-in-reach`) or the engine refuses it.
@@ -178,6 +182,8 @@ export class Run {
     if (r.refused.length) return this.fail("play.engine-refused", `${JSON.stringify(s)}: the engine refused ${r.refused[0].reason}`);
     this.state = r.next;
     this.steps.push({ ...record, at: this.state.player.at });   // (`at`: where it left you: a replay must be there too)
+    const over = r.applied.find(e => e.say === "@endNote");     // the story ended with this step: how (the end note's outcome: "good", "bad", "died"; none stated: null)
+    if (over) this.outcome = over.arg?.outcome ?? null;
   }
   // The clock moved (a puzzle's `time`, or the hour a timed way or a thing that moves waits for): a step of its own, so a replay moves it too.
   time(when, kind = "time") {
@@ -185,6 +191,10 @@ export class Run {
     if (r.refused.length) return this.fail("play.time-refused", `"${this.current}": ${r.refused[0].reason}`);
     this.steps.push({ kind, step: null, time: when, state: this.state, puzzle: this.current, at: r.next.player.at });
     this.state = r.next;
+  }
+  // A copy to play on (state, steps and the sets are not shared; no `before`, no probe).
+  fork() {
+    return Object.assign(Object.create(Run.prototype), this, { before: null, probe: null, steps: [...this.steps], solved: new Set(this.solved), finished: new Set(this.finished), unlocking: new Set(this.unlocking) });
   }
   fail(id, why) { if (!this.problem) { this.problem = why; this.problemId = id; } }
 
@@ -210,6 +220,7 @@ export class Run {
     // the puzzle done at once, and the hints would pass over it. (A thing that can be carried, had already, is a second way to it: fine.)
     const early = !this.problem && (p.gives || []).find(x => this.state.world.objects[x] && this.state.world.objects[x].portable !== true && had(this.state, x));
     if (early) return this.fail("play.given-before", `"${id}" gives "${early}", which can't be carried and is already in view before the puzzle is solved: it would count as done at once and the hints would pass over it. Let the solve bring "${early}" into the world (a rule that moves it there), or say what the solve changes with \`sets\``);
+    if (this.probe && !this.problem) this.probe(this, id, p);
     // The step player: before each step, a thing it names that was left in another room is fetched (fetch), and a thing that moves is found
     // (meet). (A thing that moves, found in another room for one step: the next is played back where the puzzle is, as a player would go back.)
     (p.solve || []).forEach((s, i) => {
@@ -229,6 +240,7 @@ export class Run {
     for (const x of p.gives || []) if (!given(x)) return this.fail("play.gives-missing", `solving "${id}" should give "${x}", but it isn't to hand`);
     if (p.reaches && g.player.at !== p.reaches) return this.fail("play.reaches-missed", `solving "${id}" should reach ${p.reaches}, but you're in ${g.player.at}`);
     if (p.sets && !holds(g, [{ [p.sets]: true }])) return this.fail("play.sets-missed", `solving "${id}" should make ${p.sets} true, but it isn't`);
+    this.finished.add(id);
   }
 
   // A thing that moves, named by a step of a puzzle (its thing or its second, or the source either comes from: buying the ticket needs the clerk),
@@ -460,7 +472,13 @@ export class Run {
 // carried out already (what is left to take has been seen, the room it reaches visited, what it sets true), only the takes, if they can be done
 // from here: a step done is not asked again. The hints ask it whether a needed thing can be got from here (js/engine.js, nextHint), and list what
 // it does (hintSteps). The checker's walk is the Run alone: it takes a given thing when a later puzzle needs it.
-export function hintRun(state, id) {
+export function hintRun(state, id, memo = null) {
+  if (memo?.has(id)) return memo.get(id);   // (memo: a Map the hints keep while they ask about one game: each walkthrough is played once)
+  const run = hintRunOf(state, id);
+  memo?.set(id, run);
+  return run;
+}
+function hintRunOf(state, id) {
   const p = state.puzzles[id], takes = (x) => (p.solve || []).some(s => s?.verb === "take" && s.obj === x);
   const left = (p.gives || []).filter(x => state.world.objects[x]?.portable === true && !had(state, x) && !takes(x));
   const play = (done) => {
@@ -479,8 +497,18 @@ export function hintRun(state, id) {
 // will be then: its own steps, and the locks turned, the containers opened and the things taken on the way, what it gives taken last (or, its
 // solve done, only those takes). Never the walk, a wait or the clock.
 // When the walkthrough gets stuck, the puzzle's own steps from here.
-export function hintSteps(state, id) {
-  const p = state.puzzles[id], run = hintRun(state, id);
+export function hintSteps(state, id, memo = null) {
+  const p = state.puzzles[id], run = hintRun(state, id, memo);
   if (run.problem) return (p.solve || []).map(s => ({ kind: "solve", step: s, state, at: state.player.at }));
-  return run.steps.filter(x => SHOWN.has(x.kind)).map(({ kind, step: s, state: before }) => ({ kind, step: s, state: before, at: before.player.at }));   // (`at`: the room the step is done in, which the hint names when it is not the one before)
+  return shown(run);
+}
+const shown = (run) => run.steps.filter(x => SHOWN.has(x.kind)).map(({ kind, step: s, state: before }) => ({ kind, step: s, state: before, at: before.player.at }));   // (`at`: the room the step is done in, which the hint names when it is not the one before)
+
+// The room where the puzzle `id` is solved from here: where its own solving steps begin (the `at` of hintSteps: the same rooms the hint's commands
+// name), else, when only takes are left, where the first of them is done. The room the player stands in when the hints have no steps to say.
+export function hintPlace(state, id, memo = null) {
+  const run = hintRun(state, id, memo);
+  if (run.problem) return state.puzzles[id].where ?? state.player.at;   // (a walk that can't be played from here: the room the puzzle is written for)
+  const steps = shown(run), own = steps.filter(x => x.kind === "solve");
+  return (own[0] ?? steps[0])?.at ?? state.player.at;
 }

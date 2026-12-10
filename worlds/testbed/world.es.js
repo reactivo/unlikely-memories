@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.131.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.131.0";
-import sprites from "./sprites.js?v=0.131.0";
-import plan from "./plan.js?v=0.131.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.132.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.132.0";
+import sprites from "./sprites.js?v=0.132.0";
+import plan from "./plan.js?v=0.132.0";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -138,7 +138,7 @@ const rooms = {
     ambience: { lines: ["La estufa cruje al enfriarse y al calentarse.", "Dejan un vaso, lo recogen y lo dejan otra vez."], every: [25, 60], chance: 0.8 },
     sleep: "En el bar no, con Dot mirándote.",
     alt: "Un bar largo y bajo con luz cálida: un mostrador de madera en medio con una camarera detrás, una estufa al rojo vivo en el rincón y un cubo de hielo blanco junto a la puerta, a la derecha.",
-    overlayAlt: { coin: "Una moneda yace sobre la barra.", chips: "Tres fichas rojas yacen en fila sobre la barra.", green: "Un vaso alto y verde está sobre la barra." }
+    overlayAlt: { cracker: "Una galleta cuadrada y seca está sobre la barra.", coin: "Una moneda yace sobre la barra.", chips: "Tres fichas rojas yacen en fila sobre la barra.", green: "Un vaso alto y verde está sobre la barra." }
   },
   "tb-office": {
     name: "DESPACHO",
@@ -583,6 +583,27 @@ const objects = {
   chip_1: { at: null, portable: true, material: "stone", name: "Ficha", note: "La última.",
     words: { nouns: ["ficha"], adj: ["ultima", "última", "roja"], g: "f" }, ...item("coin"),
     lies: "Una ficha roja yace donde la dejaron.", examine: "Una ficha de juego roja, marcada con una P." },
+  // Nunca perdido (lo que un puzzle aún necesita nunca se pierde para siempre, y lo que da un puzzle solo lo da ese puzzle): el café viene una vez de Dot
+  // y lo necesita check_coffee, así que se vuelve a traer por mucho que se beba; la galleta no tiene origen, así que mientras test_cracker la necesite no
+  // se come; la menta la da un puzzle (ring_cord) y también tiene origen, que no la da antes de ese puzzle.
+  coffee: { at: null, from: "dot", material: "stone", name: "Café", note: "Negro, en una taza.",
+    brought: "Dot llena una taza de {café|coffee}.", already: "«Termina ese primero», dice Dot.", again: "«Se acabó la cafetera», dice Dot.",
+    consumable: true, heals: 1, drink: "Negro, amargo, y se acabó.",
+    words: { nouns: ["cafe"], adj: ["negro"], g: "m" },
+    examine: "Una taza de café negro." },
+  cracker: { at: "tb-bar", portable: true, material: "soft", name: "Galleta", note: "Seca, y cuadrada.",
+    consumable: true, heals: 1, eat: "Está seca, y luego son migas.",
+    words: { nouns: ["galleta"], adj: ["seca", "cuadrada"], g: "f" }, ...item("coin"),
+    here: "Una {galleta} seca está sobre la barra.",
+    examine: "Una galleta cuadrada y seca, que suena un poco." },
+  mint: { at: null, from: "dot", portable: true, material: "soft", name: "Menta", note: "Un caramelo blanco.",
+    brought: "Dot desliza una {menta|mint} por la barra.", again: "«Era la última menta», dice Dot.",
+    consumable: true, heals: 1, eat: "Fresca, y dulce, y se acabó.",
+    words: { nouns: ["menta"], adj: ["blanca"], g: "f" }, ...item("coin"),
+    examine: "Una pequeña menta blanca." },
+  cord: { at: "tb-bar", name: "Cordón", note: "Rojo, junto a la puerta.",
+    words: { nouns: ["cordon"], adj: ["rojo"], g: "m" },
+    examine: "Un cordón rojo junto a la puerta, colgado de una campanilla de latón." },
   green: { at: "tb-bar", portable: true, material: "glass", name: "Brebaje en un vaso", note: "Un vaso alto y verde.",
     consumable: true, starts: "poisoned", drink: "Sabe a monedas, y luego a nada en absoluto.",
     words: { nouns: ["brebaje", "vaso"], adj: ["verde", "alto"], g: "m" }, ...item("green"),
@@ -706,6 +727,7 @@ const objects = {
     examine: "Un oficinista con una visera verde. Está en el callejón desde las ocho de la noche hasta las seis de la mañana." },
   bench: { at: "tb-yard", enterable: "on", name: "Banco", note: "Para sentarse.",
     words: { nouns: ["banco"], adj: ["madera"], g: "m" },
+    here: "Un {banco} de madera está contra el muro, donde siempre ha estado.",
     enter: "Te sientas en el banco.",
     examine: "Un banco de madera. Puedes sentarte en él, y la sala lo dice." },
 
@@ -944,6 +966,13 @@ const rules = [
     do: [{ move: "$obj", to: "boat" }, { say: "Lo cargas en el bote, que se asienta un poco sobre los calzos." }] },
   { id: "shake_tin", match: { verb: "shake", obj: "tin" }, once: true, again: "La lata suena otra vez, de la misma manera.",
     do: [{ say: "La lata suena: una moneda muy pequeña, o una alubia muy grande." }, { set: "tin.shaken", to: true }] },
+  // Nunca perdido: los puzzles check_coffee y test_cracker solo agitan lo que necesitan; ring_cord hace que Dot dé la menta
+  { id: "shake_coffee", match: { verb: "shake", obj: "coffee" }, once: true, again: "El café se agita otra vez, de la misma manera.",
+    do: [{ say: "El café se agita en la taza, y sigue caliente." }, { set: "coffee.checked", to: true }] },
+  { id: "shake_cracker", match: { verb: "shake", obj: "cracker" }, once: true, again: "La galleta suena otra vez, de la misma manera.",
+    do: [{ say: "La galleta suena: está hueca, y entera." }, { set: "cracker.shaken", to: true }] },
+  { id: "pull_cord", match: { verb: "pull", obj: "cord" }, once: true, again: "La campanilla suena otra vez, y Dot no levanta la vista.",
+    do: [{ say: "Tiras del cordón, y suena la campanilla. Dot levanta la vista y te desliza una menta en la mano." }, { move: "mint", to: "player" }] },
   { id: "dial_0", match: { verb: "turn", obj: "dial" }, if: [{ "dial.setting": 0 }],
     do: [{ filter: "vignette" }, { set: "dial.setting", add: 1 }, { say: "La imagen se oscurece por los bordes." }] },
   { id: "dial_1", match: { verb: "turn", obj: "dial" }, if: [{ "dial.setting": 1 }],
@@ -1003,8 +1032,7 @@ const rules = [
          { move: "pit_steps", to: null }, { move: "pit_gap", to: null },
          { set: "wheel.stage", to: 0 }] },
   { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }],
-    do: [{ say: "Te lanzas por el borde. El suelo sube, bastante despacio, y luego nada despacio." }, { hurt: 5, says: "El suelo es muy duro." },
-         { end: true, picture: "fell", outcome: "bad" }] },
+    do: [{ say: "Te lanzas por el borde. El suelo sube, bastante despacio, y luego nada despacio." }, { end: true, picture: "fell", outcome: "bad", died: true }] },
   // El despacho: temas que abren temas, y la pregunta.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "«¿Cuyo nombre va en el libro?», dice la señora Oduya, con la pluma en alto." }, { ask: "verdict" }] },
@@ -1050,7 +1078,8 @@ const rules = [
          { "badge.holder": null }, { "$exits": { "!=": null } }, { "game.ending": null }, { "fuse.chain": { has: "fuse" } }, { "time.part": { in: ["dawn", "daytime", "dusk", "night"] } }],
     do: [{ say: "El tablón lee de vuelta lo que sabe el juego: el turno, el reloj, el día y la hora, y tu salud.", img: "coin" }] },
   { id: "board_plain", match: { verb: "read", obj: "board" }, do: [{ say: "$board.examine" }] },
-  { id: "dusk_sky", when: "at", at: "19:00", do: [{ draw: "tb-yard", restyle: [{ id: "sky", fill: 8 }] }] },
+  { id: "dusk_sky", when: "at", at: "19:00", do: [{ draw: "tb-yard", remove: ["crack"], add: "dots dusk_stars 20,12 60,22 110,10 c14", restyle: [{ id: "sky", fill: 8 }] },
+    { set: "bench.here", to: "El {banco} es ahora solo una forma más oscura contra el muro." }] },
   { id: "bell_tower", when: "at", at: "day 2 08:00", once: true, do: [{ say: "En algún lugar sobre el piso, una campana da las ocho, y a nadie le sorprende." }] },
   // Una regla programada que resuelve algo al jugador que espera en el callejón a su hora (el waitFor del cuarto salta a las 20:00; lo que vence se ejecuta una vez, aunque un salto lo pase; si no está allí, vuelve al día siguiente).
   { id: "lane_lamp", when: "at", at: "20:00", once: true, if: [{ "player.at": "tb-lane" }, { "tb-lane.lit": false }], do: [{ say: "La lámpara de la ventana al fondo del callejón se enciende al caer la noche, y el callejón es tuyo." }, { set: "tb-lane.lit", to: true }] },
@@ -1113,6 +1142,13 @@ const puzzles = {
     hints: ["La lata suena igual de bien en el centro.", "Trae la lata de la cámara al centro, y agítala."] },
   dig_pit: { where: "tb-ways", needs: [], solve: [{ verb: "turn", obj: "wheel" }, "s"], gives: ["pit_steps"], clues: ["wheel"],
     hints: ["La rueda de los accesos cava un foso, con escalones para salir.", "Gira la rueda, y baja al foso por el sur."] },
+  // Nunca perdido: lo que un puzzle necesita se vuelve a traer (café) o se guarda (galleta); lo que un puzzle da no se consigue de su origen antes (menta)
+  check_coffee: { where: "tb-bar", needs: ["coffee"], solve: [{ verb: "shake", obj: "coffee" }], sets: "coffee.checked", clues: ["coffee", "dot"],
+    hints: ["El café de Dot merece una mirada antes de bebérselo.", "Pide el café a Dot, y agítalo."] },
+  test_cracker: { where: "tb-bar", needs: ["cracker"], solve: [{ verb: "shake", obj: "cracker" }], sets: "cracker.shaken", clues: ["cracker"],
+    hints: ["La galleta de la barra todavía no es para comer.", "Coge la galleta, y agítala."] },
+  ring_cord: { where: "tb-bar", needs: [], solve: [{ verb: "pull", obj: "cord" }], gives: ["mint"], clues: ["cord", "dot"],
+    hints: ["La campanilla junto a la puerta es para llamar a Dot.", "Tira del cordón junto a la puerta."] },
   // Coger algo se aconseja una vez: la llave de la arqueta está en el estuche cerrado; el camino abre el estuche, y el paso de la solución coge la llave.
   take_strongbox_key: { where: "tb-pantry", needs: [], solve: [{ verb: "take", obj: "strongbox_key" }], gives: ["strongbox_key"], clues: ["case", "strongbox_key"],
     hints: ["El estuche de llaves de la despensa no es de adorno.", "Abre el estuche de llaves de la despensa, y coge la llave de la arqueta."] }
@@ -1150,7 +1186,9 @@ export default {
     "player.rank": { type: "string", start: "Pruebas" },
     "sump_chain.pulled": { type: "boolean", start: false },   // Puzles por id: drain_sump
     "sump_valve.turned": { type: "boolean", start: false },
-    "tin.shaken": { type: "boolean", start: false }            // Las pistas llevan: rattle_tin
+    "tin.shaken": { type: "boolean", start: false },           // Las pistas llevan: rattle_tin
+    "coffee.checked": { type: "boolean", start: false },       // Nunca perdido: check_coffee, test_cracker
+    "cracker.shaken": { type: "boolean", start: false }
   },
   effects: [
     { time: "day 1 12:00", weekday: "mon" },                  // el juego empieza a mediodía

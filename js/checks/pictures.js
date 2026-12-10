@@ -2,12 +2,12 @@
 // palettes the bible names and the shots name, and the shapes a thing leaves behind when it is removed (BRIEF.md §7). Pure: reads the state,
 // never changes it. (What is wrong with one drawing is js/checks/drawings.js.)
 
-import art from "../../content/art.js?v=0.131.0";
-import { readFigure, outsideBox, FIGURE, formOf, shapeSpan, thingsOf, awayFrom, isShapeOf } from "../picture.js?v=0.131.0";
-import { waysOf } from "../exits.js?v=0.131.0";
-import { sideOf, FACINGS } from "../space.js?v=0.131.0";
-import { effectsOf, plannedWorld } from "./shared.js?v=0.131.0";
-import { drawingProblems, motionChecks, shapeChecks } from "./drawings.js?v=0.131.0";
+import art from "../../content/art.js?v=0.132.0";
+import { readFigure, outsideBox, FIGURE, formOf, shapeSpan, thingsOf, awayFrom, isShapeOf, parseShapes, parseShape } from "../picture.js?v=0.132.0";
+import { waysOf } from "../exits.js?v=0.132.0";
+import { sideOf, FACINGS } from "../space.js?v=0.132.0";
+import { effectsOf, plannedWorld } from "./shared.js?v=0.132.0";
+import { drawingProblems, motionChecks, shapeChecks } from "./drawings.js?v=0.132.0";
 
 // What is wrong with the world's pictures: an `end` that names none, or one that doesn't exist; a world that can hurt the player
 // and has no `died` picture; a picture, a room's or an ending's, that is badly drawn; an ending with no description (`alt` on its `add picture`, in the
@@ -95,9 +95,18 @@ export function pictureProblems(state, out) {
       carried(where, { overlays: e.overlays }, "say it");
       overlaysDescribed(where, e.draw, e.overlays);
     }
+    if (typeof e.draw === "string" && Array.isArray(e.remove) && state.world.rooms[e.draw]?.picture) {   // the names it removes were shapes of that picture, as the world declares it (the engine does nothing for one already gone)
+      const known = shapeIdsOf(state, e.draw);
+      for (const r of e.remove) {
+        const prefix = typeof r === "string" && r.length > 1 && r.endsWith("*") ? r.slice(0, -1) : null;
+        if (prefix !== null ? ![...known].some(i => i.startsWith(prefix)) : !known.has(r))
+          out.add("picture.remove-unknown", `${where}: removes "${r}" from ${e.draw}, which was never a shape of that picture (its own, or one a rule adds): a removal names a shape the picture has`);
+      }
+    }
     if (e.end === true) {
       if (typeof e.picture !== "string") out.add("end.no-picture", `${where}: ends the story without naming its picture (end: true, picture: "…")`);
       else if (!pictures[e.picture]) out.add("end.unknown-picture", `${where}: ends the story with picture "${e.picture}", which the world doesn't have`);
+      if ("died" in e && !(e.died === true && e.outcome === "bad")) out.add("end.died-not-bad", `${where}: \`died: true\` on an ending needs \`outcome: "bad"\` (a death that is an ending is { end: true, outcome: "bad", died: true, picture })`);
       if ("outcome" in e) {
         if (e.outcome !== "good" && e.outcome !== "bad") out.add("end.bad-outcome", `${where}: the ending's outcome is "good" or "bad", not ${JSON.stringify(e.outcome)}`);
         else (outcomes[e.outcome] ??= new Set()).add(e.picture);
@@ -228,6 +237,25 @@ export function paletteWarnings(state, bible, out) {
     const n = shotPalette(room?.picture?.shot);
     if (n && !listed.includes(n)) out.add("palette.not-listed", `rooms/${id}: its shot names the palette "${n}", which the bible's palettes (${listed.join(", ") || "none"}) don't list; use one of them, or add it to the bible's palettes line`);
   }
+}
+
+// The ids of every shape a room's picture ever has as the world declares it: those it starts with and those any rule or change adds or replaces
+// (`add`, `replace`, in the short notation or as shapes).
+function shapeIdsOf(state, roomId) {
+  const ids = new Set((state.world.rooms[roomId]?.picture?.draw || []).map(x => x?.id).filter(Boolean));
+  for (const { effect: e } of effectsOf(state)) {
+    if (e.draw !== roomId) continue;
+    for (const k of ["add", "replace"]) {
+      let list = e[k];
+      if (typeof list === "string") { try { list = parseShapes(list).shapes; } catch { list = []; } }
+      for (const s of Array.isArray(list) ? list : []) {
+        let shape = s;
+        if (typeof s === "string") { try { shape = parseShape(s); } catch { shape = null; } }
+        if (typeof shape?.id === "string") ids.add(shape.id);
+      }
+    }
+  }
+  return ids;
 }
 
 // A picture change (`{ draw: "<room>", remove: [...] }`) that removes some shapes of a thing and leaves others of the same thing in the picture: a thing's shapes

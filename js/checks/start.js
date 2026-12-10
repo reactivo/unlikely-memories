@@ -1,13 +1,13 @@
 // The start room's guarantees (BRIEF.md §3; docs/start-room/PLAN.md) and the intro, the text shown once at the start. Pure: reads the state
 // and the pack; the first puzzle is played with the checker's own run, which js/check.js hands in.
 
-import { normalise } from "../parser.js?v=0.131.0";
-import { step, exitNow } from "../engine.js?v=0.131.0";
-import { placeOf, person } from "../place.js?v=0.131.0";
-import { exitTo, waysOf } from "../exits.js?v=0.131.0";
-import * as opening from "../opening.js?v=0.131.0";
-import { Report } from "./registry.js?v=0.131.0";
-import { unmarked, effectsOf } from "./shared.js?v=0.131.0";
+import { normalise } from "../parser.js?v=0.132.0";
+import { step, exitNow } from "../engine.js?v=0.132.0";
+import { trials } from "./lost.js?v=0.132.0";
+import { exitTo, waysOf } from "../exits.js?v=0.132.0";
+import * as opening from "../opening.js?v=0.132.0";
+import { Report } from "./registry.js?v=0.132.0";
+import { unmarked, effectsOf } from "./shared.js?v=0.132.0";
 
 // The intro (BRIEF.md §3, §6 "How long"): the text shown once at the start, above the start room's, its `opening.intro`. It is there
 // (js/opening.js refuses a world without one, or one that names a thing), in the world's language, and near its length: about 90 words,
@@ -154,64 +154,29 @@ function goesBack(s, clock, there, roomId) {
 // can't be opened after it (`opens` says why: a thing put down there is taken up again), it is a problem, naming the command.
 // Then every rule of the world whose `match` names such a thing (portable or not: a lever broken, a rope cut), tried in the start room as
 // its match words it, with the thing where it lies and, if it can be taken, in hand: if the way is still shut after it and can't be
-// opened then, it is a problem, naming the command and the rule (Diego, 15 November 2026: I).
+// opened then, it is a problem, naming the command and the rule (Diego, 15 November 2026: I). What is tried is js/checks/lost.js's `trials`, the same
+// that the whole playthrough tries (`play.lost-for-good`); only the question after it differs: here, can the way out still be opened.
 function wasted(state, p, roomId, dir, pack, opens) {
   const objects = state.world.objects, out = [], things = new Set((p.needs || []).filter(id => objects[id]));
   for (const c of p.solve || []) for (const x of [c?.obj, c?.obj2]) if (objects[x]) things.add(x);
-  const others = Object.keys(objects).filter(id => placeOf(state, id) === roomId);
   const said = (a) => `${a.verb}${a.obj ? " " + a.obj : ""}${a.obj2 ? (a.verb === "give" ? " to " : a.verb === "put" ? " in " : " with ") + a.obj2 : ""}`;
   const seen = new Set();
   for (const t of things) {
     if (state.opening?.hints === t) continue;
-    const starts = [state];
-    if (objects[t].portable && placeOf(state, t) !== "player") {
-      const r = step(state, { verb: "take", obj: t, at: 500 });
-      if (!r.refused.length && placeOf(r.next, t) === "player") starts.push(r.next);
-    }
-    for (const rule of state.rules || []) {
-      const m = rule.match;
-      if (!m || rule.fixed || ![m.obj, m.obj2].some(v => [v].flat().includes(t))) continue;
-      for (const a of matchActions(m, t)) for (const s of starts) {
-        const key = rule.id + "|" + JSON.stringify(a) + "|" + (s === state ? 0 : 1);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const r = step(s, { ...a, at: 1000 });
-        if (r.refused.length || exitNow(r.next, roomId, dir).go) continue;          // (refused, or it opened the way)
-        const fails = opens(r.next);
-        if (fails) out.push(`${said(a)} in the start room (rule ${rule.id}${s === state ? "" : ", holding it"}) and then the way out can't be opened (${fails}): nothing it needs can be lost or spoilt there (BRIEF.md §3)`);
-      }
+    for (const { action: a, next, rule, holding } of trials(state, t, roomId, { kind: "rules", seen })) {
+      if (exitNow(next, roomId, dir).go) continue;                                // (it opened the way)
+      const fails = opens(next);
+      if (fails) out.push(`${said(a)} in the start room (rule ${rule}${holding ? ", holding it" : ""}) and then the way out can't be opened (${fails}): nothing it needs can be lost or spoilt there (BRIEF.md §3)`);
     }
   }
   for (const t of things) {
-    if (!objects[t].portable || state.opening?.hints === t) continue;
-    let s = state;
-    if (placeOf(s, t) !== "player") {
-      const r = step(s, { verb: "take", obj: t, at: 500 });
-      if (r.refused.length || placeOf(r.next, t) !== "player") continue;
-      s = r.next;
-    }
-    const tries = [{ verb: "eat", obj: t }, { verb: "drink", obj: t }, { verb: "throw", obj: t },
-      ...others.filter(o => o !== t && person(objects[o])).map(o => ({ verb: "give", obj: t, obj2: o })),
-      ...others.filter(o => o !== t && !person(objects[o])).map(o => ({ verb: "put", obj: t, obj2: o }))];
-    for (const a of tries) {
-      const r = step(s, { ...a, at: 1000 });
-      if (r.refused.length || placeOf(r.next, t) === "player" || exitNow(r.next, roomId, dir).go) continue;   // (still in hand, or the way is open)
-      const fails = opens(r.next);
+    if (state.opening?.hints === t) continue;
+    for (const { action: a, next } of trials(state, t, roomId, { kind: "acts" })) {
+      if (exitNow(next, roomId, dir).go) continue;                                // (the way is open)
+      const fails = opens(next);
       if (fails) out.push(`${a.verb} ${t}${a.obj2 ? (a.verb === "give" ? " to " : " in ") + a.obj2 : ""} in the start room loses "${t}", and then the way out can't be opened (${fails}): nothing it needs can be lost there (BRIEF.md §3)`);
     }
   }
   return out;
 }
 
-// The actions a rule's `match` words, naming the thing `t` (each verb; obj and obj2 as `t` where they name it, else each one they name;
-// the other keys as their first value): what a player could type that the rule answers.
-function matchActions(m, t) {
-  const pick = (v) => v === undefined ? [undefined] : Array.isArray(v) ? (v.includes(t) ? [t] : v) : [v];
-  const one = (v) => (Array.isArray(v) ? v[0] : v);
-  const base = {};
-  for (const k of ["dir", "topic", "text", "value"]) if (m[k] !== undefined) base[k] = one(m[k]);
-  const found = [];
-  for (const verb of [m.verb ?? "use"].flat()) for (const obj of pick(m.obj)) for (const obj2 of pick(m.obj2))
-    found.push({ verb, ...(obj !== undefined && { obj }), ...(obj2 !== undefined && { obj2 }), ...base });
-  return found;
-}

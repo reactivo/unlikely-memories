@@ -55,6 +55,8 @@ export default {
   unsure: ["You're not sure how to do that.", "Nothing comes of it.", "That doesn't get you anywhere.",
            "Nothing here seems to respond to that."],
 
+  unsureWord: (w) => `“${w}” means nothing here.`,                  // when the parser knows which word it could not read (js/turn.js: the word as typed)
+
   // Parser replies (js/parser.js): the problem, named
   didYouMean: (w) => `Did you mean \`${w}\`?`,                    // only for a clear typo
   // Things the room's text mentions but that aren't there to use (the room's `scenery`, in its room texts): w = "the walls".
@@ -153,6 +155,7 @@ export default {
   hintCarried: (c) => `Something you carry might know more. Try \`${c}\`.`,
   hintHere: (c) => `Something here might know more. Try \`${c}\`.`,
   hintAway: "Somewhere you left something that might know more.",
+  hintAt: (room) => `Look in ${room}.`,
   hintNone: "Nobody is listening. Not yet.",
 
   // Standard verbs (js/verbs.js), for objects without their own rule
@@ -244,6 +247,10 @@ export default {
   stillHere: (n, w) => `${The(n[0], w[0])} ${w[0]?.pl ? "are" : "is"} in front of you already.`,
   haveOne: (n, w) => `You already have ${theW(n[0], w[0])}.`,
   noMore: (n, w) => `There ${w[0]?.pl ? "are" : "is"} no more ${n[0]} to be had.`,
+  // A thing a puzzle not yet solved still needs: eating or drinking it is refused when nothing would give it again; and what a puzzle gives is not had
+  // from the one it comes from before that puzzle (js/engine.js, `consume` and `bring`): n = [the thing].
+  keepIt: (n, w) => `Better keep ${w[0]?.pl ? "them" : "it"}: you may need ${w[0]?.pl ? "them" : "it"}.`,
+  notYet: () => "That is not to be had for the asking yet.",
   // What a thing that comes from somewhere, or a way, wants you to hold (`requires`), when you don't and it has no `lacking` line: n = [that thing].
   lacking: (n, w) => `You would need ${theW(n[0], w[0])}.`,
   // What an opened container holds, each thing marked (js/engine.js, `inside`): n = their names, w = their gender, number and mark.

@@ -14,14 +14,14 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.131.0";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.131.0";
-import { inScope, person } from "./place.js?v=0.131.0";
-import { receives } from "./use.js?v=0.131.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.131.0";
-import { distance } from "./fields.js?v=0.131.0";
-import { PRACTICE, VERB } from "./practice.js?v=0.131.0";
-import { text as packText } from "./narrator.js?v=0.131.0";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.132.0";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.132.0";
+import { inScope, person } from "./place.js?v=0.132.0";
+import { receives } from "./use.js?v=0.132.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.132.0";
+import { distance } from "./fields.js?v=0.132.0";
+import { PRACTICE, VERB } from "./practice.js?v=0.132.0";
+import { text as packText } from "./narrator.js?v=0.132.0";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -80,6 +80,29 @@ export function retype(raw, word, fix, grammar = {}) {
   }
   return lower.trim();
 }
+
+// The unknown word as the player typed it (parse() reports it normalised): the first run of words in `raw` that normalise to it, in the
+// player's own spelling and case; the word as reported if the line holds no such run. For the answer that names it ("@unsureWord").
+export function typedAs(raw, word, grammar = {}) {
+  const parts = word.split(" "), found = [...raw.matchAll(/[\p{L}\p{M}\p{N}'’]+/gu)], norms = found.map(m => normalise(m[0].toLowerCase(), grammar));
+  for (let i = 0; i + parts.length <= found.length; i++) {
+    if (!parts.every((p, k) => norms[i + k] === p)) continue;
+    const last = found[i + parts.length - 1];
+    return raw.slice(found[i].index, last.index + last[0].length);
+  }
+  return word;
+}
+
+// The answer to a word the parser could not read, when it knows which: { say: "@unsureWord", arg } (the pack's line that names the word,
+// as the player typed it), else null (no word to name: the `unsure` lines answer). `error` is parse()'s; `raw` what was typed.
+export function namedUnknown(error, raw, grammar = {}) {
+  return error?.say === "@unsure" && error.word ? { say: "@unsureWord", arg: typedAs(raw, error.word, grammar) } : null;
+}
+
+// The lines that count as read (parse()'s `seen`), of the latest ones told: what the game said, never the player's own words: not an echoed
+// command, and not the answer that only names back a word it did not know (its paragraph is kept `typed`). Else naming the word would
+// make it "just read about" the next time it is typed, and the game would answer as if it were in the story ("@onlyMentioned").
+export const readLines = (paragraphs) => paragraphs.filter(p => p.style !== "cmd" && !p.typed).map(p => p.text);
 
 // Read what you typed. A "did you mean…?" is only offered when the corrected command would be understood here: each
 // close word is tried in its place, and the first that reads as a command is the suggestion (none if none does).

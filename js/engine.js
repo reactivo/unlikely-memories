@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.131.0";
-import standardVerbs from "./verbs.js?v=0.131.0";
-import { DIRECTIONS, BACK } from "./space.js?v=0.131.0";
-import { compilePlan, roomBeside } from "./plan.js?v=0.131.0";
-import { clean, isLine } from "./shapes.js?v=0.131.0";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.131.0";
-import { readPicture, editPicture } from "./picture.js?v=0.131.0";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.131.0";
-import * as opening from "./opening.js?v=0.131.0";
-import { PRACTICE } from "./practice.js?v=0.131.0";
-import { translate as translateUse } from "./use.js?v=0.131.0";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.131.0";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.131.0";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.131.0";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.131.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.131.0";
-import { makeSleeping } from "./sleeping.js?v=0.131.0";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.131.0";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.131.0";
-import { answerLine } from "./speech.js?v=0.131.0";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.131.0";
-import { hintSteps, hintRun } from "./walkthrough.js?v=0.131.0";
+import { random, between } from "./random.js?v=0.132.0";
+import standardVerbs from "./verbs.js?v=0.132.0";
+import { DIRECTIONS, BACK } from "./space.js?v=0.132.0";
+import { compilePlan, roomBeside } from "./plan.js?v=0.132.0";
+import { clean, isLine } from "./shapes.js?v=0.132.0";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.132.0";
+import { readPicture, editPicture } from "./picture.js?v=0.132.0";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.132.0";
+import * as opening from "./opening.js?v=0.132.0";
+import { PRACTICE } from "./practice.js?v=0.132.0";
+import { translate as translateUse } from "./use.js?v=0.132.0";
+import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.132.0";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.132.0";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.132.0";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.132.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.132.0";
+import { makeSleeping } from "./sleeping.js?v=0.132.0";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.132.0";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.132.0";
+import { answerLine } from "./speech.js?v=0.132.0";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.132.0";
+import { hintSteps, hintRun, hintPlace, Run } from "./walkthrough.js?v=0.132.0";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -126,7 +126,7 @@ export function step(state, input) {
     if (!out.applied.some(e => e.say === "@hurt.dead"))          // (its line was said when the health went)
       apply(g, { say: "@hurt.dead", vary: true }, {}, out, "died");
     if (!out.applied.some(dying)) echo(x => out.applied.push(x), g, "hurt", 0);   // (and the echo of it)
-    apply(g, { end: true, died: true, ...(g.pictures.died ? { picture: "died" } : {}) }, {}, out, "died");   // (died: the note says so) with the world's `died` picture, if it has one
+    apply(g, { end: true, outcome: "bad", died: true, ...(g.pictures.died ? { picture: "died" } : {}) }, {}, out, "died");   // (died: the note says so) with the world's `died` picture, if it has one
   }
   felt(g, out.applied, out.refused_way);
   const { viewed, lists, waiting, woke: _, trusted: _t, depth: _d, refused_way: _w, ...told } = out;   // (the moment's own bookkeeping)
@@ -616,38 +616,94 @@ export const had = (g, id) => g.seen.held.includes(id) || (g.world.objects[id]?.
 
 // Is a puzzle solved? What it gives has been had (above), the room it reaches has been visited, the property it sets is true, an ending has
 // happened. A need is met when the puzzle it names is solved, or the thing it names has been had.
-function solved(g, p) {
+export function solved(g, p) {
   if (p.ending) return !!g.ended;
   if (!(p.gives || []).length && !p.reaches && !p.sets) return false;
   return (p.gives || []).every(id => had(g, id)) && (!p.reaches || g.seen.visited.includes(p.reaches)) && (!p.sets || read(g, p.sets) === true);
 }
+// Does a puzzle not yet solved still need this thing: named by one of its `solve` steps (as `obj` or `obj2`), or in its `needs`? What a puzzle still
+// needs is never lost for good (Diego, 9 December 2026: a needed thing "could be eaten, as long as the player can get another one"): its source gives
+// again (`bring`) and the standard EAT and DRINK keep it when nothing would (`consume`). `ownStep`: the act itself is a step of such a puzzle (it is then
+// that puzzle's own move, never refused).
+const stillNeeded = (g, id) => Object.values(g.puzzles || {}).some(p => !solved(g, p) && ((p.needs || []).includes(id)
+  || (p.solve || []).some(s => s && typeof s === "object" && (s.obj === id || s.obj2 === id))));
+const ownStep = (g, id, verb) => Object.values(g.puzzles || {}).some(p => !solved(g, p) && (p.solve || []).some(s => s && typeof s === "object" && s.verb === verb && s.obj === id));
+// Would the source give this thing again, now? It has one, and `bring` would not hold it back (a thing a puzzle gives is not had by asking before that puzzle).
+const givesAgain = (g, id) => typeof g.world.objects[id]?.from === "string" && !!g.world.objects[g.world.objects[id].from] && !ahead(g, id);
+// A thing a puzzle not yet solved gives, when none of the puzzles that give it is solved by the asking itself (a step `order`, `buy` or `ask` that
+// names it): it comes from its puzzle, not from the one it comes from.
+const ahead = (g, id) => {
+  const open = Object.values(g.puzzles || {}).filter(p => !solved(g, p) && (p.gives || []).includes(id));
+  return open.length > 0 && !open.some(p => (p.solve || []).some(s => s && typeof s === "object" && ["order", "buy", "ask"].includes(s.verb) && [s.obj, s.obj2, s.topic].includes(id)));
+};
 const met = (g, need) => (g.puzzles[need] ? solved(g, g.puzzles[need]) : had(g, need));
 // A thing no puzzle gives: it lies somewhere in the world (or comes into it), for the player to find.
 const loose = (g, need) => !g.puzzles[need] && !Object.values(g.puzzles).some(p => (p.gives || []).includes(need));
 // Can the hints be at this puzzle? Every need met; or the only ones not met are loose things, and the walkthrough of this puzzle alone, from
 // here, takes them where they lie and solves it (js/walkthrough.js, hintRun): then every command the hints list can be carried out. A loose
 // thing that can't be got yet (behind a way nothing done has opened, not in the world yet) waits, as a thing a puzzle gives waits for it.
-function ready(g, id, p) {
+function ready(g, id, p, walks) {
   const waiting = (p.needs || []).filter(n => !met(g, n));
-  return !waiting.length || (waiting.every(n => loose(g, n)) && !hintRun(g, id).problem);
+  return !waiting.length || (waiting.every(n => loose(g, n)) && !hintRun(g, id, walks).problem);
 }
 
-// The next hint: the first puzzle not yet solved that is ready (above; a step on the way before an ending), one
-// level more each time it's asked for: its own hint lines (the world's `hints`), then the steps that solve it from here: its own, and the
-// ones a player must also do on the way (a lock turned with its key, a container opened, a thing taken: js/walkthrough.js, hintSteps), each with
-// the game as it will be when it is done (the narrator words them there: js/view.js, commandFor).
-// An ending only once every step is solved, the first one written first: while a step waits for something still to be
-// found, the hint says so ("Not yet"), and never points at an ending (walking into the sand) instead.
+// The next hint: one puzzle not yet solved, ready (above) and on no bad way, one level more each time it's asked for: its own hint lines (the
+// world's `hints`), then the steps that solve it from here: its own, and the ones a player must also do on the way (a lock turned with its key,
+// a container opened, a thing taken: js/walkthrough.js, hintSteps), each with the game as it will be when it is done (the narrator words them
+// there: js/view.js, commandFor). The hint is about where you stand and what you carry (Diego, 10 December 2026): the first puzzle that is solved
+// in this room, then the first that uses a thing you carry, then the list's order: the steps on the good ending's way, the ending once the
+// steps it needs are done, then the steps nothing needs. A bad way is never hinted: an ending that ends the game badly (how its own
+// walkthrough ends: endingOutcome), and a step only such endings need. While nothing is fit the hint says so ("Not yet"). A hint for a puzzle
+// solved in another room says which (`place`, with its written lines; the commands name their rooms).
 function nextHint(g) {
-  const all = Object.entries(g.puzzles || {}), steps = all.filter(([, p]) => !p.ending);
-  const open = all.filter(([, p]) => !solved(g, p)), isReady = ([id, p]) => ready(g, id, p);   // (asked in order, and only as far as needed: a walkthrough each)
-  const pick = open.find(e => !e[1].ending && isReady(e)) || (steps.every(([, p]) => solved(g, p)) ? open.find(isReady) : null);
+  const all = Object.entries(g.puzzles || {}), open = all.filter(([, p]) => !solved(g, p)), memo = {}, walks = new Map();
+  const once = (k, id, f) => (memo[k + id] ??= { v: f() }).v;          // (each question asked at most once; the walkthroughs are the costly ones, so each is asked last and only as far as needed)
+  const ends = all.filter(([, p]) => p.ending).map(([id]) => id);
+  const wanted = (id) => ends.filter(e => e !== id && needsOf(g, e).has(id));   // the endings that need this step
+  const bad = (id) => once("o", id, () => ["bad", "died"].includes(endingOutcome(g, id, walks)));
+  const good = (id) => once("g", id, () => endingOutcome(g, id, walks) === "good");
+  const badWay = (id) => wanted(id).length > 0 && wanted(id).every(bad);   // a step only bad endings need
+  const isReady = ([id, p]) => once("r", id, () => ready(g, id, p, walks));
+  // An ending waits for the steps it needs when it is good; one with no outcome stated, for every step that is on no bad way (as it always did).
+  const fit = (e) => {
+    const [id, p] = e;
+    if (!p.ending) return !badWay(id) && isReady(e);
+    if ([...needsOf(g, id)].some(n => !solved(g, g.puzzles[n]))) return false;
+    return !bad(id) && isReady(e) && (good(id) || open.every(([sid, q]) => q.ending || badWay(sid)));
+  };
+  const uses = ([, p]) => g.player.carrying.some(t => (p.needs || []).includes(t) || (p.solve || []).some(s => s && typeof s === "object" && (s.obj === t || s.obj2 === t)));
+  const way = (e) => !e[1].ending && wanted(e[0]).length > 0;
+  const pick = open.find(e => e[1].where === g.player.at && fit(e) && hintPlace(g, e[0], walks) === g.player.at)   // (`where`: the room the walk goes to before a puzzle's own steps; the place itself is the hint's own)
+    || open.find(e => uses(e) && fit(e))
+    || open.find(e => way(e) && fit(e)) || open.find(e => e[1].ending && fit(e)) || open.find(e => !e[1].ending && !wanted(e[0]).length && fit(e));
   if (!pick) return { none: true };
   const [id, p] = pick, hints = p.hints || [];
   const level = Math.min((g.hinted[id] || 0) + 1, hints.length + 1);
   g.hinted[id] = level;
-  if (level > hints.length) return { puzzle: id, commands: hintSteps(g, id), from: g.player.at };   // (`from`: where you are, so the hint names the rooms the steps are in)
-  return { puzzle: id, text: hints[level - 1] };
+  if (level > hints.length) return { puzzle: id, commands: hintSteps(g, id, walks), from: g.player.at };   // (`from`: where you are, so the hint names the rooms the steps are in)
+  const place = hintPlace(g, id, walks);
+  return { puzzle: id, text: hints[level - 1], ...(place !== g.player.at ? { place } : {}) };
+}
+// The puzzles a puzzle needs, all the way back: those it names, and, for a thing it names, those that give it.
+function needsOf(g, id, seen = new Set()) {
+  for (const n of g.puzzles[id]?.needs || []) {
+    const from = g.puzzles[n] ? [n] : Object.keys(g.puzzles).filter(q => (g.puzzles[q].gives || []).includes(n));
+    for (const q of from) if (!seen.has(q)) { seen.add(q); needsOf(g, q, seen); }
+  }
+  return seen;
+}
+// How an ending ends, settled here and nowhere else, from the game itself: what its own walkthrough from here does (the `end` effect it runs: "good",
+// "bad", or "died" for a death); when that walk can't be played from here (what it needs is not done), the whole walk to it. undefined: none stated.
+// An ending's outcome belongs to the world, not to the moment, so a world that is kept (it has an id) is asked once, as long as the ending is written as it was.
+const outcomes = new Map();
+function endingOutcome(g, id, walks) {
+  const key = g.worldId ? `${g.worldId}|${g.lang}|${id}|${JSON.stringify(g.puzzles[id])}` : null;
+  if (key && outcomes.has(key)) return outcomes.get(key);
+  const alone = hintRun(g, id, walks);
+  let how = alone.outcome === undefined ? undefined : alone.outcome ?? undefined;
+  if (alone.outcome === undefined) { const whole = new Run(g, g.puzzles); whole.solve(id); how = whole.outcome ?? undefined; }
+  if (key) outcomes.set(key, how);
+  return how;
 }
 
 // ---- Scheduled rules -------------------------------------------------------------------------------------
@@ -946,6 +1002,7 @@ const EFFECTS = {
     }
     const was = target[prop];
     target[prop] = value;
+    if (path.length === 1 && prop === "here" && target === g.world.objects[id]) target.hereRetold = true;   // (its line now tells a change: the narrator says it even where the room's text marks the thing)
     if (path.length === 1 && target === g.world.objects[id]) mirror(g, id, prop);   // (a door's pair follows)
     done({ set: e.set, to: value });
     if (e.set === "player.health" && typeof was === "number" && value < was) hurtLine(g, null, done);
@@ -1164,6 +1221,8 @@ const EFFECTS = {
     if (e.picture !== undefined && !g.pictures[e.picture]) return refuse(`the ending names a picture that doesn't exist: ${e.picture}`);
     // { end: true, picture: "drowned", outcome: "bad" }: the ending is "good" or "bad" (none: the note says nothing of it); the end note says which.
     if (e.outcome !== undefined && e.outcome !== "good" && e.outcome !== "bad") return refuse(`the ending's outcome is "good" or "bad", not ${JSON.stringify(e.outcome)}`);
+    // { end: true, outcome: "bad", died: true, picture: "…" }: the ending is a death: the end note gives the death's verdict ("You died: …") and the engine says nothing else of a death.
+    if (e.died !== undefined && (e.died !== true || e.outcome !== "bad")) return refuse(`a death that is an ending is { end: true, outcome: "bad", died: true }, not ${JSON.stringify({ outcome: e.outcome, died: e.died })}`);
     const first = !g.ended;
     g.ended = true;
     if (first) g.ending = e.picture ?? null;        // the first ending is the one (a second `end` changes nothing)
@@ -1206,7 +1265,10 @@ const EFFECTS = {
     // the last one isn't gone yet: said first, whatever else holds (decision 48: a second coffee with one on the table says so), in the
     // thing's own `already` line when it has one (decision 55), else the stock one
     if (o.at != null) return o.already != null ? no(o.already) : no(placeOf(g, id) === "player" ? "@haveOne" : "@stillHere", [id]);
-    if (count >= times || (Array.isArray(o.if) && !holds(g, o.if, action))) return no(o.again ?? "@noMore", o.again ? null : [id]);
+    // a puzzle's gift is not had from its holder before that puzzle (the stock line; generic, so "Order X" is not offered either)
+    if (ahead(g, id)) return no("@notYet");
+    // `times` does not stop it while a puzzle not yet solved still needs the thing, and it is out of play (it is, here: `at` null)
+    if ((count >= times && !stillNeeded(g, id)) || (Array.isArray(o.if) && !holds(g, o.if, action))) return no(o.again ?? "@noMore", o.again ? null : [id]);
     // what it costs (decision 41): only while you hold that thing (anywhere on you); `spends` takes it; without it, its `lacking` line
     const needs = typeof o.requires === "string" && g.world.objects[o.requires] ? o.requires : null;
     if (needs && priceHeld(g, needs) === null) return no(o.lacking ?? "@lacking", o.lacking ? null : [needs], false);
@@ -1220,6 +1282,12 @@ const EFFECTS = {
     const { refuse } = outcome(e, out);
     const id = fill(g, e.consume, action), o = g.world.objects[id];
     if (!o) return refuse("no such object: " + id);
+    // A thing a puzzle not yet solved still needs, that nothing would give again, is kept: refused (generic: never offered), unless the act is that
+    // puzzle's own step. A world's own rule for it came first; this is the standard act.
+    if (stillNeeded(g, id) && !ownStep(g, id, action.verb) && !givesAgain(g, id)) {
+      apply(g, { say: "@keepIt", things: [id] }, action, out, key + ":keep");
+      return void (out.answer = { ...out.answer, generic: true });
+    }
     // A list of lines (decision 49): one each time, in order, the last repeating, as `brought` is; the nth that came from its source
     // says the nth line (a thing that comes once, or from nowhere, the first). Never one at random.
     const nth = Math.max((g.served?.[id]?.n ?? 1) - 1, 0), own0 = o[action.verb];

@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.131.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.131.0";
-import sprites from "./sprites.js?v=0.131.0";
-import plan from "./plan.js?v=0.131.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.132.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.132.0";
+import sprites from "./sprites.js?v=0.132.0";
+import plan from "./plan.js?v=0.132.0";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -143,7 +143,7 @@ const rooms = {
     ambience: { lines: ["The stove ticks as it cools and warms.", "A glass is set down, and picked up, and set down."], every: [25, 60], chance: 0.8 },
     sleep: "Not at the bar, with Dot looking at you.",
     alt: "A long low bar in warm light: a wooden counter across the middle with a barmaid behind it, a red-hot stove in the corner and a trough of white ice by the door on the right.",
-    overlayAlt: { coin: "A coin lies on the counter.", chips: "Three red chips lie in a row on the counter.", green: "A tall green glass stands on the counter." }
+    overlayAlt: { cracker: "A dry square cracker lies on the counter.", coin: "A coin lies on the counter.", chips: "Three red chips lie in a row on the counter.", green: "A tall green glass stands on the counter." }
   },
   "tb-office": {
     name: "OFFICE",
@@ -588,6 +588,27 @@ const objects = {
   chip_1: { at: null, portable: true, material: "stone", name: "Chip", note: "The last one.",
     words: { nouns: ["chip", "counter"], adj: ["last", "red"] }, ...item("coin"),
     lies: "A red chip lies where it was put down.", examine: "A red gaming chip, marked with a P." },
+  // Never lost (what a puzzle still needs is never lost for good, and a puzzle's gift is had only by its puzzle): the coffee comes once from Dot and the
+  // puzzle check_coffee needs it, so it is brought again however often it is drunk; the cracker has no source, so while test_cracker needs it, it is not eaten;
+  // the mint is a puzzle's gift (ring_cord) that also has a source, which does not give it before that puzzle.
+  coffee: { at: null, from: "dot", material: "stone", name: "Coffee", note: "Black, in a mug.",
+    brought: "Dot fills a mug with {coffee}.", already: "\"Finish that one first,\" says Dot.", again: "\"The pot is dry,\" says Dot.",
+    consumable: true, heals: 1, drink: "Black, and bitter, and gone.",
+    words: { nouns: ["coffee"], adj: ["black"] },
+    examine: "A mug of black coffee." },
+  cracker: { at: "tb-bar", portable: true, material: "soft", name: "Cracker", note: "Dry, and square.",
+    consumable: true, heals: 1, eat: "It is dry, and then it is crumbs.",
+    words: { nouns: ["cracker"], adj: ["dry", "square"] }, ...item("coin"),
+    here: "A dry {cracker} lies on the counter.",
+    examine: "A dry square cracker, and it rattles a little." },
+  mint: { at: null, from: "dot", portable: true, material: "soft", name: "Mint", note: "A white sweet.",
+    brought: "Dot slides a {mint} across the counter.", again: "\"That was the last mint,\" says Dot.",
+    consumable: true, heals: 1, eat: "Cool, and sweet, and gone.",
+    words: { nouns: ["mint"], adj: ["white"] }, ...item("coin"),
+    examine: "A small white mint." },
+  cord: { at: "tb-bar", name: "Cord", note: "Red, by the door.",
+    words: { nouns: ["cord"], adj: ["red"] },
+    examine: "A red cord by the door, hung from a small brass bell." },
   green: { at: "tb-bar", portable: true, material: "glass", name: "Draught in a glass", note: "A tall green glass.",
     consumable: true, starts: "poisoned", drink: "It tastes of pennies, and then of nothing at all.",
     words: { nouns: ["draught", "glass"], adj: ["green", "tall"] }, ...item("green"),
@@ -711,6 +732,7 @@ const objects = {
     examine: "A clerk in a green visor. He is in the lane from eight at night until six in the morning." },
   bench: { at: "tb-yard", enterable: "on", name: "Bench", note: "To sit on.",
     words: { nouns: ["bench"], adj: ["wooden"] },
+    here: "A wooden {bench} stands against the wall, where it has always stood.",   // (the yard's text marks it: told once, until a rule retells it: dusk_sky)
     enter: "You sit on the bench.",
     examine: "A wooden bench. You can sit on it, and the room says so." },
 
@@ -949,6 +971,13 @@ const rules = [
     do: [{ move: "$obj", to: "boat" }, { say: "You load it into the boat, which settles a little on its blocks." }] },
   { id: "shake_tin", match: { verb: "shake", obj: "tin" }, once: true, again: "The tin rattles again, in the same way.",
     do: [{ say: "The tin rattles: a very small coin, or a very large bean." }, { set: "tin.shaken", to: true }] },
+  // Never lost: the puzzles check_coffee and test_cracker only shake what they need; ring_cord has Dot give the mint
+  { id: "shake_coffee", match: { verb: "shake", obj: "coffee" }, once: true, again: "The coffee slops, in the same way.",
+    do: [{ say: "The coffee slops in its mug, and stays hot." }, { set: "coffee.checked", to: true }] },
+  { id: "shake_cracker", match: { verb: "shake", obj: "cracker" }, once: true, again: "The cracker rattles again, in the same way.",
+    do: [{ say: "The cracker rattles: it is hollow, and it is whole." }, { set: "cracker.shaken", to: true }] },
+  { id: "pull_cord", match: { verb: "pull", obj: "cord" }, once: true, again: "The bell rings again, and Dot does not look up.",
+    do: [{ say: "You pull the cord, and the little bell rings. Dot looks up, and slides a mint into your hand." }, { move: "mint", to: "player" }] },
   { id: "dial_0", match: { verb: "turn", obj: "dial" }, if: [{ "dial.setting": 0 }],
     do: [{ filter: "vignette" }, { set: "dial.setting", add: 1 }, { say: "The picture darkens at the edges." }] },
   { id: "dial_1", match: { verb: "turn", obj: "dial" }, if: [{ "dial.setting": 1 }],
@@ -1008,8 +1037,7 @@ const rules = [
          { move: "pit_steps", to: null }, { move: "pit_gap", to: null },
          { set: "wheel.stage", to: 0 }] },
   { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }],
-    do: [{ say: "You step off the edge. The floor comes up, quite slowly, and then not slowly at all." }, { hurt: 5, says: "The ground is very hard." },
-         { end: true, picture: "fell", outcome: "bad" }] },
+    do: [{ say: "You step off the edge. The floor comes up, quite slowly, and then not slowly at all." }, { end: true, picture: "fell", outcome: "bad", died: true }] },   // (a death that is an ending: the end note says "You died", the engine says no more)
   // The office: topics that open topics, and the question.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "\"Whose name goes in the book?\" says Mrs Oduya, pen up." }, { ask: "verdict" }] },
@@ -1055,7 +1083,8 @@ const rules = [
          { "badge.holder": null }, { "$exits": { "!=": null } }, { "game.ending": null }, { "fuse.chain": { has: "fuse" } }, { "time.part": { in: ["dawn", "daytime", "dusk", "night"] } }],
     do: [{ say: "The board reads back what the game knows: the turn, the clock, the day and the hour, and your health.", img: "coin" }] },
   { id: "board_plain", match: { verb: "read", obj: "board" }, do: [{ say: "$board.examine" }] },
-  { id: "dusk_sky", when: "at", at: "19:00", do: [{ draw: "tb-yard", restyle: [{ id: "sky", fill: 8 }] }] },
+  { id: "dusk_sky", when: "at", at: "19:00", do: [{ draw: "tb-yard", remove: ["crack"], add: "dots dusk_stars 20,12 60,22 110,10 c14", restyle: [{ id: "sky", fill: 8 }] },   // (a rule at an hour runs every day: what is gone stays gone, no refusal)
+    { set: "bench.here", to: "The {bench} is only a darker shape against the wall now." }] },
   { id: "bell_tower", when: "at", at: "day 2 08:00", once: true, do: [{ say: "Somewhere above the floor, a bell strikes eight, and nobody is surprised." }] },
   // A scheduled rule that solves something for the player who waits in the lane at its hour (the room's waitFor jumps to 20:00; what is due runs once, even when a jump passes it; not there, it comes again the next day).
   { id: "lane_lamp", when: "at", at: "20:00", once: true, if: [{ "player.at": "tb-lane" }, { "tb-lane.lit": false }], do: [{ say: "The lamp in the window at the end of the lane is lit, as the night comes on, and the lane is yours." }, { set: "tb-lane.lit", to: true }] },
@@ -1118,6 +1147,13 @@ const puzzles = {
     hints: ["The tin rattles just as well out in the hub.", "Bring the tin from the vault to the hub, and shake it."] },
   dig_pit: { where: "tb-ways", needs: [], solve: [{ verb: "turn", obj: "wheel" }, "s"], gives: ["pit_steps"], clues: ["wheel"],
     hints: ["The wheel in the ways digs a pit, with steps up out of it.", "Turn the wheel, and go south into the pit."] },
+  // Never lost: a thing a puzzle needs is brought again (coffee), or kept (cracker); a thing a puzzle gives is not had from its source before it (mint)
+  check_coffee: { where: "tb-bar", needs: ["coffee"], solve: [{ verb: "shake", obj: "coffee" }], sets: "coffee.checked", clues: ["coffee", "dot"],
+    hints: ["Dot's coffee is worth a look before it is drunk.", "Order the coffee from Dot, and shake it."] },
+  test_cracker: { where: "tb-bar", needs: ["cracker"], solve: [{ verb: "shake", obj: "cracker" }], sets: "cracker.shaken", clues: ["cracker"],
+    hints: ["The cracker on the counter is not for eating yet.", "Take the cracker, and shake it."] },
+  ring_cord: { where: "tb-bar", needs: [], solve: [{ verb: "pull", obj: "cord" }], gives: ["mint"], clues: ["cord", "dot"],
+    hints: ["The bell by the door is for calling Dot.", "Pull the cord by the door."] },
   // A taking hinted once: the strongbox key lies in the closed case; the walk opens the case, and the solve's own step takes the key.
   take_strongbox_key: { where: "tb-pantry", needs: [], solve: [{ verb: "take", obj: "strongbox_key" }], gives: ["strongbox_key"], clues: ["case", "strongbox_key"],
     hints: ["The key case in the pantry is not for show.", "Open the key case in the pantry, and take the strongbox key."] }
@@ -1155,7 +1191,9 @@ export default {
     "player.rank": { type: "string", start: "tester" },
     "sump_chain.pulled": { type: "boolean", start: false },   // Puzzles by id: drain_sump
     "sump_valve.turned": { type: "boolean", start: false },
-    "tin.shaken": { type: "boolean", start: false }            // Hints lead: rattle_tin
+    "tin.shaken": { type: "boolean", start: false },           // Hints lead: rattle_tin
+    "coffee.checked": { type: "boolean", start: false },       // Never lost: check_coffee, test_cracker
+    "cracker.shaken": { type: "boolean", start: false }
   },
   effects: [
     { time: "day 1 12:00", weekday: "mon" },                  // the game starts at noon

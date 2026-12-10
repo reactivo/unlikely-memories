@@ -22,8 +22,8 @@
 // the point itself, t = 0 the vanishing point:   vp 160,60   poly wall 40,120@1 40,120@0.5 ...   rect and ellipse take plain numbers.
 // Pure: no page; it reads a state (roomDraw, awayFrom), never changes it.
 
-import art from "../content/art.js?v=0.131.0";
-import { placeOf, shut } from "./place.js?v=0.131.0";
+import art from "../content/art.js?v=0.132.0";
+import { placeOf, shut } from "./place.js?v=0.132.0";
 
 const SHAPES = ["rect", "poly", "ellipse", "line", "dots"];
 const num = (s) => { const n = Number(s); if (s === "" || !Number.isFinite(n)) throw new Error(`"${s}" isn't a number`); return n; };
@@ -217,10 +217,11 @@ export function editPicture(picture, e) {
   } catch (err) { return err.message; }
   let draw = picture.draw.map(x => x);
   const has = (id) => draw.some(x => x.id === id);
-  // `remove` takes shape ids, or a prefix pattern ("jag_*": every shape whose id starts with "jag_"; it must match at least one)
+  // `remove` takes shape ids, or a prefix pattern ("jag_*": every shape whose id starts with "jag_"). One already gone does nothing: a rule that
+  // runs again (a rule at an hour, every day) removes what the first day removed. A name that was never a shape of the picture is the checker's
+  // (js/checks/pictures.js, "picture.remove-unknown"), before play.
   for (const id of e.remove || []) {
     const prefix = typeof id === "string" && id.length > 1 && id.endsWith("*") ? id.slice(0, -1) : null;
-    if (prefix !== null ? !draw.some(x => typeof x.id === "string" && x.id.startsWith(prefix)) : !has(id)) return "no such shape: " + id;
     draw = draw.filter(x => prefix !== null ? !(typeof x.id === "string" && x.id.startsWith(prefix)) : x.id !== id);
   }
   for (const shape of e.replace || []) {
@@ -238,7 +239,10 @@ export function editPicture(picture, e) {
     draw = draw.map(x => (x.id === style.id ? { ...x, ...look } : x));
   }
   for (const { after, ...shape } of e.add || []) {
-    if (shape.id && has(shape.id)) return "shape already exists: " + shape.id;
+    if (shape.id && has(shape.id)) {                 // the same shape again (a rule that runs every day) does nothing; another under that id is refused
+      if (JSON.stringify(draw.find(x => x.id === shape.id)) === JSON.stringify(shape)) continue;
+      return "shape already exists: " + shape.id;
+    }
     if (after && !has(after)) return "no such shape: " + after;
     const at = after ? draw.findIndex(x => x.id === after) + 1 : draw.length;
     draw.splice(at, 0, shape);

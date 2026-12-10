@@ -59,13 +59,14 @@
 // The lints of a world as written (everything above but the playthrough: js/checks/lint.js, `lintWorld`; js/checklint.js is their index) run first; the playthrough here only
 // when they found no problem. The checker's cache key (tools/checked.mjs) hashes every file of js/, so both files are in it.
 
-import { parse } from "./parser.js?v=0.131.0";
-import { step, applyChangeSet } from "./engine.js?v=0.131.0";
-import { commandFor } from "./view.js?v=0.131.0";
-import { musicOf } from "./melody.js?v=0.131.0";
-import { withoutPractice } from "./practice.js?v=0.131.0";
-import { Run } from "./walkthrough.js?v=0.131.0";
-import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.131.0";
+import { parse } from "./parser.js?v=0.132.0";
+import { step, applyChangeSet } from "./engine.js?v=0.132.0";
+import { commandFor } from "./view.js?v=0.132.0";
+import { musicOf } from "./melody.js?v=0.132.0";
+import { withoutPractice } from "./practice.js?v=0.132.0";
+import { Run } from "./walkthrough.js?v=0.132.0";
+import { lintWorld, openingCatches, Report, effectsOf, NO_MUSIC } from "./checklint.js?v=0.132.0";
+import { lostProbe } from "./checks/lost.js?v=0.132.0";
 
 export function check(state, pack, bible, { before = null, generated = false } = {}) {
   state = withoutPractice(state);                       // (HELP's practice thing is the pack's: a world never declares it: js/practice.js)
@@ -83,6 +84,10 @@ export function check(state, pack, bible, { before = null, generated = false } =
   lintWorld(state, pack, bible, puzzles, out, { generated });
   if (out.problems.length) return result(false);
 
+  // The good endings (an `end` effect with `outcome: "good"`; a world whose endings carry no outcome: every ending the checker plays): each is played
+  // once more, probing what a player could do off its route (js/checks/lost.js): what a puzzle on its way needs is never lost for good.
+  const ends = effectsOf(state).map(x => x.effect).filter(e => e.end === true && typeof e.picture === "string");
+  const goods = ends.some(e => e.outcome != null) ? new Set(ends.filter(e => e.outcome === "good").map(e => e.picture)) : null;
   // Each ending, from a fresh start (and the pictures they end with).
   const played = new Set(), runs = [];
   const play = (name, id, prefer) => {
@@ -96,6 +101,7 @@ export function check(state, pack, bible, { before = null, generated = false } =
       const why = run.skipped ? null : replayProblem(state, pack, run);   // (a wait by play time, for a mover on a round of seconds, is no command: that ending is not replayed)
       if (why) out.add("play.replay-differs", `ending "${name}": ${why}`);
       played.add(run.state.ending);
+      if (!goods || goods.has(run.state.ending)) new Run(state, puzzles, { prefer, probe: lostProbe(state, puzzles, pack, id, out, { prefer, played: run }) }).solve(id);
     }
     endings[name] = run.played;
     runs.push({ id, solved: run.solved });

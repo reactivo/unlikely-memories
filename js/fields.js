@@ -9,17 +9,17 @@
 // set even where the others only warn. A finding marked `warn` (an unknown field inside music: BRIEF.md §7b) only warns, even
 // where the others refuse: nothing about music is ever refused.
 
-import { ANSWERED } from "./verbs.js?v=0.131.0";
-import { ACTIONS } from "./actions.js?v=0.131.0";
-import { PARTS, LINES } from "./opening.js?v=0.131.0";
-import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.131.0";
-import { DIRECTIONS, FACINGS } from "./space.js?v=0.131.0";
-import { isObject, isLine } from "./shapes.js?v=0.131.0";
-import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.131.0";
-import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.131.0";
-import { PART_IDS } from "./time.js?v=0.131.0";
-import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.131.0";
-import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.131.0";
+import { ANSWERED } from "./verbs.js?v=0.132.0";
+import { ACTIONS } from "./actions.js?v=0.132.0";
+import { PARTS, LINES } from "./opening.js?v=0.132.0";
+import { isExitObject, exitConditions, markedDirs, connectedExit, CONNECT_FIELDS } from "./exits.js?v=0.132.0";
+import { DIRECTIONS, FACINGS } from "./space.js?v=0.132.0";
+import { isObject, isLine } from "./shapes.js?v=0.132.0";
+import { MODIFIERS, CONDITION_FIELDS } from "./conditions.js?v=0.132.0";
+import { PLACE_FIELDS, ROUNDS_FIELDS, shapeProblems } from "./movers.js?v=0.132.0";
+import { PART_IDS } from "./time.js?v=0.132.0";
+import { hasSprite, noSprite, heldThings } from "./sprites.js?v=0.132.0";
+import { FIELDS as MELODY_FIELDS } from "./melody.js?v=0.132.0";
 
 // ---- The list ------------------------------------------------------------------------------------------------------
 // What each piece of a world may have. A thing may also answer a verb (a field named like the action: `take`, `talk`),
@@ -96,7 +96,7 @@ export const FIELDS = {
     sleep: ["sleep"],                                          // the engine's own sleep, to a time a world's rule says (a `time` form)
     confirm: ["confirm", "yes", "no", "style", "arg"],
     ask: ["ask"],
-    end: ["end", "picture", "outcome"], know: ["know"], hint: ["hint"], restart: ["restart"], session: ["session"],
+    end: ["end", "picture", "outcome", "died"], know: ["know"], hint: ["hint"], restart: ["restart"], session: ["session"],
     bring: ["bring"], consume: ["consume"], useAs: ["useAs"], useHow: ["useHow"], listenFor: ["listenFor"],
     "add room": ["add", "id", ...ROOM],
     "add object": ["add", "id", ...OBJECT],

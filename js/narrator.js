@@ -3,15 +3,15 @@
 // without words of their own (a move, a set) say nothing: the rule that caused them says what happened.
 // Pure: never touches the page or the state.
 
-import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.131.0";
-import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.131.0";
-import { activeIds, conditionTone } from "./conditions.js?v=0.131.0";
-import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.131.0";
-import { isMover } from "./movers.js?v=0.131.0";
-import { clean } from "./shapes.js?v=0.131.0";
-import { commandFor } from "./view.js?v=0.131.0";
-import { normalise } from "./parser.js?v=0.131.0";
-import { thingsOf } from "./picture.js?v=0.131.0";
+import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.132.0";
+import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, grammarOf } from "./words.js?v=0.132.0";
+import { activeIds, conditionTone } from "./conditions.js?v=0.132.0";
+import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.132.0";
+import { isMover } from "./movers.js?v=0.132.0";
+import { clean } from "./shapes.js?v=0.132.0";
+import { commandFor } from "./view.js?v=0.132.0";
+import { normalise } from "./parser.js?v=0.132.0";
+import { thingsOf } from "./picture.js?v=0.132.0";
 
 // Story paragraphs for these applied effects: [{ text, style?, img? }]. state = the state after them.
 export function tell(applied, state, pack) {
@@ -50,7 +50,7 @@ export function tell(applied, state, pack) {
                        style: echoStyle(e.kind, e.tone), level: e.level,
                        slot: e.thing !== undefined && Array.isArray(e.sprite) && e.sprite.length ? { sprite: e.sprite } : undefined }));
     }
-    if (e.hint) out.push({ text: timed(pack.framed(text(e.hint, pack), hintText(e, state, pack)), state, pack) });   // the world's frame, then the hint
+    if (e.hint) out.push({ text: timed(pack.framed(text(e.hint, pack), hintText(e, state, pack)) + (e.place ? " " + text("@hintAt", pack, roomInSentence(e.place, state, pack)) : ""), state, pack) });   // the world's frame, then the hint, then the room it is for when not this one
     if (e.describe === "inventory") out.push({ text: inventory(state, pack) });
     else if (e.describe === "time") out.push({ text: timeNow(state, pack, e.at) });
     else if (e.describe === "status") out.push(statusLine(state, pack), ...conditionsLine(state, pack));
@@ -206,12 +206,15 @@ function roomInSentence(id, state, pack) {
 // `lies` line and has been taken (liesNow), then one line for what can be taken and lies there with neither ("There is a {coin} and a
 // {key} here.": lyingLine), then where you are in it. A thing that moves (js/movers.js) has its `here` line marked, if the world didn't
 // mark it, since it is somewhere else each time; one that came in after the description, in the same moment, is left out (`without`:
-// its own line says it comes in).
+// its own line says it comes in). A thing the room's own text marks is named once: its `here` line is left out while it is the line it
+// started with (`hereRetold`, set on the thing when a rule sets its `here`: then the line tells a change and is said again).
 export function describe(state, roomId, pack, without = []) {
   const room = state.world.rooms[roomId];
   const said = (k) => resolveMarks(timed(text(k, pack), state, pack), state, roomId, pack);   // (a bare mark read in this room)
   const lines = [].concat(room.describe ?? room.placeholder ?? []).map(k => ({ text: said(k) }));
-  for (const [id, o] of Object.entries(state.world.objects)) if (o.at === roomId && (hereNow(state, id) || liesNow(state, id)) && !without.includes(id))
+  const roomText = lines.map(l => l.text);                       // (what the room's own text marks: its things' `here` lines do not say it again)
+  for (const [id, o] of Object.entries(state.world.objects)) if (o.at === roomId && (hereNow(state, id) || liesNow(state, id)) && !without.includes(id)
+      && !(hereNow(state, id) && !o.hereRetold && roomText.some(t => marks(t, id))))
     lines.push({ text: isMover(o) && hereNow(state, id) ? markedLine(o.here, id, state, pack, roomId) : said(hereNow(state, id) ? o.here : o.lies) });
   const loose = lyingIn(state, roomId);
   if (loose.length) lines.push({ text: lyingLine(loose, state, pack) });
