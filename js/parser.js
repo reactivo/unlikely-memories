@@ -14,14 +14,14 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.138.1";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.138.1";
-import { inScope, person } from "./place.js?v=0.138.1";
-import { receives } from "./use.js?v=0.138.1";
-import { ACTIONS, isAction } from "./actions.js?v=0.138.1";
-import { distance } from "./fields.js?v=0.138.1";
-import { PRACTICE, VERB } from "./practice.js?v=0.138.1";
-import { text as packText } from "./narrator.js?v=0.138.1";
+import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.139.0";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.139.0";
+import { inScope, person, sourceThing } from "./place.js?v=0.139.0";
+import { receives } from "./use.js?v=0.139.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.139.0";
+import { distance } from "./fields.js?v=0.139.0";
+import { PRACTICE, VERB } from "./practice.js?v=0.139.0";
+import { text as packText } from "./narrator.js?v=0.139.0";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -1082,7 +1082,8 @@ function resolve(phrase, state, W, first, absentOK = false, verb = null) {
   if (here.length === 1) return { id: here[0], ...leadsOf(state.world.objects[here[0]]) };
   const scenery = sceneryHere(state, W).find(s => words.some(w => s.words.includes(w)));
   if (!here.length && scenery) return { scenery: scenery.name, says: scenery.says, sceneryId: scenery.id ?? scenery.words[0], ...leadsOf(scenery) };
-  if (!here.length && absentOK && matches.length === 1) return { id: matches[0], absent: true };
+  // (and what comes from a thing here, a water barrel: TAKE names it before it is there, decision 51)
+  if (!here.length && matches.length === 1 && (absentOK || (verb === "take" && (src => !!src && inScope(state, src))(sourceThing(state, matches[0]))))) return { id: matches[0], absent: true };
   if (here.length > 1) {
     // Already answered ("Which do you mean…?"): the one that was picked for these words.
     const picked = W.picks.find(p => p.phrase === words.join(" ") && here.includes(p.id));

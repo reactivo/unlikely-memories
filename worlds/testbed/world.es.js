@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.138.1";
-import music, { rooms as roomMusic } from "./music.js?v=0.138.1";
-import sprites from "./sprites.js?v=0.138.1";
-import plan from "./plan.js?v=0.138.1";
+import pictures, { endings, visions } from "./pictures.js?v=0.139.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.139.0";
+import sprites from "./sprites.js?v=0.139.0";
+import plan from "./plan.js?v=0.139.0";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -540,6 +540,8 @@ const objects = {
     topics: {
       menu: { open: true, label: "la carta", words: ["carta", "menu", "bebidas", "comida", "cerveza", "te", "bollo"], says: "«Cerveza, tres al día, y la tercera se sube a la cabeza. Té, uno al día. Un bollo, entre las seis y las diez. Una llave, por una moneda»." },
       coin: { about: "coin", label: "la moneda", words: ["moneda", "dinero", "pagar"], says: "«La moneda de la barra. No es mía, y no es tuya, y es justo lo que vale una llave»." },
+      matchbook: { open: true, label: "las cerillas", words: ["cerillas", "cerilla"], says: "«Cerillas, una cartulina», dice Dot. «No son para la cocina»." },
+      chest_key: { open: true, label: "la llave", words: ["llave"], says: "«Una llave es una moneda», dice Dot. «Nada menos»." },
       default: "«No puedo ayudarte con eso», dice Dot, y pule el vaso."
     } },
   beer: { at: null, from: "dot", times: 3, material: "glass", name: "Cerveza", note: "Fría, en un vaso.",
@@ -601,6 +603,26 @@ const objects = {
     consumable: true, heals: 1, eat: "Fresca, y dulce, y se acabó.",
     words: { nouns: ["menta"], adj: ["blanca"], g: "f" }, ...item("coin"),
     examine: "Una pequeña menta blanca." },
+  // Pantalla y orígenes (Diego, 12 de diciembre de 2026): algo gratis que una persona entrega cuando se le pregunta por ello (las cerillas: su tema dice su
+  // frase y llegan), algo que Dot no tiene como tema (la servilleta: se ofrece pidiéndola), algo que es un origen (el tonel: su sidra se coge de él, nunca se pide),
+  // y dos frases del cuento que empiezan mal (la del tonel, con la marca suelta de un nombre propio; la del estante, con un espacio y una marca).
+  matchbook: { at: null, from: "dot", portable: true, material: "soft", name: "Cerillas", note: "Unas pocas en una cartulina.",
+    words: { nouns: ["cerillas", "cerilla"], adj: ["papel"], g: "f", pl: true }, ...item("coin"),
+    lies: "Unas cerillas yacen donde las dejaron.", examine: "Unas cerillas de cartulina, con tres cerillas sin gastar." },
+  napkin: { at: null, from: "dot", portable: true, material: "soft", name: "Servilleta", note: "Fina, y doblada.",
+    words: { nouns: ["servilleta"], adj: ["papel"], g: "f" }, ...item("coin"),
+    lies: "Una servilleta yace donde la dejaron.", examine: "Una servilleta fina de papel, doblada en cuatro." },
+  cask: { at: "tb-bar", name: "Tonel", note: "Sidra, del grifo.",
+    words: { nouns: ["tonel", "barril"], adj: [], g: "m" },
+    here: " {dot} guarda las jarras junto al {tonel}, en la esquina.",
+    examine: "Un tonel achaparrado de roble sobre un soporte, con un grifo de latón." },
+  cider: { at: null, from: "cask", portable: true, material: "glass", name: "Sidra", note: "Un vaso.",
+    words: { nouns: ["sidra"], adj: ["fria"], g: "f" }, ...item("coin"),
+    lies: "Un vaso de sidra yace donde lo dejaron.", examine: "Un vaso de sidra fría y turbia." },
+  shelf: { at: "tb-bar", name: "Estante", note: "Botellas, combado.",
+    words: { nouns: ["estante"], adj: ["botellas"], g: "m" },
+    here: " {estante} recorre la pared, combado de botellas.",
+    examine: "Un estante largo de botellas, combado en el medio." },
   cord: { at: "tb-bar", name: "Cordón", note: "Rojo, junto a la puerta.",
     words: { nouns: ["cordon"], adj: ["rojo"], g: "m" },
     examine: "Un cordón rojo junto a la puerta, colgado de una campanilla de latón." },
@@ -1031,7 +1053,7 @@ const rules = [
          { disconnect: "tb-ways", dir: "s" }, { disconnect: "tb-pit", dir: "s" }, { disconnect: "tb-pit", dir: "n" },
          { move: "pit_steps", to: null }, { move: "pit_gap", to: null },
          { set: "wheel.stage", to: 0 }] },
-  { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }],
+  { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }], then: "default",   // (`then: "default"` tras un final: no se cuenta nada más, ARCHITECTURE.md §3)
     do: [{ say: "Te lanzas por el borde. El suelo sube, bastante despacio, y luego nada despacio." }, { end: true, picture: "fell", outcome: "bad", died: true }] },
   // El despacho: temas que abren temas, y la pregunta.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },

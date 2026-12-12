@@ -2,7 +2,7 @@
 // in a room): `chainOf`, `placeOf`, `shut`, `within`, `carried`; whether a thing is `noticed`; `person`, the one test for a person,
 // and `holderOf`; and `inScope`, whether a thing is within your reach. Pure: reads the state, never changes it.
 
-import { PRACTICE } from "./practice.js?v=0.138.1";
+import { PRACTICE } from "./practice.js?v=0.139.0";
 
 // The one walk through what holds what (a mint in a tin in a bag in a room). Things inside things go no deeper than this.
 const DEPTH = 5;
@@ -38,6 +38,13 @@ export const within = (g, inner, outer) => chainOf(g, inner).includes(outer);
 // "her", "him" and what you say to someone, the standard TALK, GIVE and TAKE, and who would take what you give all use it
 // (rules read it as `<id>.person`).
 export const person = (o) => !!o && (o.topics != null || o.talk != null);
+
+// The thing a thing comes from when that source is a thing and no person (`from`: a water barrel, a cask): taken from it, never ordered or
+// asked for (decision 51; js/engine.js `wanted`, js/view.js, js/walkthrough.js). Null when it comes from nothing, or from a person.
+export function sourceThing(g, id) {
+  const from = g.world.objects[id]?.from, src = typeof from === "string" ? g.world.objects[from] : null;
+  return src && !person(src) ? from : null;
+}
 
 // The person who has this thing, if one does: the nearest thing it is in, or in what it is in, that is a person (a stamp in
 // Mrs Pell's hand). Null when nobody has it. (Rules read it as `<id>.holder`.)

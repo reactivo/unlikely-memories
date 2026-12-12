@@ -4,7 +4,7 @@
 // A few actions are handled here in full (look, take…); every other action (js/actions.js) answers with its
 // standard reply from the pack (replies.<action>, varied).
 
-import { ACTIONS, BUILT_IN } from "./actions.js?v=0.138.1";
+import { ACTIONS, BUILT_IN } from "./actions.js?v=0.139.0";
 
 const reachable = { "$obj.place": { in: ["$here", "player"] } };   // in the room or carried (or inside those)
 const reachable2 = { "$obj2.place": { in: ["$here", "player"] } };  // the same for the action's second object
@@ -96,11 +96,16 @@ const rules = [
   // do you sleep?"; else the sleep.
   { id: "std_sleep_refused", match: { verb: "sleep" }, if: [{ "$here.sleep": { "!=": null } }], do: [{ say: "$here.sleep" }] },
 
-  // A thing that comes from someone or something (`from`, decisions 40, 44, 45): ORDER it, BUY it, ASK FOR it or ASK its source FOR it
+  // A thing that comes from someone or something (`from`, decisions 40, 44, 45): ORDER it, BUY it, ASK FOR it or ASK its source FOR it, TAKE it from a thing
   // (or about it), where its source is, and it comes (the engine's `bring`: js/engine.js, wanted and bring): set in front of you, or
   // into your hands if it can be carried, with its `brought` line; `times` times, each once the last is gone (while the last is
   // there, its `already` line or the stock one); else its `again` line.
   { id: "std_bring", match: { verb: ["order", "buy", "ask"] }, if: [{ "$wanted": { "!=": null } }], do: [{ bring: "$wanted" }] },
+  // TAKE what comes from a thing (a water barrel, a cask: no person, so no ordering or asking): the thing comes from it, taken (the pack's `tookFrom`).
+  { id: "std_take_from", match: { verb: "take" }, if: [{ "$wanted": { "!=": null } }], do: [{ bring: "$wanted" }] },
+  // Asking a person ABOUT a free thing of theirs (decision 51): the topic's line, and then the thing comes as ORDER brings it (`$gives`: only when it can).
+  { id: "std_ask_gives", match: { verb: "ask" }, if: [{ "$gives": { "!=": null } }, { "$obj.topics.$topic.says": { "!=": null } }],
+    do: [{ say: "$obj.topics.$topic.says" }, { know: "$obj.topics.$topic.opens" }, { bring: "$gives", said: true }] },   // (the topic's line is the giving: no stock line after it; the thing's own `brought` line still)
 
   // Food and drink (`consumable: true`, decisions 42 and 43): EAT or DRINK it where it is in reach, carried or not (not what someone
   // holds), and it is used up, with what it does: its line (`eat` or `drink`, else the stock one) as the heal's line (`heals: n`), and

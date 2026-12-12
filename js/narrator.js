@@ -3,15 +3,15 @@
 // without words of their own (a move, a set) say nothing: the rule that caused them says what happened.
 // Pure: never touches the page or the state.
 
-import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.138.1";
-import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, whoOf as grammarFor, properOf } from "./words.js?v=0.138.1";
-import { activeIds, conditionTone } from "./conditions.js?v=0.138.1";
-import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.138.1";
-import { isMover } from "./movers.js?v=0.138.1";
-import { clean } from "./shapes.js?v=0.138.1";
-import { commandFor } from "./view.js?v=0.138.1";
-import { normalise } from "./parser.js?v=0.138.1";
-import { thingsOf } from "./picture.js?v=0.138.1";
+import { worldTime, parts, partAt, hhmm } from "./time.js?v=0.139.0";
+import { PROPERTY_WORD, ANSWER_WORD, propertyText, answerText, whoOf as grammarFor, properOf } from "./words.js?v=0.139.0";
+import { activeIds, conditionTone } from "./conditions.js?v=0.139.0";
+import { placeOf, noticed, shut, holderOf, chainOf } from "./place.js?v=0.139.0";
+import { isMover } from "./movers.js?v=0.139.0";
+import { clean } from "./shapes.js?v=0.139.0";
+import { commandFor } from "./view.js?v=0.139.0";
+import { normalise } from "./parser.js?v=0.139.0";
+import { thingsOf } from "./picture.js?v=0.139.0";
 
 // Story paragraphs for these applied effects: [{ text, style?, img? }]. state = the state after them.
 export function tell(applied, state, pack) {
@@ -63,7 +63,26 @@ export function tell(applied, state, pack) {
     if (e.inView) out.push(...cameIntoView(out, part, e.inView, state, pack));   // what came into view: marked, or said where it lies
     if (e.aside) for (let i = from; i < out.length; i++) out[i] = { ...out[i], style: styled(out[i].style) };   // the world's own: set apart
   }
-  return out;
+  return out.map(p => (typeof p.text === "string" && !/\b(sys|echo|status)\b/.test(p.style || "") && capitalised(p.text) !== p.text ? { ...p, text: capitalised(p.text) } : p));   // every paragraph of story starts with a capital
+}
+
+// A paragraph of story text starting with a capital and no leading space, also when it opens with a mark (`{benches|x} line…` reads "Benches
+// line…": the label's first letter, the mark the same thing; a bare `{benches}` becomes `{Benches|benches}`), a quote or an opening mark
+// («, ¿, ¡, a dash). Only the first letter: never the inside of a paragraph. A paragraph that opens with a command (`…`) or anything that is
+// not a letter stays as it is. (The system's own lines and lists of commands are not passed here.)
+export function capitalised(t) {
+  if (typeof t !== "string") return t;
+  const s = t.replace(/^\s+/, "");
+  const lead = /^[\s"'“”‘’«»¿¡(\[—–-]*/u.exec(s)[0].length, rest = s.slice(lead);
+  const up = (c) => c.toUpperCase();
+  if (rest[0] === "{") {
+    const m = /^\{([^{}]*)\}/.exec(rest);
+    if (!m || !/^\p{L}/u.test(m[1].split("|")[0])) return s;
+    const [label, id] = m[1].includes("|") ? [m[1].slice(0, m[1].indexOf("|")), m[1].slice(m[1].indexOf("|") + 1)] : [m[1], m[1]];
+    if (label[0] === up(label[0])) return s;
+    return s.slice(0, lead) + "{" + up(label[0]) + label.slice(1) + "|" + id + "}" + rest.slice(m[0].length);
+  }
+  return /^\p{Ll}/u.test(rest) ? s.slice(0, lead) + up(rest[0]) + rest.slice(1) : s;
 }
 
 // ---- What comes into view (decisions 14, 35, 36) ----------------------------------------------------------------
@@ -137,7 +156,22 @@ export function markOf(state, word, roomId, pack) {
 // A text with each bare mark that names one thing (markOf) and is not its id written out as `{word|id}`; anything else as written.
 export function resolveMarks(t, state, roomId, pack) {
   if (typeof t !== "string" || !t.includes("{")) return t;
-  return t.replace(/\{([^|{}]+)\}/g, (m, word) => { const r = markOf(state, word, roomId, pack); return r.id && r.id !== word ? `{${word}|${r.id}}` : m; });
+  return t.replace(/\{([^|{}]+)\}/g, (m, word) => {
+    const r = markOf(state, word, roomId, pack);
+    if (!r.id) return m;
+    const label = properSpelling(state, r.id, word, pack);        // a proper name's word is shown as the name spells it
+    return label ? (label === word && r.id === word ? m : `{${label}|${r.id}}`) : r.id !== word ? `{${word}|${r.id}}` : m;
+  });
+}
+// The word as the name of a thing with a proper name spells it ("casildo" in "Casildo, el hortelano": "Casildo"), or null: the thing is not
+// proper (properOf: the oak door stays "the oak door"), or the word is no word of its name. Case and accents aside, whole words only.
+function properSpelling(state, id, word, pack) {
+  const o = state.world.objects[id], name = o?.name ? text(o.name, pack) : null;
+  if (!name || !properOf(o, name, pack)) return null;
+  const w = fold(String(word).trim());
+  if (!w) return null;
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u"), at = re.exec(fold(name));
+  return at ? name.slice(at.index, at.index + w.length) : null;
 }
 
 // A text with its first mention of a thing marked, `{label|id}`, or null if it names it nowhere a mark may go. The mention is its
@@ -233,7 +267,7 @@ export function describe(state, roomId, pack, without = []) {
   const inside = state.player.in && state.world.objects[state.player.in];        // you're in or on something here
   if (inside && roomId === state.player.at)
     lines.push({ text: text(inside.enterable === "on" ? "@youAreOn" : "@youAreIn", pack, listName(state.player.in, state, pack), undefined, undefined, whoOf(inside, pack)) });
-  return lines;
+  return lines.map(l => ({ ...l, text: capitalised(l.text) }));
 }
 
 // The world's intro (its opening's `intro`, BRIEF.md §3): the short text shown once as a new game starts, in a paragraph of its own above
@@ -241,7 +275,7 @@ export function describe(state, roomId, pack, without = []) {
 // story. [] for a world with none (a placeholder game).
 export function introOf(state, pack) {
   const t = state.opening?.intro;
-  return typeof t === "string" && t.trim() ? [{ text: resolveMarks(timed(text(t, pack), state, pack), state, state.player.at, pack) }] : [];
+  return typeof t === "string" && t.trim() ? [{ text: capitalised(resolveMarks(timed(text(t, pack), state, pack), state, state.player.at, pack)) }] : [];
 }
 
 // Is a thing's `here` line said where it lies? A thing that can be taken: until it is first taken (decision 33, Inform's initial

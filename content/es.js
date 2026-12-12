@@ -277,6 +277,8 @@ export default {
   ate: (n, w) => `Te comes ${el(n[0], w[0])}.`, drank: (n, w) => `Te bebes ${el(n[0], w[0])}.`,
   // Algo que viene de alguien o de algo (js/engine.js, `bring`), cuando no tiene una frase propia para ello: n = [la cosa].
   brought: (n, w) => `Te ponen delante ${el(n[0], w[0])}.`,
+  // ...y lo que viene de una cosa, no de una persona (un tonel), se coge de ella: n = [la cosa, su origen].
+  tookFrom: (n, w) => `Coges ${el(n[0], w[0])} ${de(n[1], w[1])}.`,
   stillHere: (n, w) => `Ya tienes ${el(n[0], w[0])} delante.`,
   haveOne: (n, w) => `Ya tienes ${el(n[0], w[0])}.`,
   noMore: () => "No queda más.",

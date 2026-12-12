@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined, inSentence, whoOf } from "./narrator.js?v=0.138.1";
-import { properOf } from "./words.js?v=0.138.1";
-import { parse } from "./parser.js?v=0.138.1";
-import { answers } from "./engine.js?v=0.138.1";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.138.1";
-import { ACTIONS } from "./actions.js?v=0.138.1";
-import { carried, within, person, holderOf, placeOf, inScope } from "./place.js?v=0.138.1";
-import { receives } from "./use.js?v=0.138.1";
-import { spellings, called } from "./names.js?v=0.138.1";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.138.1";
-import { openness } from "./picture.js?v=0.138.1";
-import { LISTEN } from "./opening.js?v=0.138.1";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.138.1";
+import { text, tell, listName, nameOf, joined, inSentence, whoOf } from "./narrator.js?v=0.139.0";
+import { properOf } from "./words.js?v=0.139.0";
+import { parse } from "./parser.js?v=0.139.0";
+import { answers } from "./engine.js?v=0.139.0";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.139.0";
+import { ACTIONS } from "./actions.js?v=0.139.0";
+import { carried, within, person, holderOf, placeOf, inScope, sourceThing } from "./place.js?v=0.139.0";
+import { receives } from "./use.js?v=0.139.0";
+import { spellings, called } from "./names.js?v=0.139.0";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.139.0";
+import { openness } from "./picture.js?v=0.139.0";
+import { LISTEN } from "./opening.js?v=0.139.0";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.139.0";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -286,14 +286,25 @@ export function basicActions(state, t, id, held = inHands(state, id), memo = new
     add(phraseFor(state, t, verb), is(verb));
   }
   if (typeof o.use === "string" && o.use) add(phraseFor(state, t, o.use), is(o.use));
-  // what comes from it (`from`): Order X, or Buy X for what it costs (`requires`), worded with that thing's name
+  // what comes from it (`from`), by what it is (decision 51): Buy X when it costs (`requires`); else from a thing (a cask) it is taken ("Take X"); from a person, Order X when it is eaten or drunk (it is served), and any other free thing is handed over by the conversation's own topic for it
+  // (nothing apart), or, with no topic for it, by asking for it ("Ask Dot for X"), the pack's `steps.askFor`.
   for (const [x, thing] of Object.entries(state.world.objects)) if (thing.from === id) {
-    const verb = thing.requires ? "buy" : "order", c = b[verb] && wording(state, t, x, b[verb], (a) => a.verb === verb && a.obj === x, memo);
+    const topics = Object.entries(o.topics || {}).some(([k, tp]) => k !== "default" && tp && typeof tp === "object" && (k === x || tp.about === x));
+    const verb = thing.requires ? "buy" : sourceThing(state, x) ? "take" : thing.consumable === true ? "order" : null;   // (what costs is bought, from a kiosk too)
+    const c = verb ? b[verb] && wording(state, t, x, b[verb], (a) => a.verb === verb && a.obj === x, memo)
+      : person(o) && !topics ? askingFor(state, t, id, x, memo) : null;
     if (c) out.push(c);
   }
   if (op && id === op.hints) add(b.listen, is(...LISTEN));
   const ok = offering(state, t, id, memo);
   return out.filter(c => c === tryLock ? answered(look(memo, state, t, c), state).works : ok(c));
+}
+
+// "Ask Dot for X", the step worded as commandFor words it, only when the parser reads it back as that step (the world's own wording of a thing,
+// its `actions`, may come first in commandFor and read as something else). Null otherwise.
+function askingFor(state, t, who, x, memo) {
+  const step = { verb: "ask", obj: who, obj2: x }, c = commandFor(state, t, step), r = c && look(memo, state, t, c).r;
+  return r?.actions?.length === 1 && sameStep(r.actions[0], step) ? c : null;
 }
 
 // ---- A step of a puzzle, worded --------------------------------------------------------------------------------------------------

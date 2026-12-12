@@ -244,6 +244,8 @@ export default {
   ate: (n, w) => `You eat ${theW(n[0], w[0])}.`, drank: (n, w) => `You drink ${theW(n[0], w[0])}.`,
   // A thing that comes from someone or something (js/engine.js, `bring`), when it has no line of its own for it: n = [the thing].
   brought: (n, w) => `${The(n[0], w[0])} ${w[0]?.pl ? "are" : "is"} put in front of you.`,
+  // ...and a thing that comes from a thing, not a person (a cask), is taken from it: n = [the thing, its source].
+  tookFrom: (n, w) => `You take ${theW(n[0], w[0])} from ${theW(n[1], w[1])}.`,
   stillHere: (n, w) => `${The(n[0], w[0])} ${w[0]?.pl ? "are" : "is"} in front of you already.`,
   haveOne: (n, w) => `You already have ${theW(n[0], w[0])}.`,
   noMore: (n, w) => `There ${w[0]?.pl ? "are" : "is"} no more ${n[0]} to be had.`,

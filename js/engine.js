@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.138.1";
-import standardVerbs from "./verbs.js?v=0.138.1";
-import { DIRECTIONS, BACK } from "./space.js?v=0.138.1";
-import { compilePlan, roomBeside } from "./plan.js?v=0.138.1";
-import { clean, isLine } from "./shapes.js?v=0.138.1";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.138.1";
-import { readPicture, editPicture } from "./picture.js?v=0.138.1";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.138.1";
-import * as opening from "./opening.js?v=0.138.1";
-import { PRACTICE } from "./practice.js?v=0.138.1";
-import { translate as translateUse } from "./use.js?v=0.138.1";
-import { placeOf, chainOf, shut, person, holderOf, noticed } from "./place.js?v=0.138.1";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.138.1";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.138.1";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.138.1";
-import { ACTIONS, isAction } from "./actions.js?v=0.138.1";
-import { makeSleeping } from "./sleeping.js?v=0.138.1";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.138.1";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.138.1";
-import { answerLine } from "./speech.js?v=0.138.1";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.138.1";
-import { hintSteps, hintRun, hintPlace, Run } from "./walkthrough.js?v=0.138.1";
+import { random, between } from "./random.js?v=0.139.0";
+import standardVerbs from "./verbs.js?v=0.139.0";
+import { DIRECTIONS, BACK } from "./space.js?v=0.139.0";
+import { compilePlan, roomBeside } from "./plan.js?v=0.139.0";
+import { clean, isLine } from "./shapes.js?v=0.139.0";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.139.0";
+import { readPicture, editPicture } from "./picture.js?v=0.139.0";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.139.0";
+import * as opening from "./opening.js?v=0.139.0";
+import { PRACTICE } from "./practice.js?v=0.139.0";
+import { translate as translateUse } from "./use.js?v=0.139.0";
+import { placeOf, chainOf, shut, person, holderOf, noticed, sourceThing } from "./place.js?v=0.139.0";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.139.0";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.139.0";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.139.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.139.0";
+import { makeSleeping } from "./sleeping.js?v=0.139.0";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.139.0";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.139.0";
+import { answerLine } from "./speech.js?v=0.139.0";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.139.0";
+import { hintSteps, hintRun, hintPlace, Run } from "./walkthrough.js?v=0.139.0";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -129,7 +129,7 @@ export function step(state, input) {
     apply(g, { end: true, outcome: "bad", died: true, ...(g.pictures.died ? { picture: "died" } : {}) }, {}, out, "died");   // (died: the note says so) with the world's `died` picture, if it has one
   }
   felt(g, out.applied, out.refused_way);
-  const { viewed, lists, waiting, woke: _, trusted: _t, depth: _d, refused_way: _w, ...told } = out;   // (the moment's own bookkeeping)
+  const { viewed, lists, waiting, woke: _, ending: _e, trusted: _t, depth: _d, refused_way: _w, ...told } = out;   // (the moment's own bookkeeping)
   return { next: g, ...told };
 }
 
@@ -439,7 +439,7 @@ function run(g, rule, action, out) {
   const was = out.trusted;
   out.trusted = !!(rule.fixed || STANDARD.has(rule));
   each(g, rule.do, action, out, rule.id + "#");
-  if (rule.then === "default") {
+  if (rule.then === "default" && !out.ending) {                  // (an ending is the last word: no standard verb after it)
     const std = standardVerbs.find(r => !r.unlessAnswered && fits(g, r, action));   // (a rule that asked for the default has answered: no guard on it)
     if (std) run(g, std, action, out);
   }
@@ -550,6 +550,7 @@ function read(g, path, action) {
   if (path === "$exit.needs") return exitNow(g, g.player.at, action.dir, action).needs ?? null;   // what the way wants you to hold, when you don't
   if (path === "$speech.answer") return answerLine(g);                       // what people answer while a condition holds your tongue (js/speech.js)
   if (path === "$word.reply") return g.vocab?.[action.verb]?.reply ?? null;  // the reply a world gave the action's verb (`add word`)
+  if (path === "$gives") return gives(g, action);                            // the free thing a person's topic hands over, as it says its line
   if (path === "$wanted") return wanted(g, action);                          // the thing ORDER, BUY or ASK asks for, from its source here
   if (/^\$\w+$/.test(path) && path !== "$obj" && path !== "$here" && Object.hasOwn(action, path.slice(1))) return action[path.slice(1)] ?? null;   // "$topic"
   path = path.replace(/\.\$(\w+)/g, (_, k) => "." + (action[k] ?? ""));      // "$obj.topics.$topic.says": the action's topic
@@ -634,7 +635,7 @@ const givesAgain = (g, id) => typeof g.world.objects[id]?.from === "string" && !
 // names it): it comes from its puzzle, not from the one it comes from.
 const ahead = (g, id) => {
   const open = Object.values(g.puzzles || {}).filter(p => !solved(g, p) && (p.gives || []).includes(id));
-  return open.length > 0 && !open.some(p => (p.solve || []).some(s => s && typeof s === "object" && ["order", "buy", "ask"].includes(s.verb) && [s.obj, s.obj2, s.topic].includes(id)));
+  return open.length > 0 && !open.some(p => (p.solve || []).some(s => s && typeof s === "object" && ["order", "buy", "ask", "take"].includes(s.verb) && [s.obj, s.obj2, s.topic].includes(id)));
 };
 const met = (g, need) => (g.puzzles[need] ? solved(g, g.puzzles[need]) : had(g, need));
 // A thing no puzzle gives: it lies somewhere in the world (or comes into it), for the player to find.
@@ -858,7 +859,7 @@ function endCondition(g, id, action, out, key) {
 function each(g, list, action, out, key) {
   const at = { list, i: 0 };
   (out.lists ??= []).push(at);
-  try { list.forEach((e, i) => { at.i = i; apply(g, e, action, out, key + i); }); } finally { out.lists.pop(); }
+  try { for (let i = 0; i < list.length; i++) { at.i = i; apply(g, list[i], action, out, key + i); if (out.ending) break; } } finally { out.lists.pop(); }   // the story ended: nothing more is applied
 }
 // Does a list being applied describe this room after the effect it has reached ({ describe: "$here" } or the room's id)?
 function describedLater(out, room) {
@@ -1225,6 +1226,7 @@ const EFFECTS = {
     if (e.died !== undefined && (e.died !== true || e.outcome !== "bad")) return refuse(`a death that is an ending is { end: true, outcome: "bad", died: true }, not ${JSON.stringify({ outcome: e.outcome, died: e.died })}`);
     const first = !g.ended;
     g.ended = true;
+    out.ending = true;                               // nothing more of this turn is applied or told (`each`, `run`), but the end's own lines
     if (first) g.ending = e.picture ?? null;        // the first ending is the one (a second `end` changes nothing)
     done(clean({ end: true, picture: e.picture }));
     if (first) {                                     // after the ending's own text: play time and rooms seen (grey), then the line
@@ -1252,29 +1254,26 @@ const EFFECTS = {
     if (!out.trusted) return refuse("only the game itself can do " + e.session);
     done({ session: e.session });
   },
-  bring(g, e, action, out, key) {  // a thing comes from its source (the standard ORDER, BUY, ASK FOR): js/verbs.js, std_bring
+  bring(g, e, action, out, key) {  // a thing comes from its source (the standard ORDER, BUY, ASK FOR, TAKE from a thing): js/verbs.js, std_bring
     const { refuse } = outcome(e, out);
     const id = fill(g, e.bring, action), o = g.world.objects[id];
     if (!o) return refuse("no such object: " + id);
     // A refusal: generic (never offered) when it is so already or no more are to be had; not when it says what it costs (`lacking`, the
     // thing's own line or the pack's, which names what you need: a clue, so "Buy ticket" is offered without the coin)
-    const no = (say, things, generic = true) => { apply(g, { say, ...(things ? { things } : {}) }, action, out, key + ":no"); if (generic) out.answer = { ...out.answer, generic: true }; };
-    // how many have come: `n` in all (its lines go by it); a `daily` thing's `times` count afresh each day (decision 50), by `today`
-    const rec = g.served?.[id], served = rec?.n ?? 0, day = parts(worldTime(g), g.time?.weekday).day;
-    const count = o.daily === true ? (rec?.day === day ? rec.today ?? 0 : 0) : served, times = o.times ?? 1;
-    // the last one isn't gone yet: said first, whatever else holds (decision 48: a second coffee with one on the table says so), in the
-    // thing's own `already` line when it has one (decision 55), else the stock one
-    if (o.at != null) return o.already != null ? no(o.already) : no(placeOf(g, id) === "player" ? "@haveOne" : "@stillHere", [id]);
-    // a puzzle's gift is not had from its holder before that puzzle (the stock line; generic, so "Order X" is not offered either)
-    if (ahead(g, id)) return no("@notYet");
-    // `times` does not stop it while a puzzle not yet solved still needs the thing, and it is out of play (it is, here: `at` null)
-    if ((count >= times && !stillNeeded(g, id)) || (Array.isArray(o.if) && !holds(g, o.if, action))) return no(o.again ?? "@noMore", o.again ? null : [id]);
-    // what it costs (decision 41): only while you hold that thing (anywhere on you); `spends` takes it; without it, its `lacking` line
+    const no = bringRefusal(g, id, action);
+    if (no) {
+      apply(g, { say: no.say, ...(no.things ? { things: no.things } : {}) }, action, out, key + ":no");
+      if (no.generic) out.answer = { ...out.answer, generic: true };
+      return;
+    }
+    const served = g.served?.[id]?.n ?? 0, rec = g.served?.[id], day = parts(worldTime(g), g.time?.weekday).day, count = o.daily === true ? (rec?.day === day ? rec.today ?? 0 : 0) : served;
     const needs = typeof o.requires === "string" && g.world.objects[o.requires] ? o.requires : null;
-    if (needs && priceHeld(g, needs) === null) return no(o.lacking ?? "@lacking", o.lacking ? null : [needs], false);
     const lines = o.brought, line = Array.isArray(lines) ? lines[Math.min(served, lines.length - 1)] : lines;   // a list: one each time, in order
     (g.served ??= {})[id] = { n: served + 1, ...(o.daily === true ? { day, today: count + 1 } : {}) };
-    apply(g, line != null ? { say: line } : { say: "@brought", things: [id] }, action, out, key + ":brought");
+    // what comes from a thing (a cask, a barrel) is taken from it, not put in front of you (the pack's `tookFrom`); the thing's own line first
+    // (handed over by a person's own line, their topic for it: that line is the giving, so the pack's stock line is not said after it; the thing's own `brought`
+    // line, which its world wrote, still is: `said: true`, std_ask_gives)
+    if (e.said !== true || line != null) apply(g, line != null ? { say: line } : sourceThing(g, id) && !needs ? { say: "@tookFrom", things: [id, o.from] } : { say: "@brought", things: [id] }, action, out, key + ":brought");
     if (needs && o.spends === true) pay(g, needs, action, out, key + ":spent");   // you paid
     apply(g, { move: id, to: o.portable ? "player" : placeOf(g, o.from) }, action, out, key + ":move");   // in front of you; a thing you can carry, into your hands
   },
@@ -1338,14 +1337,19 @@ EFFECTS.unfilter = EFFECTS.filter;
 EFFECTS.disconnect = EFFECTS.connect;
 
 // ---- Things that come from someone -----------------------------------------------------------------------------
-// What ORDER, BUY or ASK asks for (decision 40): a thing with `from` whose source is here (in your room, or with you). ORDER and BUY name it
+// What ORDER, BUY, ASK or TAKE asks for (decision 40): a thing with `from` whose source is here (in your room, or with you). ORDER and BUY name it
 // (and may name the source: "order tea from Dot", "pídele un té a Dot"), or name nothing where only one thing comes from a source here;
 // ASK names the source (or the parser takes the one you're talking to) and the thing, as a topic about it (its key is the thing's id, or
 // it is `about` it) or after "for" ("ask Dot for the tea"). ASK ABOUT a thing the source has a topic for is that topic, not this
-// (decision 51); ASK FOR it (the parser's `askFor`) is. Null when nothing asked for comes from here.
+// (decision 51), but for a free thing of a person (`gives`, below); ASK FOR it (the parser's `askFor`) is. TAKE (also "take X from Y") is for
+// what comes from a thing, a cask: never a person's (decision 51). Null when nothing asked for comes from here.
 function wanted(g, action) {
   const objects = g.world.objects, here = (id) => !!objects[id] && [g.player.at, "player"].includes(placeOf(g, id));
   const comes = (id) => typeof objects[id]?.from === "string" && here(objects[id].from);
+  if (action.verb === "take") {                                    // from a thing; the thing itself, once it is out of play (else the standard TAKE)
+    const id = action.obj;
+    return id && sourceThing(g, id) && objects[id].at == null && comes(id) && (!action.obj2 || action.obj2 === objects[id].from) ? id : null;
+  }
   if (action.verb === "ask") {
     const src = action.obj, topic = action.topic && objects[src]?.topics?.[action.topic];
     const asked = [action.obj2, action.topic, topic && typeof topic === "object" ? topic.about : null].find(x => objects[x]?.from === src);
@@ -1357,6 +1361,38 @@ function wanted(g, action) {
   if (!action.obj && action.text) return null;                     // something the game has never heard of ("order sword"): nothing comes
   const all = Object.keys(objects).filter(id => comes(id) && (!action.obj || objects[id].from === action.obj));   // nothing named, or only the source
   return all.length === 1 ? all[0] : null;
+}
+
+// The free thing of a person that asking them ABOUT it hands over, with the topic's line (decision 51, as changed on 12 December 2026): the
+// thing whose topic this is (its key, or its `about`), when its source is the person asked and is here, it costs nothing (`requires`) and it
+// can come now (bringRefusal: the same guards as ORDER). Null otherwise: then the topic's line stands alone, as for a thing that costs.
+function gives(g, action) {
+  const objects = g.world.objects, src = action.obj, topic = action.topic && objects[src]?.topics?.[action.topic];
+  if (action.verb !== "ask" || action.askFor || !topic || typeof topic !== "object" || action.topic === "default" || !person(objects[src])) return null;
+  const id = [action.topic, topic.about].find(x => objects[x]?.from === src);
+  if (!id || objects[id].requires != null || !wanted(g, { verb: "order", obj: id, obj2: src }) || bringRefusal(g, id, action)) return null;
+  return id;
+}
+
+// Why a thing that comes from its source cannot come now: { say, things?, generic } (the line that says so), or null when it can. The one
+// reading of "can it come": `bring` tells it, and so does a person's topic that hands a free thing over (`gives`).
+function bringRefusal(g, id, action) {
+  const o = g.world.objects[id];
+  const no = (say, things, generic = true) => ({ say, ...(things ? { things } : {}), generic });
+  // how many have come: `n` in all (its lines go by it); a `daily` thing's `times` count afresh each day (decision 50), by `today`
+  const rec = g.served?.[id], served = rec?.n ?? 0, day = parts(worldTime(g), g.time?.weekday).day;
+  const count = o.daily === true ? (rec?.day === day ? rec.today ?? 0 : 0) : served, times = o.times ?? 1;
+  // the last one isn't gone yet: said first, whatever else holds (decision 48: a second coffee with one on the table says so), in the
+  // thing's own `already` line when it has one (decision 55), else the stock one
+  if (o.at != null) return o.already != null ? no(o.already) : no(placeOf(g, id) === "player" ? "@haveOne" : "@stillHere", [id]);
+  // a puzzle's gift is not had from its holder before that puzzle (the stock line; generic, so "Order X" is not offered either)
+  if (ahead(g, id)) return no("@notYet");
+  // `times` does not stop it while a puzzle not yet solved still needs the thing, and it is out of play (it is, here: `at` null)
+  if ((count >= times && !stillNeeded(g, id)) || (Array.isArray(o.if) && !holds(g, o.if, action))) return no(o.again ?? "@noMore", o.again ? null : [id]);
+  // what it costs (decision 41): only while you hold that thing (anywhere on you); `spends` takes it; without it, its `lacking` line
+  const needs = typeof o.requires === "string" && g.world.objects[o.requires] ? o.requires : null;
+  if (needs && priceHeld(g, needs) === null) return no(o.lacking ?? "@lacking", o.lacking ? null : [needs], false);
+  return null;
 }
 
 // ---- USE ----------------------------------------------------------------------------------------------------------

@@ -21,14 +21,14 @@
 //                                                   the takes of what it gives; never the walk
 // Also the walks it needs, which the checks read too (js/checks/space.js): route, lockOn, opensByWaiting, atHour, ruleMoves.
 
-import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.138.1";
-import { placeOf, inScope, chainOf, shut } from "./place.js?v=0.138.1";
-import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.138.1";
-import { moveTo, worldTime, parts } from "./time.js?v=0.138.1";
-import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.138.1";
-import { DIRECTIONS } from "./space.js?v=0.138.1";
-import { ACTIONS } from "./actions.js?v=0.138.1";
-import { FIELDS } from "./fields.js?v=0.138.1";
+import { step, applyChangeSet, holds, exitNow, had } from "./engine.js?v=0.139.0";
+import { placeOf, inScope, chainOf, shut, sourceThing, person } from "./place.js?v=0.139.0";
+import { isExitObject, exitTo, waysOf } from "./exits.js?v=0.139.0";
+import { moveTo, worldTime, parts } from "./time.js?v=0.139.0";
+import { moverIds, placeNow, placeHolding, inSeconds } from "./movers.js?v=0.139.0";
+import { DIRECTIONS } from "./space.js?v=0.139.0";
+import { ACTIONS } from "./actions.js?v=0.139.0";
+import { FIELDS } from "./fields.js?v=0.139.0";
 
 // ---- A step of a solve ---------------------------------------------------------------------------------------------------------------
 // The fields an action of a solve may have (the engine's own: js/parser.js gives them, js/engine.js step reads them; the list is js/fields.js's
@@ -58,7 +58,7 @@ export function actionOf(state, s) {
   const away = [a.obj, a.obj2].filter(id => id !== undefined && !(objects[id] && inScope(state, id)));
   for (const id of away) if (!objects[id]) return { why: `"${id}" is no thing of the world` };
   // Out of reach: only a verb that may name a thing from afar names it (and whoever you ask is here: what you ask for may not be).
-  const may = (id) => fromAfar(state, a.verb) && !(a.verb === "ask" && id === a.obj);
+  const may = (id) => (fromAfar(state, a.verb) && !(a.verb === "ask" && id === a.obj)) || (a.verb === "take" && id === a.obj && !!sourceThing(state, id) && inScope(state, objects[id].from));   // (TAKE names what comes from a thing here, as it is not yet)
   const lost = away.find(id => !may(id));
   if (lost) return { why: `"${lost}" is not in reach there`, lost };
   if (away.length) a.absent = away;
@@ -89,6 +89,15 @@ export function stepOf(a) {
 // Are these two the same step (fields in any order; words said or answered without regard to case, as the engine reads them)?
 export const sameStep = (x, y) => JSON.stringify(sorted(stepOf(x))) === JSON.stringify(sorted(stepOf(y)));
 const sorted = (s) => (s && typeof s === "object" ? Object.fromEntries(Object.entries(s).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, k === "text" ? String(v).trim().toLowerCase() : v])) : s);
+
+// The step that gets a thing from its source, as a player would say it (decision 51; the hints say it too, js/view.js commandFor): BUY a thing that
+// costs; TAKE one that comes from a thing (a cask); from a person ORDER what is eaten or drunk (it is served), and ask them for anything else free.
+export function askedFor(state, thing, price) {
+  const o = state.world.objects[thing];
+  if (price) return { verb: "buy", obj: thing };
+  if (sourceThing(state, thing)) return { verb: "take", obj: thing };
+  return o?.consumable === true || !person(state.world.objects[o?.from]) ? { verb: "order", obj: thing } : { verb: "ask", obj: o.from, obj2: thing };
+}
 
 // ---- The walks -----------------------------------------------------------------------------------------------------------------------
 // The world's clock moved to the next time it is h:00 (null if the engine refuses).
@@ -330,12 +339,13 @@ export class Run {
     this.openAround(thing);
     if (this.problem) return;
     this.act({ verb: "take", obj: thing }, "take");
-    if (!this.problem && !this.state.player.carrying.includes(thing)) this.fail("play.take-failed", `taking "${thing}" didn't pick it up`);
+    // (a take that ended the story took nothing more, the ending being the last word: no failed take, the walk is over there)
+    if (!this.problem && !this.state.ended && !this.state.player.carrying.includes(thing)) this.fail("play.take-failed", `taking "${thing}" didn't pick it up`);
   }
 
   // A thing that comes from someone or something (`from`: sold, ordered, given on asking; BRIEF.md "A price of several things") and is not in the world yet is had as
   // a player has it: its price first (`requires`, got as any thing is; holding one of its chain, `remains`, pays), then to its source (found, if it moves), and asked
-  // for it there: BUY with a price, ORDER without (the engine's own: js/verbs.js std_bring). A source shut at that hour, or out of what it gives, is a fault said plainly.
+  // for it there: BUY with a price; without, TAKE from a thing, ORDER what is eaten or drunk, else asking the person for it (askedFor; the engine's own: js/verbs.js std_bring). A source shut at that hour, or out of what it gives, is a fault said plainly.
   bring(thing, forPuzzle) {
     const objects = () => this.state.world.objects, o = objects()[thing], source = o.from, price = typeof o.requires === "string" ? o.requires : null;
     if (price) {
@@ -347,7 +357,7 @@ export class Run {
     if (moverIds(this.state).includes(source)) this.find(source, forPuzzle, { obj: source });
     else { const at = placeOf(this.state, source); if (this.state.world.rooms[at]) this.go(at); }
     if (this.problem) return;
-    this.act({ verb: price ? "buy" : "order", obj: thing }, "take");
+    this.act(askedFor(this.state, thing, price), "take");
     // (in hand; or, for one that is not carried (a glass of beer, a bag of peanuts, drunk or eaten where it is), had: js/engine.js)
     const got = () => this.state.player.carrying.includes(thing) || (objects()[thing]?.portable !== true && had(this.state, thing));
     if (!this.problem && !got()) this.fail("play.source-failed", `"${forPuzzle}" needs "${thing}", which comes from "${source}", but asking for it there didn't bring it`);

@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.138.1";
-import music, { rooms as roomMusic } from "./music.js?v=0.138.1";
-import sprites from "./sprites.js?v=0.138.1";
-import plan from "./plan.js?v=0.138.1";
+import pictures, { endings, visions } from "./pictures.js?v=0.139.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.139.0";
+import sprites from "./sprites.js?v=0.139.0";
+import plan from "./plan.js?v=0.139.0";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -545,6 +545,8 @@ const objects = {
     topics: {
       menu: { open: true, label: "the menu", words: ["menu", "drinks", "food", "beer", "tea", "bun"], says: "\"Beer, three a day, and the third goes to your head. Tea, one a day. A bun, between six and ten. A key, for a coin.\"" },
       coin: { about: "coin", label: "the coin", words: ["coin", "money", "pay"], says: "\"The coin on the counter. It is not mine, and it is not yours, and it is exactly the price of a key.\"" },
+      matchbook: { open: true, label: "the matchbook", words: ["matchbook", "matches"], says: "\"Matches, one card of them,\" says Dot. \"Not for the stove.\"" },
+      chest_key: { open: true, label: "the key", words: ["key"], says: "\"A key is a coin,\" says Dot. \"Nothing less.\"" },
       default: "\"Can't help you with that,\" says Dot, and polishes the glass."
     } },
   beer: { at: null, from: "dot", times: 3, material: "glass", name: "Beer", note: "Cold, in a glass.",
@@ -606,6 +608,26 @@ const objects = {
     consumable: true, heals: 1, eat: "Cool, and sweet, and gone.",
     words: { nouns: ["mint"], adj: ["white"] }, ...item("coin"),
     examine: "A small white mint." },
+  // Screen and sources (Diego, 12 December 2026): a free thing a person hands over when asked about it (the matchbook: its topic says its line and it
+  // comes), one with no topic of Dot's (the napkin: offered as asking for it), a thing that is a source (the cask: its cider is taken from it, never ordered),
+  // and two lines of story text that start badly (the cask's, with a proper name's bare mark; the shelf's, with a space and a mark).
+  matchbook: { at: null, from: "dot", portable: true, material: "soft", name: "Matchbook", note: "A few matches in a card.",
+    words: { nouns: ["matchbook", "matches"], adj: ["paper"] }, ...item("coin"),
+    lies: "A matchbook lies where it was put down.", examine: "A paper matchbook, with three matches left." },
+  napkin: { at: null, from: "dot", portable: true, material: "soft", name: "Napkin", note: "Thin, and folded.",
+    words: { nouns: ["napkin"], adj: ["paper"] }, ...item("coin"),
+    lies: "A napkin lies where it was put down.", examine: "A thin paper napkin, folded in four." },
+  cask: { at: "tb-bar", name: "Cask", note: "Cider, from the tap.",
+    words: { nouns: ["cask", "barrel"], adj: [] },
+    here: " {dot} keeps the mugs by the {cask}, in the corner.",
+    examine: "A squat oak cask on a stand, with a brass tap." },
+  cider: { at: null, from: "cask", portable: true, material: "glass", name: "Cider", note: "A glass of it.",
+    words: { nouns: ["cider"], adj: ["cold"] }, ...item("coin"),
+    lies: "A glass of cider lies where it was put down.", examine: "A glass of cold, cloudy cider." },
+  shelf: { at: "tb-bar", name: "Shelf", note: "Bottles, bowed.",
+    words: { nouns: ["shelf"], adj: ["bottle"] },
+    here: " {shelf} runs along the wall, bowed with bottles.",
+    examine: "A long shelf of bottles, bowed in the middle." },
   cord: { at: "tb-bar", name: "Cord", note: "Red, by the door.",
     words: { nouns: ["cord"], adj: ["red"] },
     examine: "A red cord by the door, hung from a small brass bell." },
@@ -1036,7 +1058,7 @@ const rules = [
          { disconnect: "tb-ways", dir: "s" }, { disconnect: "tb-pit", dir: "s" }, { disconnect: "tb-pit", dir: "n" },
          { move: "pit_steps", to: null }, { move: "pit_gap", to: null },
          { set: "wheel.stage", to: 0 }] },
-  { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }],
+  { id: "jump_roof", match: { verb: "jump" }, if: [{ "player.at": "tb-roof" }], then: "default",   // (`then: "default"` after an ending: nothing more is told, ARCHITECTURE.md §3)
     do: [{ say: "You step off the edge. The floor comes up, quite slowly, and then not slowly at all." }, { end: true, picture: "fell", outcome: "bad", died: true }] },   // (a death that is an ending: the end note says "You died", the engine says no more)
   // The office: topics that open topics, and the question.
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
