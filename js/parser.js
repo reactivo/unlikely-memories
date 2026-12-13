@@ -14,14 +14,14 @@
 // controller hands it back to the next parse(): a reply whose words pick out exactly one candidate finishes the
 // original command with it; a reply that fits none, or several, is read as a new command (PARSER.md layer 0).
 
-import { holds, answers, ANSWER_LENGTH } from "./engine.js?v=0.139.0";
-import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.139.0";
-import { inScope, person, sourceThing } from "./place.js?v=0.139.0";
-import { receives } from "./use.js?v=0.139.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.139.0";
-import { distance } from "./fields.js?v=0.139.0";
-import { PRACTICE, VERB } from "./practice.js?v=0.139.0";
-import { text as packText } from "./narrator.js?v=0.139.0";
+import { holds, answers, ANSWER_LENGTH, topicLabel } from "./engine.js?v=0.140.0";
+import { exitTo, wayAt, wayOf, waysOf, waysAsThings } from "./exits.js?v=0.140.0";
+import { inScope, person, sourceThing } from "./place.js?v=0.140.0";
+import { receives } from "./use.js?v=0.140.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.140.0";
+import { distance } from "./fields.js?v=0.140.0";
+import { PRACTICE, VERB } from "./practice.js?v=0.140.0";
+import { text as packText } from "./narrator.js?v=0.140.0";
 
 // Lower case, no accents, punctuation out except separators (. , ;). What's particular to a language comes from its pack's
 // grammar (words.grammar): its elisions written out in full (French "l'oiseau" → "le oiseau") and its folds: what a keyboard
@@ -379,7 +379,7 @@ function withWorld(words, state) {
       const multi = runs(names[id].nouns, skip);
       if (multi.length) names[id].multi = multi;
     }
-    if (o.topics) topics[id] = Object.fromEntries(Object.entries(o.topics).map(([k, v]) => [k, typeof v === "object" ? normWords(v) : v]));
+    if (o.topics) topics[id] = Object.fromEntries(Object.entries(o.topics).map(([k, v]) => [k, typeof v === "object" ? { ...normWords(v), shown: norm([topicLabel(k, v)])[0] } : v]));
     if (o.parts) parts[id] = o.parts.map(normWords);
   }
   // HELP's practice thing (js/practice.js): a thing of the world with one of its nouns wins over it
@@ -1056,13 +1056,14 @@ function partner(state, W) {
 
 // Which of someone's topics do these words name? The topic's key, or null.
 // A topic's label is asked as it is shown ("Ask about the fourth floor"): the topic whose label these words are, whole, comes
-// first; then the first whose words are among them, a word of several words (a label, "tablón de anuncios") as one.
+// first (`shown`: the label by engine.js topicLabel, the one the screen shows, written or not); then the first whose words are
+// among them, a word of several words (a label, "tablón de anuncios") as one.
 function topicOf(phrase, topics, W) {
   const words = phrase.filter(w => !W.preps.has(w) && !W.articles.has(w));
   const run = (x) => x.split(" ").filter(t => !W.preps.has(t) && !W.articles.has(t));
   const has = (r) => r.length > 0 && words.some((_, i) => r.every((t, k) => words[i + k] === t));
   const topic = Object.entries(topics).filter(([k, t]) => k !== "default" && t && typeof t === "object");
-  const found = topic.find(([, t]) => t.label && run(t.label).join(" ") === words.join(" ")) ||
+  const found = topic.find(([, t]) => t.shown && run(t.shown).join(" ") === words.join(" ")) ||
                 topic.find(([, t]) => (t.words || []).some(e => has(run(e))));
   return found ? found[0] : null;
 }

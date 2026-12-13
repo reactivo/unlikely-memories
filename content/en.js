@@ -48,7 +48,7 @@ export default {
   // (`at`: the room's name in a sentence); a hint for what is right here has no `at` and reads plain: "Try `Take key`, then `Open door`."
   hintDo: (groups) => groups.some(g => g.at) ? "Try: " + groups.map(g => (g.at ? "in " + g.at + ", " : "") + g.cmds.join(", then ")).join("; ") + "." : "Try " + groups.flatMap(g => g.cmds).join(", then ") + ".",
   askAbout: (l) => `Ask about ${l}`,   // a topic offered after someone answers you ("Ask about umbrella")
-  talkedOut: (d, w) => `You have nothing else to talk about with ${theW(d.name, w)}${d.forNow ? " (for now)" : ""}.`,   // after they answer, when nothing is left
+  talkedOut: (d, w) => `Nothing new to ask ${theW(d.name, w)}${d.forNow ? " (for now)" : ""}.`,   // after they answer, when nothing is left to ask in this visit ("(for now)" while they have topics not yet uncovered)
   noWay: ["You can't go that way.", "There's no way through there.", "That way leads nowhere."],
   hereAlready: "It's right here.",                                  // "go to the lamp" with the lamp here and not a way out
   // When nothing makes sense of what you typed: in the world's voice, never about words (several, varied).
@@ -320,7 +320,7 @@ export default {
   // Interface
   options: "Settings",
   sound: { title: "SOUND", onoff: "Sound on/off", music: "Music", tone: "Room", sounds: "Sounds" },   // the SOUND block of the options (ui/soundpanel.js)
-  a11y: { story: "Story", command: "Type a command", send: "Send" },
+  a11y: { story: "Story", command: "Type a command", send: "Send", heard: "heard" },
   graphics: { title: "GRAPHICS", crt: "CRT effect", reflections: "Reflections" },   // the GRAPHICS block of the options (ui/graphicspanel.js)
   panel: { game: "GAME", restart: "Restart game", quit: "Quit" },
   // The landing page (ui/home.js). The game's name is not translated. The buttons show in capitals (home.css): CONTINUE on a world with a saved game, NEW GAME always.

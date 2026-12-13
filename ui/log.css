@@ -10,6 +10,7 @@
     --command-mark:  var(--color-mark);        /* its brackets */
     --command-hover: var(--color-highlight);   /* the whole command, brackets too, under the pointer */
     --command-bg:    transparent;              /* optional background behind the whole command */
+    --command-heard: var(--color-text-dim);    /* the words of a command already heard (a topic whose line you have heard), the brackets as any command's */
     --command-open:  "<";                      /* character(s) before a command */
     --command-close: ">";                      /* character(s) after a command */
   }
@@ -68,6 +69,7 @@
       --command-text: var(--past);
       --command-mark: var(--past);
       --command-hover: var(--past);
+      --command-heard: var(--past);
       --object: var(--past);
       --object-mark: var(--past);
       --object-hover: var(--past);
@@ -353,6 +355,16 @@
     &:hover,
     &:hover::before,
     &:hover::after {
+      color: var(--command-hover);
+    }
+
+    /* Heard (a topic whose line you have heard): its words in the log's grey; still tappable, with the pointer, the hover colour
+       and the focus ring of any command (log.js adds the class; the story text is the same). */
+    &.heard {
+      color: var(--command-heard);
+    }
+
+    &.heard:hover {
       color: var(--command-hover);
     }
 

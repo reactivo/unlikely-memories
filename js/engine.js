@@ -4,28 +4,28 @@
 // The effects are a table of handlers (EFFECTS), keyed and ordered as fields.js FIELDS.effect (the order an effect with two main keys
 // is read in); TOUCHES says which id each kind touches.
 
-import { random, between } from "./random.js?v=0.139.0";
-import standardVerbs from "./verbs.js?v=0.139.0";
-import { DIRECTIONS, BACK } from "./space.js?v=0.139.0";
-import { compilePlan, roomBeside } from "./plan.js?v=0.139.0";
-import { clean, isLine } from "./shapes.js?v=0.139.0";
-import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.139.0";
-import { readPicture, editPicture } from "./picture.js?v=0.139.0";
-import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.139.0";
-import * as opening from "./opening.js?v=0.139.0";
-import { PRACTICE } from "./practice.js?v=0.139.0";
-import { translate as translateUse } from "./use.js?v=0.139.0";
-import { placeOf, chainOf, shut, person, holderOf, noticed, sourceThing } from "./place.js?v=0.139.0";
-import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.139.0";
-import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.139.0";
-import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.139.0";
-import { ACTIONS, isAction } from "./actions.js?v=0.139.0";
-import { makeSleeping } from "./sleeping.js?v=0.139.0";
-import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.139.0";
-import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.139.0";
-import { answerLine } from "./speech.js?v=0.139.0";
-import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.139.0";
-import { hintSteps, hintRun, hintPlace, Run } from "./walkthrough.js?v=0.139.0";
+import { random, between } from "./random.js?v=0.140.0";
+import standardVerbs from "./verbs.js?v=0.140.0";
+import { DIRECTIONS, BACK } from "./space.js?v=0.140.0";
+import { compilePlan, roomBeside } from "./plan.js?v=0.140.0";
+import { clean, isLine } from "./shapes.js?v=0.140.0";
+import { isExitObject, exitTo, exitConditions, wayAt, connectedExit, waysOf } from "./exits.js?v=0.140.0";
+import { readPicture, editPicture } from "./picture.js?v=0.140.0";
+import { worldTime, parts, partAt, moveTo, schedule as scheduleOf, occursBetween, WEEKDAYS } from "./time.js?v=0.140.0";
+import * as opening from "./opening.js?v=0.140.0";
+import { PRACTICE } from "./practice.js?v=0.140.0";
+import { translate as translateUse } from "./use.js?v=0.140.0";
+import { placeOf, chainOf, shut, person, holderOf, noticed, sourceThing } from "./place.js?v=0.140.0";
+import { checkSet, ownerOf, adding, removing, effectKind, RANGES, ENGINE_ECHOES } from "./fields.js?v=0.140.0";
+import { hasSprite, hasPortrait, spriteRows, fallbackRows } from "./sprites.js?v=0.140.0";
+import { propertyWords, ASK_KEY, foldAnswer, grammarOf } from "./words.js?v=0.140.0";
+import { ACTIONS, isAction } from "./actions.js?v=0.140.0";
+import { makeSleeping } from "./sleeping.js?v=0.140.0";
+import { activeIds, keptFilters, declarationProblems, conditionTone } from "./conditions.js?v=0.140.0";
+import { filterProblem, parseFilter, switched, MOMENTS, COUNTS } from "./filters.js?v=0.140.0";
+import { answerLine } from "./speech.js?v=0.140.0";
+import { runMovers, placeMovers, placeChange, moverIds, inSeconds, onTheClock, shapeProblems } from "./movers.js?v=0.140.0";
+import { hintSteps, hintRun, hintPlace, Run } from "./walkthrough.js?v=0.140.0";
 
 // Game ms of quiet after each command of the player: room ambience stays silent until it has passed. The world's own
 // rules (events, consequences) and scheduled rules ignore it.
@@ -84,11 +84,14 @@ export function step(state, input) {
     }
     if (action.obj) g.lastObj = action.obj;                      // what "it" means next time
     sleeping.conditionHold(g, action, out);                    // a condition's hold on your tongue or your feet
-    // Talking to someone: they're who "ask about…" goes to next; a question asked is remembered for this visit (it's
-    // no longer offered after they answer, until you come back to the room).
+    // Talking to someone: they're who "ask about…" goes to next. A topic asked is heard: the line it says as it stands now, taken before
+    // the action's effects run (what a rule of the ask changes is a new line, so the topic is new again; ARCHITECTURE.md §3).
     if (["talk", "ask", "say"].includes(action.verb) && g.world.objects[action.obj]?.topics) g.talkingTo = action.obj;
-    if (action.verb === "ask" && action.topic && action.topic !== "?" && action.obj)
-      g.asked[action.obj] = [...new Set([...(g.asked[action.obj] || []), action.topic])];
+    if (action.verb === "ask" && action.topic && action.topic !== "?" && action.obj) {
+      g.asked = { ...g.asked, [action.obj]: [...new Set([...(g.asked?.[action.obj] || []), action.topic])] };   // asked this visit: it leaves the list
+      const topic = g.world.objects[action.obj]?.topics?.[action.topic];
+      if (topic && typeof topic === "object") g.heard = { ...g.heard, [action.obj]: { ...g.heard?.[action.obj], [action.topic]: heardKey(topic) } };
+    }
     for (const id of [action.obj2, action.obj]) if (id) {        // and the things mentioned lately, newest first,
       g.mentioned = [id, ...(g.mentioned || []).filter(x => x !== id)].slice(0, 6);   // for "lo" / "la" / "them"
     }
@@ -98,7 +101,7 @@ export function step(state, input) {
     if (action.verb === "go" && action.dir && g.player.at === wentFrom && !g.ended) out.refused_way = true;   // a way you could not go, whatever the reason: the picture shakes (felt)
     if (open && !g.pending.question && !g.ended) g.pending.question = open;
   }
-  if (g.player.at !== startedIn) g.asked = {};                 // a new room: conversations start afresh
+  if (g.asked && g.player.at !== startedIn) delete g.asked;    // a new room: conversations start afresh (what you heard is kept); the key is there only once something is asked
   const held1 = holding(g);                                     // what your command gave you and took from you: its echoes
   holdingEchoes(g, held0, held1, out);
   const n0 = out.applied.length, came0 = cameIntoView(g, out);   // what your command brought into view
@@ -232,6 +235,11 @@ const answerText = (t) => (typeof t === "string" ? t.trim().slice(0, ANSWER_LENG
 // A question answered from a set of answers, not in words: a yes/no one (`confirm`), or SLEEP's "How long do you sleep?" (its
 // `choices`). Anything else typed drops it; a blank Enter does nothing; a session command drops it.
 const choosing = (q) => !!(q?.yesNo || q?.choices);
+// What is kept of a topic's line when it is asked (`state.heard`): the line itself, as it is now; a topic's own words of a list are kept as written.
+// A topic's label, the one owner: how the screen names it ("Ask about <label>") and the first way the parser reads typed words
+// (js/parser.js, topicOf): the one written, else its first word, else its key. Text and typing agree because both read this.
+export const topicLabel = (key, topic) => topic.label ?? topic.words?.[0] ?? key;
+export const heardKey = (topic) => (typeof topic.says === "string" ? topic.says : JSON.stringify(topic.says ?? null));
 // The question for words waiting (`ask`), if any: the one asked, or the one a yes/no question was asked over (`then`).
 export const askedFor = (state) => { const q = state.pending.question; return (choosing(q) ? q.then : q) ?? null; };
 // Does an empty line count now? Only as the answer to a question for words waiting on top (`ask`). With nothing asked, at a

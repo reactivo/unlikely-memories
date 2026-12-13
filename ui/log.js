@@ -24,9 +24,9 @@
 //   `Look`              a command → shown as <LOOK>; clicking runs it
 //   {tin of mints|tin}  an object (label|id; just {door} when they're the same) → plain text; clicking examines it
 
-import { spriteSVG, examineSVG } from "./sprite.js?v=0.139.0";
-import { mount as mountFollow } from "./follow.js?v=0.139.0";
-import { figures } from "./crt.js?v=0.139.0";
+import { spriteSVG, examineSVG } from "./sprite.js?v=0.140.0";
+import { mount as mountFollow } from "./follow.js?v=0.140.0";
+import { figures } from "./crt.js?v=0.140.0";
 
 // Phrase fade-in timing: each phrase starts a little after the one before (a short gap + a bit per character).
 // The fade itself lasts --duration-phrase (tokens.css).
@@ -56,6 +56,7 @@ export function mount(root, on, crop) {
   // The fading pieces of the reveal still going (the text and pictures phraseReveal has set to fade in); finishReveal ends only these,
   // never every .ph the story ever wrote. Dropped once everything has appeared (the next reveal starts a new list).
   let fading = [];
+  let heardWord = "";   // the pack's word said after a heard command's own words (a11y.heard), set by update()
   let hints = [];   // the start room's objects (hint()): { o, at: when it has appeared (performance.now() time), shown: in view }
   let stopHints = () => {};   // ends hint() (an object touched, the room left, a new game)
   let lookHints = () => {};   // outlines the objects that have just come into view (hint())
@@ -145,7 +146,8 @@ export function mount(root, on, crop) {
   // level: a health line (an echo, STATUS) gets the five health bars before it, the first `level` filled (0 to 5; 0 is all empty).
   // slot: the echo of a thing you gained or lost gets a small inventory slot before it, with the thing's sprite: { sprite: rows }
   // (no sprite: no slot at all, just the words; also for a saved line that kept an empty slot).
-  function say(text, cls, art, instant, level, slot) {
+  // heard: the commands of the text that are heard topics (a topics line), drawn with the `heard` class (log.css).
+  function say(text, cls, art, instant, level, slot, heard) {
     const p = document.createElement("p");
     if (cls) p.className = cls;
     let into = p;                                                   // where the text goes
@@ -158,7 +160,7 @@ export function mount(root, on, crop) {
     if (level >= 0 && level <= 5) into.appendChild(bars(level));    // (older saves have no level: plain text)
     const inSlot = slotArt(slot);
     if (inSlot) into.appendChild(held(inSlot));                     // (older saves have no slot: plain text)
-    build(into, text);
+    build(into, text, heard);
     if (!instant && !(cls && cls.split(" ").includes("cmd"))) phraseReveal(into, p.querySelector(".figure"));
     current().appendChild(p);
     if (art) looks.add(p.querySelector(".figure"));                 // (drawn when it has a size, before it is first painted)
@@ -208,12 +210,15 @@ export function mount(root, on, crop) {
 
   // Build story text into an element: plain parts, `commands` (buttons that run them) and {objects} (buttons that
   // examine them), punctuation right after a marker kept with it.
-  function build(into, text) {
+  function build(into, text, heard) {
     String(text).split(/(`[^`]*`|\{[^}]*\})/).forEach(part => {
       if (!part) return;
       if (part[0] === "`") {                                        // `Command` → <COMMAND> button
         const cmdText = part.slice(1, -1);
-        into.appendChild(marker("command text-command", cmdText, () => on.useCommand(cmdText)));
+        const isHeard = !!heard?.includes(cmdText), m = marker(isHeard ? "command text-command heard" : "command text-command", cmdText, () => on.useCommand(cmdText));
+        // Heard is not shown by colour alone: its name is its own words, then the pack's word in brackets (it begins with the visible text, so voice control finds it).
+        if (isHeard && heardWord) m.setAttribute("aria-label", `${cmdText} (${heardWord})`);
+        into.appendChild(m);
       } else if (part[0] === "{") {                                 // {label|id} → object button ({word}: its id is the word, a bare mark of a noun
                                                                     // being written out {word|id} by the narrator: js/narrator.js, resolveMarks)
         const [label, id] = part.slice(1, -1).split("|");
@@ -241,6 +246,7 @@ export function mount(root, on, crop) {
   return {
     // On a language change: the log's label for screen readers. When the story is over: its objects go inert.
     update(prev, next) {
+      heardWord = next.pack.a11y.heard;
       if (!prev || prev.state.lang !== next.state.lang) root.setAttribute("aria-label", next.pack.a11y.story);
       root.classList.toggle("over", !!next.state.ended);
       root.querySelectorAll(".object:not(.past *)").forEach(o => disable(o, !!next.state.ended));
@@ -301,9 +307,9 @@ export function mount(root, on, crop) {
     // Is the newest text in view? (Then text the world adds on its own is followed; otherwise the story stays put.)
     atEnd: follow.atEnd,
     // Add a dim suggestion line, unless it's the same as the line just above.
-    suggest(text) {
-      const last = root.lastElementChild?.lastElementChild;
-      if (last && last.dataset.suggest === text) return;
+    suggest(text, heard = []) {
+      const last = root.lastElementChild?.lastElementChild, key = [text, ...heard].join("\n\u0000");   // (the same words with another command heard are another line)
+      if (last && last.dataset.suggest === key) return;
       // It belongs to the answer just shown: following it shows that answer again from its start, not from the suggestion
       // (which scrolled the command and the object's picture under the picture: Diego, 27 Oct 2026). Only once that
       // answer has been followed (a clicked object: the examine was followed first). An answer not followed yet (the topics
@@ -311,7 +317,7 @@ export function mount(root, on, crop) {
       // reaching back to the follow before it showed an old line at the top, from a room or two back (the opening's last
       // command when you talked to Fadimata, and every topic after: Diego, 4 Nov 2026).
       follow.suggesting();
-      say(text, "sys suggest").dataset.suggest = text;
+      say(text, "sys suggest", undefined, false, undefined, undefined, heard).dataset.suggest = key;
     }
   };
 }

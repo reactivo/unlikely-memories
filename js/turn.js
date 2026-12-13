@@ -3,15 +3,15 @@
 // builds no text: the engine and the narrator do; the screen is ui/'s, told here what to show. What it shares lives in js/current.js;
 // a session command (undo, save…) goes to js/session.js.
 
-import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.139.0";
-import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.139.0";
-import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.139.0";
-import { parse, retype, namedUnknown, readLines } from "./parser.js?v=0.139.0";
-import { inScope } from "./place.js?v=0.139.0";
-import { describe, text, listName, joined, whoOf } from "./narrator.js?v=0.139.0";
-import { suggestion, topicsLine, story, offers, examineCommand } from "./view.js?v=0.139.0";
-import { walk, tripWords } from "./map.js?v=0.139.0";
-import * as soundpanel from "../ui/soundpanel.js?v=0.139.0";
+import { state, setState, packOf, view, clock, ui, mix, graphics, transcript, keep, keepForUndo } from "./current.js?v=0.140.0";
+import { session, confirmed, restart, autosave, restarting } from "./session.js?v=0.140.0";
+import { step, nextDue, takesBlank, withoutYesNo } from "./engine.js?v=0.140.0";
+import { parse, retype, namedUnknown, readLines } from "./parser.js?v=0.140.0";
+import { inScope } from "./place.js?v=0.140.0";
+import { describe, text, listName, joined, whoOf } from "./narrator.js?v=0.140.0";
+import { suggestion, topicsOffer, story, offers, examineCommand } from "./view.js?v=0.140.0";
+import { walk, tripWords } from "./map.js?v=0.140.0";
+import * as soundpanel from "../ui/soundpanel.js?v=0.140.0";
 
 const QUIET_RETRY = 500;      // ms to wait before trying again when the world can't act yet (you're typing…)
 
@@ -140,8 +140,8 @@ export function play(raw) {
   // After someone answers (talking, asking, saying something to them): what you could ask them about next.
   const talked = parsed.actions.findLast(a => ["talk", "ask", "say"].includes(a.verb) && a.obj);
   if (talked && !again && !state.ended && !state.pending.question && state.talkingTo === talked.obj && inScope(state, talked.obj)) {
-    const line = topicsLine(state, pack, talked.obj);
-    if (line) suggest(line);
+    const offer = topicsOffer(state, pack, talked.obj);
+    if (offer) suggest(offer.text, offer.heard);
   }
   if (again) restart({ said: true });                  // (BEGIN AGAIN: the engine has said againYes)
   else { schedule(); autosave(); }
@@ -294,9 +294,10 @@ export function seenText(pack) {
 }
 
 // Show a suggestion line (after clicking an object or item). Not a turn.
-function suggest(text) {
+// `heard`: the commands of the line that you have heard already (the topics line: drawn grey, still tappable; ui/log.js).
+function suggest(text, heard) {
   if (!text) return;
-  ui.log.suggest(text);
+  ui.log.suggest(text, heard);
   ui.log.toEnd();
   ui.prompt.focus();
 }

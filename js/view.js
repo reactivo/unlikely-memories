@@ -3,19 +3,19 @@
 // by a standard rule that only shows its examine (verbs.js `EXAMINED`, std_read) when its EXAMINE is the standard one too; which rule
 // answers comes from engine.js `answers`, tried on a copy of the state. Pure.
 
-import { text, tell, listName, nameOf, joined, inSentence, whoOf } from "./narrator.js?v=0.139.0";
-import { properOf } from "./words.js?v=0.139.0";
-import { parse } from "./parser.js?v=0.139.0";
-import { answers } from "./engine.js?v=0.139.0";
-import { EXAMINED, ANSWERED } from "./verbs.js?v=0.139.0";
-import { ACTIONS } from "./actions.js?v=0.139.0";
-import { carried, within, person, holderOf, placeOf, inScope, sourceThing } from "./place.js?v=0.139.0";
-import { receives } from "./use.js?v=0.139.0";
-import { spellings, called } from "./names.js?v=0.139.0";
-import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.139.0";
-import { openness } from "./picture.js?v=0.139.0";
-import { LISTEN } from "./opening.js?v=0.139.0";
-import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.139.0";
+import { text, tell, listName, nameOf, joined, inSentence, whoOf } from "./narrator.js?v=0.140.0";
+import { properOf } from "./words.js?v=0.140.0";
+import { parse } from "./parser.js?v=0.140.0";
+import { answers, heardKey, topicLabel } from "./engine.js?v=0.140.0";
+import { EXAMINED, ANSWERED } from "./verbs.js?v=0.140.0";
+import { ACTIONS } from "./actions.js?v=0.140.0";
+import { carried, within, person, holderOf, placeOf, inScope, sourceThing } from "./place.js?v=0.140.0";
+import { receives } from "./use.js?v=0.140.0";
+import { spellings, called } from "./names.js?v=0.140.0";
+import { wayOf, waysOf, thingsFor, waysAsThings } from "./exits.js?v=0.140.0";
+import { openness } from "./picture.js?v=0.140.0";
+import { LISTEN } from "./opening.js?v=0.140.0";
+import { actionOf, sameStep, ANSWER } from "./walkthrough.js?v=0.140.0";
 
 // A command that names the room's scenery is answered by it only when it looks at it (its `says`, or "nothing special"):
 // any other verb gets the stock "There's not much you can do with the door" (the parser's @sceneryOther), so it isn't
@@ -93,42 +93,48 @@ function known(state) {
 }
 
 // The topics someone offers to talk about: their own (those they have an answer for), about things you've come
-// across (held, seen, a place you've been) or ideas that have come up, not yet asked. Topic fields: `about` (the
-// object, room or idea it's about; else its key), `open` (offered from the start), `label` (how the command names
-// it; else its first word). [{ key, label }]
+// across (held, seen, a place you've been) or ideas that have come up. Topic fields: `about` (the object, room or idea it's
+// about; else its key), `open` (offered from the start), `label` (how the command names it; else its first word).
+// [{ key, label, heard }], not yet asked in this visit (`state.asked`: it leaves the list, and a new visit lists it again): the new ones
+// first, then the heard ones (grey), each group in the order written. A topic is heard while the line
+// kept for it when it was asked (`state.heard`, js/engine.js) is the line it says now: a line a rule or a change has since altered
+// makes it new again; a game saved before has nothing heard.
 export function offeredTopics(state, id) {
   const topics = state.world.objects[id]?.topics;
   if (!topics) return [];
-  const seen = known(state), asked = new Set(state.asked?.[id] || []);
-  return Object.entries(topics)
+  const seen = known(state), kept = state.heard?.[id] || {}, asked = new Set(state.asked?.[id] || []);
+  const all = Object.entries(topics)
     .filter(([k, t]) => k !== "default" && t && typeof t === "object" && !asked.has(k) && (t.open || seen.has(t.about ?? k)))
-    .map(([k, t]) => ({ key: k, label: t.label ?? t.words?.[0] ?? k }));
+    .map(([k, t]) => ({ key: k, label: topicLabel(k, t), heard: Object.hasOwn(kept, k) && kept[k] === heardKey(t) }));
+  return [...all.filter(x => !x.heard), ...all.filter(x => x.heard)];
 }
 
-// The line shown after someone answers you: what you could ask them about, as commands ("Mr Ambrose: `Ask about
-// umbrella` or `Ask about crate`."), at most five. When there's nothing to offer: "You have nothing else to talk
-// about with Mr Ambrose.", with "(for now)" while they still have topics you haven't uncovered. Null for someone with
-// no topics at all. (What you've asked is forgotten when you enter a room, js/engine.js: everything you know about is
-// offered again on your next visit.)
-export function topicsLine(state, t, id) {
+// The topics line as the screen draws it: { text, heard }. `text` is what is said after someone answers you: what you could ask them
+// about, as commands ("Mr Ambrose:\n`Ask about umbrella`,\n`Ask about crate`."), at most five, the new ones first so a heard one never
+// pushes a new one out; `heard`: the commands of the list that are heard (the screen draws them grey and still tappable; ui/log.js).
+// Nothing left to ask in this visit: "Nothing new to ask Mr Ambrose (for now)." alone, "(for now)" while they still have
+// topics you haven't uncovered. Null for someone with no topics at all. What you asked leaves the list for the visit; what you heard is kept for the whole game.
+export function topicsOffer(state, t, id) {
   const topics = state.world.objects[id]?.topics;
   if (!topics) return null;
   const memo = new Map();
   const offered = offeredTopics(state, id).filter(x => worthOffering(text("@askAbout", t, x.label), state, t, memo)).slice(0, 5);
   const name = nameOf(id, state, t);
-  if (!offered.length) {
-    const seen = known(state);
-    const hidden = Object.entries(topics).some(([k, x]) => k !== "default" && x && typeof x === "object" && !x.open && !seen.has(x.about ?? k));
-    // (named in a sentence, with its article: "with the fitter", "con el doctor Mabbott"; the heading above is the name on its own)
-    return text("@talkedOut", t, { name: listName(id, state, t), forNow: hidden }, undefined, undefined, whoOf(state.world.objects[id], t));
-  }
+  const seen = known(state);
+  const hidden = Object.entries(topics).some(([k, x]) => k !== "default" && x && typeof x === "object" && !x.open && !seen.has(x.about ?? k));
+  // (named in a sentence, with its article: "to the fitter", "a la abuela"; the heading above is the name on its own)
+  const nothing = () => contracted(t, text("@talkedOut", t, { name: listName(id, state, t), forNow: hidden }, undefined, undefined, whoOf(state.world.objects[id], t)));
+  if (!offered.length) return { text: nothing(), heard: [] };
   // One topic a line, under the name (the list reads down: Diego, 15 November 2026, once long commands could wrap and
   // the topics ran together into a block): "The Minister:\n`Ask about a`,\n`Ask about b` or\n`Ask about c`." (the log
   // keeps the line breaks: ui/log.css, .suggest).
-  const items = offered.map(x => "`" + text("@askAbout", t, x.label) + "`");
+  const commands = offered.map(x => text("@askAbout", t, x.label));
+  const items = commands.map(c => "`" + c + "`");
   const rows = items.map((x, i) => x + (i < items.length - 2 ? "," : i === items.length - 2 ? t.or.trimEnd() : "."));
-  return name + ":\n" + rows.join("\n");
+  const list = name + ":\n" + rows.join("\n");
+  return { text: list, heard: commands.filter((c, i) => offered[i].heard) };
 }
+export const topicsLine = (state, t, id) => topicsOffer(state, t, id)?.text ?? null;
 
 // Is it in your hands (in the inventory's slots, not inside something you carry)?
 const inHands = (state, id) => state.player.carrying.includes(id);

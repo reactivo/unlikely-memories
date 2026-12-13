@@ -86,7 +86,7 @@ export default {
   // (`at`: el nombre de la sala en una frase); una pista de lo que hay aquí no lleva `at` y va como siempre.
   hintDo: (groups) => groups.some(g => g.at) ? "Prueba: " + groups.map(g => (g.at ? "en " + g.at + ", " : "") + g.cmds.join(", y luego ")).join("; ") + "." : "Prueba " + groups.flatMap(g => g.cmds).join(", y luego ") + ".",
   askAbout: (l) => `Preguntar por ${l}`,
-  talkedOut: (d, w) => `No tienes nada más de lo que hablar con ${el(d.name, w)}${d.forNow ? " (por ahora)" : ""}.`,
+  talkedOut: (d, w) => `Nada nuevo que preguntar a ${el(d.name, w)}${d.forNow ? " (por ahora)" : ""}.`,   // después de que respondan, cuando no queda nada por preguntar en esta visita («(por ahora)» mientras les queden temas por descubrir); «a el» lo contrae js/view.js (contracted)
   noWay: ["Por ahí no se puede ir.", "No hay paso por ahí.", "Por ahí no se va a ninguna parte."],
   hereAlready: "Está aquí mismo.",                                    // "ir a la lámpara" con la lámpara aquí y que no es una salida
   // Cuando nada da sentido a lo escrito: con la voz del mundo, nunca hablando de palabras (varias, alternadas).
@@ -354,7 +354,7 @@ export default {
   // Interface
   options: "Ajustes",
   sound: { title: "SONIDO", onoff: "Sonido sí/no", music: "Música", tone: "Ambiente", sounds: "Sonidos" },   // el bloque SONIDO de las opciones (ui/soundpanel.js)
-  a11y: { story: "Historia", command: "Escribe una orden", send: "Enviar" },
+  a11y: { story: "Historia", command: "Escribe una orden", send: "Enviar", heard: "ya oído" },
   graphics: { title: "GRÁFICOS", crt: "Efecto CRT", reflections: "Reflejos" },   // el bloque GRÁFICOS de las opciones (ui/graphicspanel.js)
   panel: { game: "JUEGO", restart: "Reiniciar partida", quit: "Salir" },
   // La página de inicio (ui/home.js). El nombre del juego no se traduce. Los botones salen en mayúsculas (home.css).

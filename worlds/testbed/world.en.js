@@ -12,10 +12,10 @@
 //        ways (up: every kind of exit, connect and disconnect) > annex, landing, chute, closet, pit, roof (the ending `fell`)
 //        cellar (down: doors, locks, pairs, containers, bars) > vault (east), pantry (west), sump (south, behind locked iron bars)
 
-import pictures, { endings, visions } from "./pictures.js?v=0.139.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.139.0";
-import sprites from "./sprites.js?v=0.139.0";
-import plan from "./plan.js?v=0.139.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.140.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.140.0";
+import sprites from "./sprites.js?v=0.140.0";
+import plan from "./plan.js?v=0.140.0";
 
 // ---- The game bible ---------------------------------------------------------------------------------------------------------
 export const bible = {
@@ -656,6 +656,9 @@ const objects = {
       debt: { about: "debt", label: "who owes", words: ["debt", "owes", "owe", "owing"], opens: ["verdict"], says: "\"Somebody always owes,\" says Mrs Oduya. \"The book keeps the name until it is paid.\"" },
       verdict: { about: "verdict", label: "whose name", words: ["verdict", "name", "whose"], says: "\"Ask me properly.\"" },
       monday: { about: "monday", label: "Monday", words: ["monday", "day", "week"], says: "\"Mondays are a fact. I do not argue with facts.\"" },
+      // Two topics that share a word, neither with a label written (the screen names them by their first word): `hours` lists "rules" among its words, `rules` is named "rules"; asking "rules" must ask `rules`.
+      hours: { about: "tb-clinic", words: ["hours", "rules", "office"], says: "\"Nine to five,\" says Mrs Oduya. \"Not a minute either side.\"" },
+      rules: { about: "tb-clinic", words: ["rules", "regulations"], says: "\"The rules are in the book,\" says Mrs Oduya. \"Not the other way round.\"" },
       pen: { about: "pen", label: "her pen", words: ["pen", "nib"], says: "\"It is a pen,\" says Mrs Oduya. \"It writes.\"" },
       default: "\"That is not in the book,\" says Mrs Oduya."
     } },
@@ -1064,7 +1067,8 @@ const rules = [
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "\"Whose name goes in the book?\" says Mrs Oduya, pen up." }, { ask: "verdict" }] },
   { id: "give_stamp", match: { verb: "give", obj: "stamp", obj2: "oduya" }, if: [{ "stamp.place": "player" }],
-    do: [{ say: "Mrs Oduya takes the stamp, stamps the ledger once, and keeps it by her." }, { move: "stamp", to: "oduya" }] },
+    do: [{ say: "Mrs Oduya takes the stamp, stamps the ledger once, and keeps it by her." }, { move: "stamp", to: "oduya" },
+         { set: "oduya.topics.herself.says", to: "\"I keep the book,\" says Mrs Oduya, and taps the stamp. \"Names go in it, and now they stay.\"" }] },   // (her line changes: a topic heard before is new again)
   { id: "ask_pen", match: { verb: "ask", obj: "oduya", topic: "pen" }, if: [{ "pen.holder": "oduya" }],
     do: [{ move: "pen", to: "tb-office" }, { say: "\"This?\" Mrs Oduya holds up her pen, considers it, and lays it down on the desk. \"Borrow it. Bring it back.\"" }] },
   { id: "verdict_right", match: { verb: "answer", question: "verdict" },

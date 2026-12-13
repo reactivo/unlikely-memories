@@ -7,10 +7,10 @@
 // la sala de cada mecanismo. Todos los ids
 // de sala empiezan por `tb-`. Es el mismo mapa que el de world.en.js (cabecera de ese archivo).
 
-import pictures, { endings, visions } from "./pictures.js?v=0.139.0";
-import music, { rooms as roomMusic } from "./music.js?v=0.139.0";
-import sprites from "./sprites.js?v=0.139.0";
-import plan from "./plan.js?v=0.139.0";
+import pictures, { endings, visions } from "./pictures.js?v=0.140.0";
+import music, { rooms as roomMusic } from "./music.js?v=0.140.0";
+import sprites from "./sprites.js?v=0.140.0";
+import plan from "./plan.js?v=0.140.0";
 
 // ---- La biblia del juego -----------------------------------------------------------------------------------------------
 export const bible = {
@@ -651,6 +651,9 @@ const objects = {
       debt: { about: "debt", label: "quién debe", words: ["deuda", "deudas", "debe", "deben", "deber"], opens: ["verdict"], says: "«Siempre hay alguien que debe», dice la señora Oduya. «El libro guarda el nombre hasta que se paga»." },
       verdict: { about: "verdict", label: "de quién", words: ["veredicto", "nombre", "quien", "cuyo"], says: "«Pregúntemelo como es debido»." },
       monday: { about: "monday", label: "el lunes", words: ["lunes", "dia", "semana"], says: "«Los lunes son un hecho. Yo no discuto con los hechos»." },
+      // Dos temas que comparten una palabra, sin etiqueta escrita (la pantalla los nombra por su primera palabra): `horario` lista "normas" entre sus palabras, `normas` se llama "normas"; preguntar por "normas" debe preguntar `normas`.
+      horario: { about: "tb-clinic", words: ["horario", "normas", "oficina"], says: "«De nueve a cinco», dice la señora Oduya. «Ni un minuto más»." },
+      normas: { about: "tb-clinic", words: ["normas", "reglamento"], says: "«Las normas están en el libro», dice la señora Oduya. «No al revés»." },
       pen: { about: "pen", label: "su pluma", words: ["pluma", "plumin"], says: "«Es una pluma», dice la señora Oduya. «Escribe»." },
       default: "«Eso no está en el libro», dice la señora Oduya."
     } },
@@ -1059,7 +1062,8 @@ const rules = [
   { id: "ask_verdict", match: { verb: "ask", obj: "oduya", topic: "verdict" },
     do: [{ say: "«¿Cuyo nombre va en el libro?», dice la señora Oduya, con la pluma en alto." }, { ask: "verdict" }] },
   { id: "give_stamp", match: { verb: "give", obj: "stamp", obj2: "oduya" }, if: [{ "stamp.place": "player" }],
-    do: [{ say: "La señora Oduya coge el sello, sella el libro una vez y se lo queda." }, { move: "stamp", to: "oduya" }] },
+    do: [{ say: "La señora Oduya coge el sello, sella el libro una vez y se lo queda." }, { move: "stamp", to: "oduya" },
+         { set: "oduya.topics.herself.says", to: "«Yo llevo el libro», dice la señora Oduya, y toca el sello. «En él se apuntan nombres, y ahora se quedan»." }] },   // (su línea cambia: un tema oído antes vuelve a ser nuevo)
   { id: "ask_pen", match: { verb: "ask", obj: "oduya", topic: "pen" }, if: [{ "pen.holder": "oduya" }],
     do: [{ move: "pen", to: "tb-office" }, { say: "«¿Esto?», la señora Oduya levanta su pluma, la mira y la deja sobre el escritorio. «Llévesela. Y devuélvamela»." }] },
   { id: "verdict_right", match: { verb: "answer", question: "verdict" },
